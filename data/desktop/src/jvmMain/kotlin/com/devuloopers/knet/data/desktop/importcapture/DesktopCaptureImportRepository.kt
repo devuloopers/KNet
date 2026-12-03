@@ -35,7 +35,6 @@ class DesktopCaptureImportRepository(private val directory: File) : CaptureImpor
             val folder = File(directory, "import-$id").apply { mkdir() }
             try {
                 val context = currentCoroutineContext()
-                val spool = ImportSpool(folder, { context.ensureActive() }, progress)
                 val format = source.inputStream().buffered().use { input ->
                     var first = input.read()
                     if (first == 0xEF) { require(input.read() == 0xBB && input.read() == 0xBF); first = input.read() }
@@ -43,6 +42,8 @@ class DesktopCaptureImportRepository(private val directory: File) : CaptureImpor
                     when (first) { 123 -> CaptureImportFormat.HAR; 60 -> CaptureImportFormat.CHARLES_XML; 80 -> CaptureImportFormat.KNET
                         else -> error("Unsupported capture. Export HAR from HTTP Toolkit, or HAR/XML from Charles. Native binary session formats require conversion.") }
                 }
+                // Reject unrecognized files before opening the spool's output handles.
+                val spool = ImportSpool(folder, { context.ensureActive() }, progress)
                 spool.use {
                     when (format) {
                         CaptureImportFormat.HAR -> InputStreamReader(source.inputStream(), Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)).buffered().use { reader ->

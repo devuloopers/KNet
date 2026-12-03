@@ -5,14 +5,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionConfiguration
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
+import com.devuloopers.knet.ui.desktop.app.host.KNetApplicationScaffold
+import com.devuloopers.knet.ui.desktop.app.navigation.DesktopDestination
+import com.devuloopers.knet.ui.desktop.app.navigation.NavigationRail
+import com.devuloopers.knet.ui.desktop.app.navigation.NavigationState
 import com.devuloopers.knet.ui.desktop.networkconditions.model.NetworkConditionsTab
 import com.devuloopers.knet.ui.desktop.networkconditions.model.NetworkThroughputHistory
 import com.devuloopers.knet.ui.desktop.networkconditions.view.NetworkConditionsQuickControl
@@ -23,17 +29,55 @@ import com.devuloopers.knet.ui.desktop.traffic.toolbar.TrafficToolbar
 import com.devuloopers.knet.ui.desktop.traffic.toolbar.TrafficToolbarActions
 import com.devuloopers.knet.ui.desktop.traffic.toolbar.TrafficToolbarState
 import java.awt.EventQueue
+import java.io.ByteArrayInputStream
 import java.io.File
+import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** Actual shell-composed Traffic footer, using the same feature-owned readings as Overview. */
 @OptIn(ExperimentalComposeUiApi::class)
 class TrafficThroughputFooterTest {
     private var frameNanos = 0L
+
+    @Test
+    fun `navigation and traffic footer dividers align with the rail collapsed and expanded`() = onUiThread {
+        for (density in listOf(Density(1f), Density(1.25f))) {
+            val navigation = NavigationState()
+            val railX = with(density) { 12.dp.roundToPx() }
+            val trafficX = with(density) { 300.dp.roundToPx() }
+            var border = 0
+            ImageComposeScene(1200, 650, density, content = {
+                KNetTheme {
+                    border = KNetTheme.colors.border.toArgb()
+                    KNetApplicationScaffold(navigationRail = {
+                        NavigationRail(DesktopDestination.Traffic, {}, navigationState = navigation)
+                    }) {
+                        TrafficTable(emptyList(), null, false, {}, "0 B", 0)
+                    }
+                }
+            }).use { scene ->
+                for (expanded in listOf(false, true)) {
+                    if (expanded) navigation.onPointerEnter()
+                    scene.frame()
+                    val footerTop = scene.footer().boundsInRoot.top.toInt()
+                    frameNanos += 1_000_000_000L
+                    scene.render(frameNanos).use { rendered ->
+                        assertNotNull(rendered.encodeToData()).use { encoded ->
+                            val image = ImageIO.read(ByteArrayInputStream(encoded.bytes))
+                            assertEquals(border, image.getRGB(trafficX, footerTop))
+                            assertEquals(border, image.getRGB(railX, footerTop), "Rail divider at $density, expanded=$expanded")
+                            assertNotEquals(border, image.getRGB(railX, footerTop - 1))
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     @Test
     fun `footer readings work while conditions are off stay independent of filters and open overview`() = onUiThread {

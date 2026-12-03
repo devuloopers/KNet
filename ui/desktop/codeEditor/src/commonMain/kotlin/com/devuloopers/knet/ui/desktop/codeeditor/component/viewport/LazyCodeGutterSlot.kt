@@ -19,11 +19,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -31,7 +29,7 @@ import com.devuloopers.knet.ui.core.foundation.icons.KNetIcons
 import com.devuloopers.knet.ui.desktop.codeeditor.algorithm.LineFoldState
 import com.devuloopers.knet.ui.desktop.codeeditor.api.CodeEditorStrings
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorTokens
-import com.devuloopers.knet.ui.desktop.codeeditor.theme.EditorColors
+import com.devuloopers.knet.ui.desktop.codeeditor.theme.LocalCodeEditorPalette
 
 /**
  * Virtualized gutter slot composable for [com.devuloopers.knet.ui.desktop.codeeditor.component.LazyCodeBody].
@@ -68,7 +66,7 @@ internal fun LazyCodeGutterSlot(
                 val isCollapsed = foldState == LineFoldState.FoldStartCollapsed
 
                 val targetRotation = if (isExpanded) 90f else 0f
-                val targetColor = if (isCollapsed) EditorColors.ActiveBlue else EditorColors.TextSecondary
+                val targetColor = if (isCollapsed) LocalCodeEditorPalette.current.accent else LocalCodeEditorPalette.current.secondaryText
 
                 val rotation by animateFloatAsState(
                     targetValue = targetRotation,
@@ -119,8 +117,8 @@ internal fun LazyCodeGutterSlot(
             // Line number text — right-aligned inside the calculated gutter width.
             Text(
                 text = displayLineNumber.toString(),
-                color = Color(0xFF484F58),
-                fontFamily = FontFamily.Monospace,
+                color = LocalCodeEditorPalette.current.mutedText,
+                fontFamily = LocalCodeEditorPalette.current.fontFamily,
                 fontSize = fontSize,
                 style = CodeEditorTokens.editorTextStyle(
                     fontSize = fontSize,

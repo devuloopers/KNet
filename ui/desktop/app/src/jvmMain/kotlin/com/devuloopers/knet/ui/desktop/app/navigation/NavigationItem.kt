@@ -27,27 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.devuloopers.knet.ui.core.foundation.pointer.handCursor
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
-
-/**
- * Data holder for navigation destination items including label, vector icon, and optional keyboard shortcut badge.
- *
- * @property destination Target sealed destination screen.
- * @property label Display title text.
- * @property icon Material vector icon.
- * @property shortcut Optional keyboard shortcut string label (e.g. "Ctrl+1").
- */
-data class NavigationDestinationInfo(
-    val destination: DesktopDestination,
-    val label: String,
-    val icon: ImageVector,
-    val shortcut: String? = null
-)
 
 /**
  * Decoupled Row Item composable for the Navigation Rail and Overlay.
@@ -147,7 +131,8 @@ fun NavigationRailRowItem(
             Spacer(modifier = Modifier.weight(1f))
 
             // Right-aligned Keyboard Shortcut Badge (if present)
-            if (!info.shortcut.isNullOrBlank()) {
+            val shortcut = info.shortcut
+            if (!shortcut.isNullOrBlank()) {
                 Box(
                     modifier = Modifier
                         .padding(end = 8.dp)
@@ -158,7 +143,7 @@ fun NavigationRailRowItem(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = info.shortcut,
+                        text = shortcut,
                         style = typography.caption.copy(
                             color = if (isSelected) themeColors.accent else themeColors.textMuted,
                             fontWeight = FontWeight.SemiBold

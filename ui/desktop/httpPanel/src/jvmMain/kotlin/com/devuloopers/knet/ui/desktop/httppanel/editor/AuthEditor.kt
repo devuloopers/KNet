@@ -105,7 +105,7 @@ fun AuthEditor(
                         KNetTextField(
                             value = state.bearerToken,
                             onValueChange = { onStateChange(state.copy(bearerToken = it)) },
-                            config = InputFieldConfig(placeholder = "Enter Bearer Token…"),
+                            config = InputFieldConfig(placeholder = "Enter Bearer Token…", inspectValue = true),
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(

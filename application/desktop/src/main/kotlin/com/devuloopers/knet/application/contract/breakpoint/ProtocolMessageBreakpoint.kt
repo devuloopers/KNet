@@ -1,5 +1,7 @@
 package com.devuloopers.knet.application.contract.breakpoint
 
+import kotlinx.serialization.Serializable
+
 import com.devuloopers.knet.domain.rules.model.BreakpointPhase
 import com.devuloopers.knet.domain.rules.model.BreakpointProtocolId
 import com.devuloopers.knet.traffic.id.ExchangeId
@@ -11,6 +13,7 @@ import com.devuloopers.knet.domain.policy.PolicyWorkspace
 import kotlinx.coroutines.flow.StateFlow
 
 /** One complete, bounded framed message offered to the application breakpoint gate. */
+@Serializable
 public data class ProtocolMessageBreakpointCandidate(
     public val exchangeId: ExchangeId,
     public val messageId: ProtocolMessageId,
@@ -56,13 +59,16 @@ public data class ProtocolMessageBreakpointCandidate(
 }
 
 /** Decision returned to a framed-message transport adapter. */
+@Serializable
 public sealed interface ProtocolMessageBreakpointDecision {
     public data object ContinueUnchanged : ProtocolMessageBreakpointDecision
+    @Serializable
     public data class Replace(public val body: BreakpointBody) : ProtocolMessageBreakpointDecision
     public data object DropStream : ProtocolMessageBreakpointDecision
 }
 
 /** Immutable framed-message pause exposed to authorized presentation. */
+@Serializable
 public data class PendingProtocolMessageBreakpoint(
     public val id: String,
     public val ruleId: String,

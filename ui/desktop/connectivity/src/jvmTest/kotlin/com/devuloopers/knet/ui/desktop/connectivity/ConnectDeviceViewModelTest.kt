@@ -183,6 +183,8 @@ class ConnectDeviceViewModelTest {
         val first = assertIs<CompanionInvitationUiState.Ready>(viewModel.uiState.value.companionInvitation)
 
         viewModel.processIntent(ConnectDeviceIntent.RefreshCompanionInvitation)
+        val replacing = assertIs<CompanionInvitationUiState.Replacing>(viewModel.uiState.value.companionInvitation)
+        assertEquals(first.replacing(), replacing)
         runCurrent()
         val refreshed = assertIs<CompanionInvitationUiState.Ready>(viewModel.uiState.value.companionInvitation)
 

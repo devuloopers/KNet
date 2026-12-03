@@ -13,7 +13,7 @@ internal enum class SseContentCoding(val token: String) {
 }
 
 /** Stable failure classification shared by SSE capture, API Studio, and breakpoints. */
-internal enum class SseContentCodecFailure(val code: String) {
+enum class SseContentCodecFailure(val code: String) {
     UNSUPPORTED_ENCODING("sse_content_encoding_unsupported"),
     INVALID_ENCODING_CHAIN("sse_content_encoding_chain_invalid"),
     ENCODING_LAYER_LIMIT("sse_content_encoding_layer_limit"),
@@ -28,7 +28,7 @@ internal enum class SseContentCodecFailure(val code: String) {
 }
 
 /** Result of one bounded content-codec operation. */
-internal sealed interface SseContentCodecResult {
+sealed interface SseContentCodecResult {
     /** Owned bytes emitted by the codec for this call. */
     class Output(bytes: ByteArray) : SseContentCodecResult {
         private val ownedBytes = bytes.copyOf()
@@ -42,7 +42,7 @@ internal sealed interface SseContentCodecResult {
 }
 
 /** Parsed immutable content-coding plan used to create stream-confined codec sessions. */
-internal class SseContentCodecPlan internal constructor(
+class SseContentCodecPlan internal constructor(
     codings: List<SseContentCoding>,
     private val limits: SseLimits,
 ) {
@@ -75,7 +75,7 @@ internal class SseContentCodecPlan internal constructor(
 }
 
 /** Result of parsing one response Content-Encoding declaration. */
-internal sealed interface SseContentCodecPlanResult {
+sealed interface SseContentCodecPlanResult {
     /** Supported content-coding plan. */
     data class Supported(val plan: SseContentCodecPlan) : SseContentCodecPlanResult
 
@@ -87,7 +87,7 @@ internal sealed interface SseContentCodecPlanResult {
 }
 
 /** Parses content-coding declarations and creates bounded per-stream codec plans. */
-internal class SseContentCodecRegistry(
+class SseContentCodecRegistry(
     private val limits: SseLimits,
 ) {
     /** Resolves [contentEncoding] without allocating a decoder for a non-SSE response. */
@@ -124,7 +124,7 @@ internal class SseContentCodecRegistry(
 }
 
 /** Stream-confined incremental decoder with explicit native-resource cleanup. */
-internal interface SseContentDecoder {
+interface SseContentDecoder {
     /** Decodes one ordered input chunk and validates completion when [endOfInput] is true. */
     fun accept(input: ByteArray, endOfInput: Boolean): SseContentCodecResult
 
@@ -133,7 +133,7 @@ internal interface SseContentDecoder {
 }
 
 /** Stream-confined incremental encoder with explicit native-resource cleanup. */
-internal interface SseContentEncoder {
+interface SseContentEncoder {
     /** Encodes one ordered decoded chunk and completes the representation when [endOfInput] is true. */
     fun accept(input: ByteArray, endOfInput: Boolean): SseContentCodecResult
 

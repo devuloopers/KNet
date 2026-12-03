@@ -18,16 +18,16 @@ import com.devuloopers.knet.application.contract.apistudio.ApiStudioProtocolRefl
 import com.devuloopers.knet.application.contract.apistudio.ApiStudioProtocolSchemaSource
 import com.devuloopers.knet.application.contract.networkconditions.NetworkConditionsRepository
 import com.devuloopers.knet.application.contract.networkconditions.resolveApiStudioProxyPort
-import com.devuloopers.knet.application.usecase.apistudio.CreateApiStudioProtocolDocumentUseCase
+import com.devuloopers.knet.application.usecase.apistudio.StudioDocumentCreation
 import com.devuloopers.knet.application.usecase.apistudio.CreateApiStudioWorkspaceDocumentUseCase
-import com.devuloopers.knet.application.usecase.apistudio.ExecuteApiStudioProtocolDocumentUseCase
+import com.devuloopers.knet.application.usecase.apistudio.StudioDocumentExecution
 import com.devuloopers.knet.application.usecase.apistudio.GetApiStudioWorkspaceDocumentUseCase
-import com.devuloopers.knet.application.usecase.apistudio.ImportApiStudioProtocolSchemaUseCase
+import com.devuloopers.knet.application.usecase.apistudio.StudioSchemaImport
 import com.devuloopers.knet.application.usecase.apistudio.LoadApiStudioProtocolSchemaUseCase
-import com.devuloopers.knet.application.usecase.apistudio.ListApiStudioProtocolOperationsUseCase
+import com.devuloopers.knet.application.usecase.apistudio.StudioOperationList
 import com.devuloopers.knet.application.usecase.apistudio.SaveApiStudioProtocolSchemaUseCase
-import com.devuloopers.knet.application.usecase.apistudio.ReflectApiStudioProtocolSchemaUseCase
-import com.devuloopers.knet.application.usecase.apistudio.OpenApiStudioProtocolSessionUseCase
+import com.devuloopers.knet.application.usecase.apistudio.StudioSchemaReflection
+import com.devuloopers.knet.application.usecase.apistudio.StudioSessionOpen
 import com.devuloopers.knet.application.usecase.apistudio.UpdateApiStudioWorkspaceContentUseCase
 import com.devuloopers.knet.application.usecase.proxy.ObserveProxyRuntimeStateUseCase
 import com.devuloopers.knet.application.usecase.traffic.ObserveTrafficCaptureStateUseCase
@@ -36,6 +36,7 @@ import com.devuloopers.knet.ui.desktop.apistudio.grpc.model.GrpcStudioState
 import com.devuloopers.knet.ui.desktop.apistudio.grpc.persistence.GrpcWorkspaceDraftCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -53,17 +54,17 @@ import java.nio.file.Path
 import kotlin.uuid.Uuid
 
 class GrpcStudioViewModel(
-    private val importSchema: ImportApiStudioProtocolSchemaUseCase,
-    private val listOperations: ListApiStudioProtocolOperationsUseCase,
-    private val createDocument: CreateApiStudioProtocolDocumentUseCase,
-    private val executeDocument: ExecuteApiStudioProtocolDocumentUseCase,
+    private val importSchema: StudioSchemaImport,
+    private val listOperations: StudioOperationList,
+    private val createDocument: StudioDocumentCreation,
+    private val executeDocument: StudioDocumentExecution,
     private val getWorkspaceDocument: GetApiStudioWorkspaceDocumentUseCase,
     private val createWorkspaceDocument: CreateApiStudioWorkspaceDocumentUseCase,
     private val updateWorkspaceContent: UpdateApiStudioWorkspaceContentUseCase,
     private val saveSchema: SaveApiStudioProtocolSchemaUseCase,
     private val loadSchema: LoadApiStudioProtocolSchemaUseCase,
-    private val reflectSchema: ReflectApiStudioProtocolSchemaUseCase,
-    private val openSession: OpenApiStudioProtocolSessionUseCase,
+    private val reflectSchema: StudioSchemaReflection,
+    private val openSession: StudioSessionOpen,
     observeProxyRuntimeState: ObserveProxyRuntimeStateUseCase,
     observeTrafficCaptureState: ObserveTrafficCaptureStateUseCase,
     private val draftCodec: GrpcWorkspaceDraftCodec,
@@ -81,6 +82,7 @@ class GrpcStudioViewModel(
     private var activeSession: ApiStudioProtocolExecutionSession? = null
     private var documentLoadJob: Job? = null
     private var materializationJob: Job? = null
+    private var preparationJob: Job? = null
     private var autoSaveJob: Job? = null
     private var draftRevision: Long = 0L
 
@@ -88,9 +90,10 @@ class GrpcStudioViewModel(
     fun openWorkspaceDocument(documentId: String?) {
         val current = mutableState.value
         if (documentId != null && documentId == current.documentId) return
-        autoSaveJob?.cancel()
+        preparationJob?.cancel(null)
+        autoSaveJob?.cancel(null)
         mutableState.value.exportSession?.release()
-        documentLoadJob?.cancel()
+        documentLoadJob?.cancel(null)
         draftRevision++
         documentLoadJob = viewModelScope.launch {
             try {
@@ -118,9 +121,9 @@ class GrpcStudioViewModel(
                     val source = requireNotNull(withContext(ioDispatcher) {
                         loadSchema.execute(RequestKindId.GRPC, sourceId)
                     }) { "The saved descriptor '$sourceId' is unavailable. Import it again." }
-                    importSchema.execute(RequestKindId.GRPC, source.sourceId, source.copyPayload()).getOrThrow()
+                    importSchema.importSchema(RequestKindId.GRPC, source.sourceId, source.copyPayload()).getOrThrow()
                 }
-                val operations = listOperations.execute(RequestKindId.GRPC)
+                val operations = listOperations.operations(RequestKindId.GRPC)
                 mutableState.value = GrpcStudioState(
                     documentId = document.id,
                     targetHost = draft.targetHost,
@@ -221,11 +224,11 @@ class GrpcStudioViewModel(
                 val descriptorPath = Path.of(path)
                 val bytes = withContext(ioDispatcher) { Files.readAllBytes(descriptorPath) }
                 val sourceId = descriptorPath.fileName.toString()
-                val summary = importSchema.execute(RequestKindId.GRPC, sourceId, bytes).getOrThrow()
+                val summary = importSchema.importSchema(RequestKindId.GRPC, sourceId, bytes).getOrThrow()
                 saveSchema.execute(ApiStudioProtocolSchemaSource(RequestKindId.GRPC, sourceId, bytes))
                 summary
             }.onSuccess { summary ->
-                val operations = listOperations.execute(RequestKindId.GRPC)
+                val operations = listOperations.operations(RequestKindId.GRPC)
                 updateDraft { current ->
                     current.copy(
                         schemaSourceId = summary.sourceId,
@@ -268,7 +271,7 @@ class GrpcStudioViewModel(
                     ),
                 ).getOrThrow()
                 saveSchema.execute(reflected.source)
-                reflected to listOperations.execute(RequestKindId.GRPC)
+                reflected to listOperations.operations(RequestKindId.GRPC)
             }.onSuccess { (reflected, operations) ->
                 updateDraft { current ->
                     current.copy(
@@ -292,12 +295,17 @@ class GrpcStudioViewModel(
     }
 
     fun execute() {
+        if (preparationJob?.isActive == true) return
+        preparationJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { prepareExecution() }
+    }
+
+    private suspend fun prepareExecution() {
         mutableState.value.exportSession?.release()
         val document = createCurrentDocument().getOrElse { error ->
             mutableState.update { it.copy(errorMessage = error.message ?: "The gRPC draft is invalid.") }
             return
         }
-        executionJob?.cancel()
+        executionJob?.cancel(null)
         activeSession?.cancel()
         val interactive = mutableState.value.selectedOperation?.shape == ApiStudioOperationShape.CLIENT_STREAMING ||
             mutableState.value.selectedOperation?.shape == ApiStudioOperationShape.BIDIRECTIONAL_STREAMING
@@ -355,9 +363,10 @@ class GrpcStudioViewModel(
     }
 
     fun cancel() {
+        preparationJob?.cancel(null)
         activeSession?.cancel()
         activeSession = null
-        executionJob?.cancel()
+        executionJob?.cancel(null)
         executionJob = null
         mutableState.update {
             it.copy(isExecuting = false, isInteractiveSession = false, isRequestHalfClosed = false)
@@ -375,12 +384,12 @@ class GrpcStudioViewModel(
         return ApiStudioProtocolRoute.LocalProxy(port = port)
     }
 
-    private fun openInteractiveSession(document: ApiStudioProtocolDocument) {
+    private suspend fun openInteractiveSession(document: ApiStudioProtocolDocument) {
         val route = runCatching(::activeRoute).getOrElse { error ->
             mutableState.update { it.copy(errorMessage = error.message ?: "Unable to resolve the gRPC route.") }
             return
         }
-        val session = openSession.execute(ApiStudioProtocolExecutionCommand(document, route)).getOrElse { error ->
+        val session = openSession.open(ApiStudioProtocolExecutionCommand(document, route)).getOrElse { error ->
             mutableState.update { it.copy(errorMessage = error.message ?: "Unable to open gRPC stream.") }
             return
         }
@@ -428,7 +437,7 @@ class GrpcStudioViewModel(
         }
     }
 
-    private fun createCurrentDocument() = runCatching {
+    private suspend fun createCurrentDocument() = runCatching {
         val snapshot = mutableState.value
         val operation = requireNotNull(snapshot.selectedOperation) { "Choose a gRPC method." }
         val port = requireNotNull(snapshot.targetPort.toIntOrNull()) { "Enter a valid target port." }
@@ -436,7 +445,7 @@ class GrpcStudioViewModel(
         val deadline = requireNotNull(
             snapshot.deadlineMillis.toLongOrDefaultIfBlank(DEFAULT_DEADLINE_MILLIS),
         ) { "Enter a valid deadline." }
-        createDocument.execute(
+        createDocument.create(
             RequestKindId.GRPC,
             ApiStudioProtocolDraft(
                 id = snapshot.documentId,
@@ -482,7 +491,7 @@ class GrpcStudioViewModel(
      * Navigation and focus never call this boundary, so simply opening gRPC remains storage-free.
      */
     private fun materializeTransientDraft(initialState: GrpcStudioState, initialRevision: Long) {
-        materializationJob?.cancel()
+        materializationJob?.cancel(null)
         materializationJob = viewModelScope.launch {
             val documentId = initialState.documentId
             var persistedRevision = initialRevision
@@ -509,7 +518,7 @@ class GrpcStudioViewModel(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Exception) {
-                autoSaveJob?.cancel()
+                autoSaveJob?.cancel(null)
                 if (mutableState.value.documentId == documentId) {
                     mutableState.update {
                         it.copy(
@@ -529,7 +538,7 @@ class GrpcStudioViewModel(
         val documentId = mutableState.value.documentId
         if (documentId.isBlank()) return
         val revision = draftRevision
-        autoSaveJob?.cancel()
+        autoSaveJob?.cancel(null)
         autoSaveJob = viewModelScope.launch {
             delay(AUTO_SAVE_DEBOUNCE_MILLIS)
             materializationJob?.join()

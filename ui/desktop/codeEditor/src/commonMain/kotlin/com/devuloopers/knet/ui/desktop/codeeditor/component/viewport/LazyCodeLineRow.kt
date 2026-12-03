@@ -21,16 +21,19 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import com.devuloopers.knet.ui.core.components.inspection.LocalTextInspector
+import com.devuloopers.knet.ui.core.components.inspection.TextPreview
 import com.devuloopers.knet.ui.desktop.codeeditor.algorithm.LazyLine
 import com.devuloopers.knet.ui.desktop.codeeditor.component.LazyCodeBodyMode
 import com.devuloopers.knet.ui.desktop.codeeditor.api.CodeEditorStrings
 import com.devuloopers.knet.ui.desktop.codeeditor.document.EditorRange
 import com.devuloopers.knet.ui.desktop.codeeditor.document.EditorSelection
 import com.devuloopers.knet.ui.desktop.codeeditor.language.EditorToken
+import com.devuloopers.knet.ui.desktop.codeeditor.language.EditorTokenCategory
 import com.devuloopers.knet.ui.desktop.codeeditor.render.SemanticTokenRenderer
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorSemanticColors
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorTokens
-import com.devuloopers.knet.ui.desktop.codeeditor.theme.EditorColors
+import com.devuloopers.knet.ui.desktop.codeeditor.theme.LocalCodeEditorPalette
 
 /** Renders one virtualized logical document line. */
 @Composable
@@ -38,6 +41,7 @@ internal fun LazyCodeLineRow(
     line: LazyLine,
     mode: LazyCodeBodyMode,
     semanticTokens: List<EditorToken>,
+    inspectStringValues: Boolean = false,
     searchMatches: List<EditorRange>,
     activeSearchMatch: EditorRange?,
     semanticColors: CodeEditorSemanticColors,
@@ -85,6 +89,21 @@ internal fun LazyCodeLineRow(
             colors = semanticColors
         )
     }
+    val inspector = LocalTextInspector.current
+    val previews = remember(inspector, inspectStringValues, line.displayText, semanticTokens) {
+        if (!inspectStringValues || inspector == null || '.' !in line.displayText) emptyList()
+        else buildList {
+            for (token in semanticTokens) {
+                if (token.category != EditorTokenCategory.Standard.String) continue
+                val start = token.startOffset + 1
+                val end = token.endOffset - 1
+                if (start >= end || end >= line.displayText.length || line.displayText[end] != '"') continue
+                for (match in inspector.previews(line.displayText.substring(start, end))) {
+                    add(TextPreview((start + match.range.first)..(start + match.range.last), match.content))
+                }
+            }
+        }
+    }
     val lineSelectionBounds = remember(selection, line.originalLineIndex, line.displayText) {
         selection.boundsForLine(line.originalLineIndex, line.displayText.length)
     }
@@ -107,7 +126,7 @@ internal fun LazyCodeLineRow(
             .fillMaxWidth()
             .then(
                 if (isActiveLine) {
-                    Modifier.background(EditorColors.ActiveLineBackground)
+                    Modifier.background(LocalCodeEditorPalette.current.activeLine)
                 }
                 else Modifier
             )
@@ -142,6 +161,7 @@ internal fun LazyCodeLineRow(
                 shouldRequestFocus = shouldRequestEditorFocus,
                 targetColIndex = targetColIndex,
                 textLayoutResult = compatibleTextLayout,
+                previews = previews,
                 onTextLayout = {
                     measuredTextLayout = it
                     currentOnTextLayout?.invoke(line.originalLineIndex, it)
@@ -170,6 +190,7 @@ internal fun LazyCodeLineRow(
                 horizontalScrollState = horizontalScrollState,
                 lineSelectionBounds = lineSelectionBounds,
                 textLayoutResult = compatibleTextLayout,
+                previews = previews,
                 onTextLayout = {
                     measuredTextLayout = it
                     currentOnTextLayout?.invoke(line.originalLineIndex, it)

@@ -1,11 +1,22 @@
 package com.devuloopers.knet.ui.core.foundation.time
 
+import kotlinx.datetime.DateTimeArithmeticException
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.number
+import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+/** Two presentations of the same instant, ready for UTC and local labels in a timestamp inspector. */
+data class DisplayTimestamps(
+    /** UTC wall time to the second, or the ISO instant for dates outside the supported calendar. */
+    val utc: String,
+    /** Local wall time with its numeric UTC offset, or null when both clocks agree. */
+    val local: String?,
+)
 
 /**
  * Kotlin Multiplatform date and time formatting used by presentation modules.
@@ -34,6 +45,33 @@ object KNetDateTime {
     /** Returns a human-readable local date such as `8 Aug 2036`. */
     fun humanDate(epochMillis: Long): String = humanDate(epochMillis, displayTimeZone)
 
+    /** Formats [instant] as a UTC date and time to the second, falling back to ISO for extreme dates. */
+    fun utcTimestamp(instant: Instant): String =
+        calendarTimestamp(instant, TimeZone.UTC)?.let { "$it UTC" } ?: instant.toString()
+
+    /** Formats [instant] in UTC and [timeZone], using the offset in effect at that instant. */
+    fun displayTimestamps(instant: Instant, timeZone: TimeZone = TimeZone.currentSystemDefault()): DisplayTimestamps {
+        val utc = calendarTimestamp(instant, TimeZone.UTC) ?: instant.toString()
+        val offset = timeZone.offsetAt(instant)
+        val local = if (offset == UtcOffset.ZERO) null else {
+            calendarTimestamp(instant, timeZone)?.let { "$it (UTC$offset)" } ?: "Outside supported date range"
+        }
+        return DisplayTimestamps(utc, local)
+    }
+
+    private fun calendarTimestamp(instant: Instant, timeZone: TimeZone): String? {
+        val dateTime = try {
+            instant.toLocalDateTime(timeZone)
+        } catch (_: DateTimeArithmeticException) {
+            return null
+        }
+        return buildString {
+            append(humanDate(dateTime))
+            append(" · ")
+            appendTime(dateTime)
+        }
+    }
+
     internal fun dateKey(epochMillis: Long, timeZone: TimeZone): String =
         localDateTime(epochMillis, timeZone).date.toString()
 
@@ -59,10 +97,11 @@ object KNetDateTime {
         }
     }
 
-    internal fun humanDate(epochMillis: Long, timeZone: TimeZone): String {
-        val date = localDateTime(epochMillis, timeZone).date
-        return "${date.day} ${MONTH_ABBREVIATIONS[date.month.number - 1]} ${date.year}"
-    }
+    internal fun humanDate(epochMillis: Long, timeZone: TimeZone): String =
+        humanDate(localDateTime(epochMillis, timeZone))
+
+    private fun humanDate(date: LocalDateTime): String =
+        "${date.day} ${MONTH_ABBREVIATIONS[date.month.number - 1]} ${date.year}"
 
     private fun localDateTime(epochMillis: Long, timeZone: TimeZone): LocalDateTime = Instant
         .fromEpochMilliseconds(epochMillis)

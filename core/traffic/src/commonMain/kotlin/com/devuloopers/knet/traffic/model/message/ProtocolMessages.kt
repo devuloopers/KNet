@@ -1,5 +1,7 @@
 package com.devuloopers.knet.traffic.model.message
 
+import kotlinx.serialization.Serializable
+
 import com.devuloopers.knet.traffic.id.ConnectionId
 import com.devuloopers.knet.traffic.id.ExchangeId
 import com.devuloopers.knet.traffic.id.ProtocolMessageId
@@ -10,6 +12,7 @@ import com.devuloopers.knet.traffic.model.body.MessageBodyRef
 
 /** Extension-safe identifier for a framed application protocol. */
 @JvmInline
+@Serializable
 public value class MessageProtocolId(public val value: String) {
     init {
         require(value.isNotBlank()) { "MessageProtocolId must not be blank." }
@@ -29,6 +32,7 @@ public value class MessageProtocolId(public val value: String) {
 
 /** Extension-safe semantic kind of one framed protocol message. */
 @JvmInline
+@Serializable
 public value class ProtocolMessageKind(public val value: String) {
     init {
         require(value.isNotBlank()) { "ProtocolMessageKind must not be blank." }
@@ -73,6 +77,7 @@ public enum class ProtocolMessageState {
  * The payload remains owned by the common body store and is read through the same bounded body
  * access port as HTTP request and response bodies.
  */
+@Serializable
 public data class ProtocolMessageSnapshot(
     public val id: ProtocolMessageId,
     public val connectionId: ConnectionId,

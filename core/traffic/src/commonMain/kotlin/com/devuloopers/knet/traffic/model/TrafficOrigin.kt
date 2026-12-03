@@ -1,5 +1,7 @@
 package com.devuloopers.knet.traffic.model
 
+import kotlinx.serialization.Serializable
+
 /** Standard producers that can submit a request to KNet's capture pipeline. */
 public enum class StandardTrafficOrigin(
     public val token: String,
@@ -15,6 +17,7 @@ public enum class StandardTrafficOrigin(
  * This is deliberately independent from [IngressKind]. Ingress describes how the transport
  * reached the proxy, while origin describes which KNet feature (if any) initiated the exchange.
  */
+@Serializable
 public sealed interface TrafficOrigin {
     /** Stable token used for transport attribution and persistence. */
     public val token: String
@@ -23,12 +26,14 @@ public sealed interface TrafficOrigin {
     public val displayName: String
 
     /** One origin from KNet's standard set. */
+    @Serializable
     public data class Standard(public val value: StandardTrafficOrigin) : TrafficOrigin {
         override val token: String = value.token
         override val displayName: String = value.displayName
     }
 
     /** Preserves an origin contributed by a future product or integration. */
+    @Serializable
     public data class Custom(override val token: String) : TrafficOrigin {
         init {
             require(token.isNotBlank()) { "Custom traffic origin must not be blank." }

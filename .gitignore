@@ -1,6 +1,8 @@
 *.iml
 .kotlin
 .gradle
+/.intellijPlatform/
+__pycache__/
 **/build/
 xcuserdata
 !src/**/build/

@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.devuloopers.knet.ui.core.components.popup.knetPopupProperties
 import com.devuloopers.knet.ui.core.components.input.OverflowTextPopupHost
 import com.devuloopers.knet.ui.core.components.scrollbar.KNetVerticalScrollbar
 import com.devuloopers.knet.ui.core.components.tooltip.KNetTooltipHost
@@ -688,7 +689,7 @@ internal fun shouldComposeDropdownPopup(currentVisible: Boolean, targetVisible: 
 
 /** Lets pointer input reach another anchor while retaining outside-click and keyboard dismissal. */
 internal fun dropdownPopupProperties(): PopupProperties {
-    return PopupProperties(
+    return knetPopupProperties(
         focusable = false,
         dismissOnBackPress = true,
         dismissOnClickOutside = true

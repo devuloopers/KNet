@@ -14,7 +14,8 @@ class LocalDroppedFilesTest {
     }
     @Test fun `URI lists decode file names once and reject remote URLs authorities query and fragment`() {
         val flavor = DataFlavor("text/uri-list;class=java.lang.String")
-        assertEquals(listOf("/tmp/a b%20.har"), localDroppedFiles(transfer(flavor, "# file\r\nfile:///tmp/a%20b%2520.har\r\n")))
+        val expected = File("/tmp/a b%20.har").absolutePath
+        assertEquals(listOf(expected), localDroppedFiles(transfer(flavor, "# file\r\nfile:///tmp/a%20b%2520.har\r\n")))
         for (value in listOf("https://remote.test/session.har", "file://remote.test/session.har", "file:///tmp/test?query", "file:///tmp/test#fragment", " "))
             assertFails { localDroppedFiles(transfer(flavor, value)) }
     }

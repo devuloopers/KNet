@@ -1,5 +1,7 @@
 package com.devuloopers.knet.application.contract.traffic
 
+import kotlinx.serialization.Serializable
+
 import com.devuloopers.knet.traffic.id.CaptureSessionId
 import com.devuloopers.knet.traffic.id.ExchangeId
 import com.devuloopers.knet.traffic.id.OpaqueFlowId
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.Flow
  * @property value Non-blank cursor token that callers must not parse.
  */
 @JvmInline
+@Serializable
 public value class TrafficPageCursor(public val value: String) {
     init {
         require(value.isNotBlank()) { "Traffic page cursor must not be blank." }
@@ -56,6 +59,7 @@ public enum class TrafficRecordFilter {
  * @property protocols Optional typed effective application-protocol filter.
  * @property recordFilter Semantic HTTP/opaque record filter executed by the store.
  */
+@Serializable
 public data class TrafficPageQuery(
     public val sessionId: CaptureSessionId? = null,
     public val cursor: TrafficPageCursor? = null,
@@ -101,6 +105,7 @@ public data class TrafficPageQuery(
  * @property value Positive storage-owned capture sequence.
  */
 @JvmInline
+@Serializable
 public value class TrafficCaptureSequence(public val value: Long) {
     init {
         require(value > 0L) { "Traffic capture sequence must be positive." }

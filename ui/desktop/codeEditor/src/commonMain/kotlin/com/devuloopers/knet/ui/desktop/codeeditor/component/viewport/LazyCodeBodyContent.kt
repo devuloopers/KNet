@@ -21,6 +21,7 @@ import com.devuloopers.knet.ui.desktop.codeeditor.document.EditorPosition
 import com.devuloopers.knet.ui.desktop.codeeditor.document.EditorRange
 import com.devuloopers.knet.ui.desktop.codeeditor.document.EditorSelection
 import com.devuloopers.knet.ui.desktop.codeeditor.language.EditorTokenizedDocument
+import com.devuloopers.knet.ui.desktop.codeeditor.model.CodeLanguage
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorSemanticColors
 import com.devuloopers.knet.ui.desktop.codeeditor.viewport.EditorVisualLineMap
 
@@ -82,6 +83,7 @@ internal fun LazyCodeBodyContent(
                 line = line,
                 mode = mode,
                 semanticTokens = tokens,
+                inspectStringValues = tokenizedDocument?.language == CodeLanguage.JSON,
                 searchMatches = searchMatchesByLine[lineIndex].orEmpty(),
                 activeSearchMatch = activeSearchMatch,
                 semanticColors = semanticColors,

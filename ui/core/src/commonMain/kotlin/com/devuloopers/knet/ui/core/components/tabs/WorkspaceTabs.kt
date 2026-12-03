@@ -62,11 +62,12 @@ data class WorkspaceTabItem(val id: String, val label: String, val status: Works
  * Theme-owned compact rounded tabs with a blue selected outline/tint and single-line labels.
  * Controls remain centered inside the existing native strip height with space between each tab.
  * The caller owns selection and any native title-bar inset; offline tabs remain interactive.
+ * @param showBottomDivider Whether to draw the separator within the tab row. Disable when a parent draws it.
  */
 @Composable
 fun KNetWorkspaceTabs(items: List<WorkspaceTabItem>, selectedId: String, onSelect: (String) -> Unit,
     modifier: Modifier = Modifier, onInteractiveBoundsChanged: (List<Rect>) -> Unit = {},
-    onClose: (String) -> Unit = {}) {
+    onClose: (String) -> Unit = {}, showBottomDivider: Boolean = true) {
     val bounds = remember { mutableMapOf<String, Rect>() }
     DisposableEffect(items.map { it.id }) {
         onDispose { bounds.clear(); onInteractiveBoundsChanged(emptyList()) }
@@ -78,9 +79,11 @@ fun KNetWorkspaceTabs(items: List<WorkspaceTabItem>, selectedId: String, onSelec
     val typography = KNetTheme.typography
     Column(modifier.background(colors.background)) {
         Row(Modifier.fillMaxWidth().height(dimensions.workspaceTabHeight).drawBehind {
-            val thickness = dimensions.dividerThickness.toPx()
-            drawLine(colors.border, Offset(0f, size.height - thickness / 2),
-                Offset(size.width, size.height - thickness / 2), thickness)
+            if (showBottomDivider) {
+                val thickness = dimensions.dividerThickness.toPx()
+                drawLine(colors.border, Offset(0f, size.height - thickness / 2),
+                    Offset(size.width, size.height - thickness / 2), thickness)
+            }
         }.horizontalScroll(horizontal).padding(horizontal = spacing.xs).selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(dimensions.workspaceTabGap)) {

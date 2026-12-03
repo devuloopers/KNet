@@ -124,7 +124,8 @@ internal fun CompanionConnectionCard(
 private fun CompanionConnectionStatus(state: ConnectDeviceUiState) {
     val colors = KNetTheme.colors
     val (label, color) = when {
-        state.activeSharing != null -> "Ready to create an invitation" to colors.semantic.success
+        state.isCompanionReady -> "Ready to create an invitation" to colors.semantic.success
+        state.activeSharing != null -> "Waiting for the Companion service" to colors.semantic.warning
         state.isProxyRunning -> "Waiting for a local network" to colors.semantic.warning
         else -> "Proxy is stopped" to colors.textMuted
     }

@@ -38,6 +38,10 @@ import com.devuloopers.knet.ui.desktop.httppanel.editor.RequestEditorPanel
 import com.devuloopers.knet.ui.desktop.httppanel.editor.RequestEditorPanelActions
 import kotlin.uuid.Uuid
 
+private val studioProtocolTabOrder = listOf(
+    ApiStudioEditorId.WEBSOCKET, ApiStudioEditorId.GRAPHQL_WEBSOCKET, ApiStudioEditorId.GRPC,
+)
+
 /**
  * Renders API Studio from two explicit state owners without coordinating persistence in composition.
  *
@@ -59,6 +63,11 @@ fun ApiStudioScreen(
     manifestFilePicker: GraphQLManifestFilePicker = NativeGraphQLManifestFilePicker,
 ) {
     val themeColors = KNetTheme.colors
+    val protocolTabs = remember(protocolContributions) {
+        protocolContributions.sortedBy { contribution ->
+            studioProtocolTabOrder.indexOf(contribution.editorId).takeIf { it >= 0 } ?: Int.MAX_VALUE
+        }
+    }
     var responseSplitRatio by remember { mutableStateOf(0.5f) }
     val uiState by viewModel.uiState.collectAsState()
     val collectionsState by collectionsViewModel.uiState.collectAsState()
@@ -208,7 +217,7 @@ fun ApiStudioScreen(
                                 selected = selectedEditorId == ApiStudioEditorId.HTTP,
                                 onClick = { selectedEditorId = ApiStudioEditorId.HTTP },
                             )
-                            protocolContributions.forEach { contribution ->
+                            protocolTabs.forEach { contribution ->
                                 KNetTab(
                                     title = contribution.label,
                                     selected = selectedEditorId == contribution.editorId,

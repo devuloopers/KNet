@@ -1,5 +1,7 @@
 package com.devuloopers.knet.application.usecase.protectedtraffic
 
+import kotlinx.serialization.Serializable
+
 import com.devuloopers.knet.application.contract.protectedtraffic.AutomaticTlsFallback
 import com.devuloopers.knet.domain.policy.*
 import com.devuloopers.knet.domain.protectedtraffic.ProtectedTrafficDefaultHandling
@@ -105,21 +107,22 @@ public enum class ProtectedTrafficQuickRuleScope {
 }
 
 /** Result of converting one opaque Traffic row into a durable policy rule. */
+@Serializable
 public sealed interface SetProtectedTrafficFlowActionResult {
     /** A normalized user rule was persisted. */
-    public data class Saved(public val rule: ProtectedTrafficRule) : SetProtectedTrafficFlowActionResult
+    @Serializable public data class Saved(public val rule: ProtectedTrafficRule) : SetProtectedTrafficFlowActionResult
 
     /** The selected flow no longer exists. */
-    public data object MissingFlow : SetProtectedTrafficFlowActionResult
+    @Serializable public data object MissingFlow : SetProtectedTrafficFlowActionResult
 
     /** The exact destination override was removed; inherited policy applies to new connections. */
-    public data object DefaultRestored : SetProtectedTrafficFlowActionResult
+    @Serializable public data object DefaultRestored : SetProtectedTrafficFlowActionResult
 
     /** The selected flow has no verified application identity. */
-    public data object SourceApplicationUnavailable : SetProtectedTrafficFlowActionResult
+    @Serializable public data object SourceApplicationUnavailable : SetProtectedTrafficFlowActionResult
 
     /** The selected flow has no valid destination selector. */
-    public data object DestinationUnavailable : SetProtectedTrafficFlowActionResult
+    @Serializable public data object DestinationUnavailable : SetProtectedTrafficFlowActionResult
 }
 
 /** Creates future-connection rules from canonical opaque records or captured request destinations. */

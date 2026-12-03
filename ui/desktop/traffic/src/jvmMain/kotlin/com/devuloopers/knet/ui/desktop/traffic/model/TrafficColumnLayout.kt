@@ -34,7 +34,7 @@ internal data class ResolvedTrafficColumnLayout(
 }
 
 /** Returns a copy with [column] constrained to its supported resize range. */
-internal fun TrafficTableColumnWidths.withColumnWidth(
+fun TrafficTableColumnWidths.withColumnWidth(
     column: TrafficColumn,
     requestedWidthDp: Float,
 ): TrafficTableColumnWidths {
@@ -56,7 +56,7 @@ internal fun TrafficTableColumnWidths.withColumnWidth(
 }
 
 /** Restores one column while preserving every other user-selected width. */
-internal fun TrafficTableColumnWidths.resetColumn(column: TrafficColumn): TrafficTableColumnWidths {
+fun TrafficTableColumnWidths.resetColumn(column: TrafficColumn): TrafficTableColumnWidths {
     val defaults = TrafficTableColumnWidths()
     return when (column) {
         TrafficColumn.SERIAL_NUMBER -> copy(serialNumberDp = defaults.serialNumberDp)

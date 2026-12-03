@@ -65,5 +65,63 @@ class CompanionInvitationUiTest {
         }
     }
 
+    @Test
+    fun refreshKeepsDrawerMountedAtTheSameScrollOffset() = EventQueue.invokeAndWait {
+        val first = CompanionInvitationUiState.Ready(
+            "knet://pair/v3?first", "Office Mac", "192.0.2.10", 8183, 301_000L, 300L, 1L,
+        )
+        val state = mutableStateOf(
+            ConnectDeviceUiState(activeDrawer = ConnectDeviceDrawer.COMPANION_CONNECTION, companionInvitation = first),
+        )
+        ImageComposeScene(960, 340, Density(1f), content = {
+            KNetTheme { CompanionConnectionDrawer(state.value, {}) }
+        }).use { scene ->
+            var time = 0L
+            fun advanceFrames(count: Int = 8) {
+                repeat(count) {
+                    time += 50_000_000L
+                    scene.render(time).close()
+                }
+            }
+            fun nodes() = scene.semanticsOwners.flatMap { descendants(it.rootSemanticsNode) }
+            fun viewport() = nodes().single { SemanticsProperties.VerticalScrollAxisRange in it.config }
+            fun scrollOffset() = viewport().config[SemanticsProperties.VerticalScrollAxisRange].value()
+            fun steps() = nodes().single { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Connect from KNet Companion" }
+            }
+            fun qr(description: String) = nodes().single { node ->
+                description in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            }
+
+            advanceFrames()
+            assertTrue(viewport().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 160f))
+            advanceFrames(20)
+            val offset = scrollOffset()
+            assertTrue(offset > 0f)
+            val stepsBefore = steps()
+            val stepsPosition = stepsBefore.positionInWindow
+            val qrPosition = qr("Companion pairing QR code").positionInWindow
+
+            state.value = state.value.copy(companionInvitation = first.replacing())
+            advanceFrames()
+            assertEquals(qrPosition, qr("Refreshing Companion QR code").positionInWindow)
+            assertEquals(offset, scrollOffset())
+            assertEquals(stepsBefore.id, steps().id)
+            assertEquals(stepsPosition, steps().positionInWindow)
+
+            state.value = state.value.copy(companionInvitation = first.replacing().copy(failed = true))
+            advanceFrames()
+            assertEquals(qrPosition, qr("Could not refresh QR code").positionInWindow)
+            assertEquals(offset, scrollOffset())
+
+            state.value = state.value.copy(companionInvitation = first.copy(qrPayload = "knet://pair/v3?second"))
+            advanceFrames()
+            assertEquals(qrPosition, qr("Companion pairing QR code").positionInWindow)
+            assertEquals(offset, scrollOffset())
+            assertEquals(stepsBefore.id, steps().id)
+            assertEquals(stepsPosition, steps().positionInWindow)
+        }
+    }
+
     private fun descendants(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::descendants)
 }

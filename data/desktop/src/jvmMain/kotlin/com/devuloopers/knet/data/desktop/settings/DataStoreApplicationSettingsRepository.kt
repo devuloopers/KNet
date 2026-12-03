@@ -20,9 +20,11 @@ import kotlin.time.Duration.Companion.seconds
  * Runtime components are deliberately absent: reading or writing preferences has no engine side effects.
  *
  * @param dataStore Desktop preference store shared with workspace layout persistence.
+ * @param defaultProxyPort Default listener for this product profile.
  */
 class DataStoreApplicationSettingsRepository(
     private val dataStore: DataStore<Preferences>,
+    private val defaultProxyPort: ProxyPort = ProxyPort.Default,
 ) : ApplicationSettingsRepository {
     private companion object {
         private val keyScriptLanguage = stringPreferencesKey("script_language")
@@ -46,7 +48,7 @@ class DataStoreApplicationSettingsRepository(
     }
 
     private fun readSettings(preferences: Preferences): ApplicationSettings {
-        val defaults = ApplicationSettings()
+        val defaults = ApplicationSettings(proxyPort = defaultProxyPort)
         val proxyPort = preferences[keyProxyPort]
             ?.takeIf { it in ProxyPort.MINIMUM_VALUE..ProxyPort.MAXIMUM_VALUE }
             ?.let(::ProxyPort)

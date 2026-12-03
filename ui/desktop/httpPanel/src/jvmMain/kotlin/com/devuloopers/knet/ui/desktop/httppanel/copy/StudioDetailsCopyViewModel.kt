@@ -22,11 +22,11 @@ class StudioDetailsCopyViewModel(private val prepare: PrepareStudioCopyUseCase) 
     private var revision = 0L
     private var task: Job? = null
     /** Cancels obsolete work and drops errors/feedback when execution, document, clear or editor changes. */
-    fun selectOwner(id: String?) { if (owner != id) { owner = id; revision++; task?.cancel(); mutableState.value = StudioDetailsCopyState() } }
+    fun selectOwner(id: String?) { if (owner != id) { owner = id; revision++; task?.cancel(null); mutableState.value = StudioDetailsCopyState() } }
     /** Freezes source and preset synchronously; no draft state can be read after this call. */
     fun copy(id: String, preset: TrafficCopyPreset, clipboard: suspend (String) -> Unit) {
         if (owner != id) return
-        val expected = ++revision; task?.cancel(); mutableState.update { it.copy(copying = true, error = null) }
+        val expected = ++revision; task?.cancel(null); mutableState.update { it.copy(copying = true, error = null) }
         task = viewModelScope.launch {
             try {
                 val text = prepare.execute(id, preset)

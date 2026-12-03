@@ -3,8 +3,16 @@ package com.devuloopers.knet.application.contract.traffic
 import com.devuloopers.knet.identity.RegisteredDeviceId
 import com.devuloopers.knet.traffic.model.IngressContext
 import com.devuloopers.knet.traffic.model.IngressKind
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /** Authenticated source restriction applied by storage before paging, counts and history maintenance. */
+@Serializable(with = TrafficSourceSerializer::class)
 public sealed interface TrafficSource {
     /** Explicit administrative scope retained for global maintenance and non-workspace consumers. */
     public data object All : TrafficSource
@@ -43,5 +51,17 @@ public sealed interface TrafficSource {
             value?.startsWith("device:") == true && value.substring(7).isNotBlank() -> Device(RegisteredDeviceId(value.substring(7)))
             else -> Other
         }
+    }
+}
+
+/** Stable local-protocol representation that rejects malformed stored or on-wire identities. */
+public object TrafficSourceSerializer : KSerializer<TrafficSource> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("KNetTrafficSource", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: TrafficSource): Unit = encoder.encodeString(value.preferenceKey)
+    override fun deserialize(decoder: Decoder): TrafficSource {
+        val key = decoder.decodeString()
+        val source = TrafficSource.fromPreference(key)
+        require(source.preferenceKey == key) { "Invalid traffic source." }
+        return source
     }
 }

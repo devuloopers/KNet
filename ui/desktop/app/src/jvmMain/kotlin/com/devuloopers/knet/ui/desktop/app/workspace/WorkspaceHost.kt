@@ -43,6 +43,8 @@ import com.devuloopers.knet.ui.desktop.certificate.view.CertificateManagerScreen
 import com.devuloopers.knet.ui.desktop.certificate.viewmodel.CertificateViewModel
 import com.devuloopers.knet.ui.desktop.connectivity.view.ConnectDeviceScreen
 import com.devuloopers.knet.ui.desktop.connectivity.viewmodel.ConnectDeviceViewModel
+import com.devuloopers.knet.ui.desktop.httppanel.jwt.JwtDecoderScreen
+import com.devuloopers.knet.ui.desktop.httppanel.jwt.JwtInspectionHost
 import com.devuloopers.knet.ui.desktop.traffic.view.TrafficScreen
 import com.devuloopers.knet.ui.desktop.traffic.model.TrafficInterceptionUiState
 import com.devuloopers.knet.ui.desktop.traffic.viewmodel.TrafficViewModel
@@ -127,45 +129,47 @@ fun KNetWorkspaceHost(
     Box(modifier = modifier.fillMaxSize()) {
         when (destination) {
             DesktopDestination.Traffic -> {
-                TrafficScreen(
-                    onImportCapture = showImport,
-                    onClearFeed = onClearTraffic,
-                    protectionViewModel = trafficProtectionViewModel,
-                    viewModel = trafficViewModel,
-                    networkConditionsControl = {
-                        val networkConditionsState by networkConditionsViewModel.quickControlState.collectAsState()
-                        NetworkConditionsQuickControl(
-                            configuration = networkConditionsState.configuration,
-                            onEnabledChange = networkConditionsViewModel::setEnabled,
-                            onActivateProfile = networkConditionsViewModel::activateGlobalProfile,
-                            onOpenNetworkConditions = { onNavigateToDestination(DesktopDestination.NetworkConditions) },
-                            errorMessage = networkConditionsState.errorMessage,
-                            onDismissError = networkConditionsViewModel::clearError,
-                        )
-                    },
-                    throughputIndicator = {
-                        val liveDeviceState by deviceWorkspaces.state.collectAsState()
-                        NetworkThroughputIndicator(liveDeviceState.throughput, onOpenOverview = {
-                            networkConditionsViewModel.selectTab(NetworkConditionsTab.OVERVIEW)
+                JwtInspectionHost(Modifier.fillMaxSize()) {
+                    TrafficScreen(
+                        onImportCapture = showImport,
+                        onClearFeed = onClearTraffic,
+                        protectionViewModel = trafficProtectionViewModel,
+                        viewModel = trafficViewModel,
+                        networkConditionsControl = {
+                            val networkConditionsState by networkConditionsViewModel.quickControlState.collectAsState()
+                            NetworkConditionsQuickControl(
+                                configuration = networkConditionsState.configuration,
+                                onEnabledChange = networkConditionsViewModel::setEnabled,
+                                onActivateProfile = networkConditionsViewModel::activateGlobalProfile,
+                                onOpenNetworkConditions = { onNavigateToDestination(DesktopDestination.NetworkConditions) },
+                                errorMessage = networkConditionsState.errorMessage,
+                                onDismissError = networkConditionsViewModel::clearError,
+                            )
+                        },
+                        throughputIndicator = {
+                            val liveDeviceState by deviceWorkspaces.state.collectAsState()
+                            NetworkThroughputIndicator(liveDeviceState.throughput, onOpenOverview = {
+                                networkConditionsViewModel.selectTab(NetworkConditionsTab.OVERVIEW)
+                                onNavigateToDestination(DesktopDestination.NetworkConditions)
+                            }, scopeDescription = "Observed proxy bytes for the selected device or Other traffic, including protocol framing. Open the global Network Conditions Overview.")
+                        },
+                        onSendToApiStudio = { captured ->
+                            if (captured.kind == RequestKindId.WEBSOCKET ||
+                                captured.kind == RequestKindId.GRAPHQL_WEBSOCKET
+                            ) {
+                                capturedProtocolImport = captured
+                            } else {
+                                apiStudioViewModel.importRequestSpec(captured.spec)
+                            }
+                            onNavigateToDestination(DesktopDestination.ApiStudio)
+                        },
+                        onAddNetworkCondition = { exchangeId ->
+                            networkConditionsViewModel.prepareFromTraffic(exchangeId)
                             onNavigateToDestination(DesktopDestination.NetworkConditions)
-                        }, scopeDescription = "Observed proxy bytes for the selected device or Other traffic, including protocol framing. Open the global Network Conditions Overview.")
-                    },
-                    onSendToApiStudio = { captured ->
-                        if (captured.kind == RequestKindId.WEBSOCKET ||
-                            captured.kind == RequestKindId.GRAPHQL_WEBSOCKET
-                        ) {
-                            capturedProtocolImport = captured
-                        } else {
-                            apiStudioViewModel.importRequestSpec(captured.spec)
-                        }
-                        onNavigateToDestination(DesktopDestination.ApiStudio)
-                    },
-                    onAddNetworkCondition = { exchangeId ->
-                        networkConditionsViewModel.prepareFromTraffic(exchangeId)
-                        onNavigateToDestination(DesktopDestination.NetworkConditions)
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
                 AddEditBreakpointRuleDrawer(
                     visible = breakpointState.isAddEditDrawerVisible,
@@ -207,7 +211,9 @@ fun KNetWorkspaceHost(
                 )
             }
 
-            DesktopDestination.ApiStudio -> {
+            DesktopDestination.JwtDecoder -> JwtDecoderScreen(Modifier.fillMaxSize())
+
+            DesktopDestination.ApiStudio -> JwtInspectionHost(Modifier.fillMaxSize()) {
                 ApiStudioScreen(
                     viewModel = apiStudioViewModel,
                     collectionsViewModel = collectionsViewModel,

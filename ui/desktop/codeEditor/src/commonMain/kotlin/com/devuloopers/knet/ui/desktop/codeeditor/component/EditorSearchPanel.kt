@@ -36,14 +36,13 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import com.devuloopers.knet.ui.core.foundation.icons.KNetIcons
 import com.devuloopers.knet.ui.desktop.codeeditor.api.CodeEditorStrings
 import com.devuloopers.knet.ui.desktop.codeeditor.search.EditorSearchOptions
 import com.devuloopers.knet.ui.desktop.codeeditor.search.EditorSearchFailure
 import com.devuloopers.knet.ui.desktop.codeeditor.search.EditorSearchResult
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorTokens
-import com.devuloopers.knet.ui.desktop.codeeditor.theme.EditorColors
+import com.devuloopers.knet.ui.desktop.codeeditor.theme.LocalCodeEditorPalette
 
 /** Built-in non-destructive find/replace surface backed by editor state. */
 @Composable
@@ -80,10 +79,10 @@ internal fun EditorSearchPanel(
     Column(
         modifier = modifier
             .widthIn(max = CodeEditorTokens.SearchPanelMaximumWidth)
-            .background(EditorColors.SurfaceDark, RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius))
+            .background(LocalCodeEditorPalette.current.surface, RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius))
             .border(
                 CodeEditorTokens.BorderWidth,
-                EditorColors.BorderDark,
+                LocalCodeEditorPalette.current.border,
                 RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius)
             )
             .padding(CodeEditorTokens.SearchPanelPadding),
@@ -105,7 +104,7 @@ internal fun EditorSearchPanel(
             )
             Text(
                 text = resultLabel,
-                color = EditorColors.TextSecondary,
+                color = LocalCodeEditorPalette.current.secondaryText,
                 style = CodeEditorTokens.editorTextStyle(fontSize = CodeEditorTokens.HeaderFontSize),
                 maxLines = 1,
                 softWrap = false
@@ -134,21 +133,21 @@ internal fun EditorSearchPanel(
                 Icon(
                     KNetIcons.Back,
                     contentDescription = null,
-                    tint = EditorColors.TextSecondary
+                    tint = LocalCodeEditorPalette.current.secondaryText
                 )
             }
             EditorSearchIconAction(strings.nextMatch, onNext) {
                 Icon(
                     KNetIcons.ChevronRight,
                     contentDescription = null,
-                    tint = EditorColors.TextSecondary
+                    tint = LocalCodeEditorPalette.current.secondaryText
                 )
             }
             EditorSearchIconAction(strings.closeSearch, onClose) {
                 Icon(
                     KNetIcons.Close,
                     contentDescription = null,
-                    tint = EditorColors.TextSecondary
+                    tint = LocalCodeEditorPalette.current.secondaryText
                 )
             }
         }
@@ -189,18 +188,18 @@ private fun EditorSearchField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        cursorBrush = SolidColor(EditorColors.ActiveBlue),
+        cursorBrush = SolidColor(LocalCodeEditorPalette.current.accent),
         textStyle = TextStyle(
-            color = EditorColors.TextSecondary,
-            fontFamily = FontFamily.Monospace,
+            color = LocalCodeEditorPalette.current.secondaryText,
+            fontFamily = LocalCodeEditorPalette.current.fontFamily,
             fontSize = CodeEditorTokens.FontSize
         ),
         modifier = modifier
             .height(CodeEditorTokens.SearchFieldHeight)
-            .background(EditorColors.BackgroundDark, RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius))
+            .background(LocalCodeEditorPalette.current.style.backgroundColor, RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius))
             .border(
                 CodeEditorTokens.BorderWidth,
-                EditorColors.BorderDark,
+                LocalCodeEditorPalette.current.border,
                 RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius)
             )
             .padding(horizontal = CodeEditorTokens.HeaderActionHorizontalPadding)
@@ -223,7 +222,7 @@ private fun EditorSearchField(
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
-                        color = EditorColors.TextMuted,
+                        color = LocalCodeEditorPalette.current.mutedText,
                         style = CodeEditorTokens.editorTextStyle(fontSize = CodeEditorTokens.FontSize),
                         maxLines = 1,
                         softWrap = false
@@ -247,7 +246,7 @@ private fun EditorSearchToggle(
             .size(CodeEditorTokens.SearchActionSize)
             .semantics { this.contentDescription = contentDescription }
             .background(
-                if (selected) EditorColors.ActiveBlue.copy(alpha = 0.25f) else EditorColors.SurfaceDark,
+                if (selected) LocalCodeEditorPalette.current.accent.copy(alpha = 0.25f) else LocalCodeEditorPalette.current.surface,
                 RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius)
             )
             .clickable(onClick = onClick),
@@ -255,7 +254,7 @@ private fun EditorSearchToggle(
     ) {
         Text(
             text = label,
-            color = if (selected) EditorColors.ActiveBlue else EditorColors.TextSecondary,
+            color = if (selected) LocalCodeEditorPalette.current.accent else LocalCodeEditorPalette.current.secondaryText,
             style = CodeEditorTokens.editorTextStyle(fontSize = CodeEditorTokens.HeaderFontSize),
             maxLines = 1,
             softWrap = false,
@@ -289,7 +288,7 @@ private fun EditorSearchTextAction(
 ) {
     Text(
         text = label,
-        color = if (enabled) EditorColors.ActiveBlue else EditorColors.TextMuted,
+        color = if (enabled) LocalCodeEditorPalette.current.accent else LocalCodeEditorPalette.current.mutedText,
         style = CodeEditorTokens.editorTextStyle(fontSize = CodeEditorTokens.HeaderFontSize),
         maxLines = 1,
         softWrap = false,

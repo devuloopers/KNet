@@ -1,5 +1,6 @@
 package com.devuloopers.knet.application.contract.importcapture
 
+import kotlinx.serialization.Serializable
 /** Supported content-identified interchange formats; file extensions never select a decoder. */
 public enum class CaptureImportFormat { HAR, CHARLES_XML, KNET }
 
@@ -7,6 +8,7 @@ public enum class CaptureImportFormat { HAR, CHARLES_XML, KNET }
 public enum class ImportedBodyState { COMPLETE, EMPTY, UNAVAILABLE, TRUNCATED, REDACTED, OMITTED, MISSING, UNSUPPORTED }
 
 /** File-owned historical capture, isolated from authenticated device identities and live policy. */
+@Serializable
 public data class ImportedCapture(
     /** Opaque process-owned storage handle. */ public val id: String,
     /** Original display filename, never a storage path. */ public val name: String,
@@ -17,6 +19,7 @@ public data class ImportedCapture(
 )
 
 /** A file-local payload handle; callers receive bounded previews, never private filesystem paths. */
+@Serializable
 public data class ImportedBody(
     /** Opaque body key, or null for unavailable/empty content. */ public val id: String?,
     /** Capture availability from the source. */ public val state: ImportedBodyState,
@@ -26,12 +29,14 @@ public data class ImportedBody(
 )
 
 /** Ordered duplicate headers and independent payload availability for a captured HTTP message. */
+@Serializable
 public data class ImportedMessage(
     /** Headers in original order. */ public val headers: List<Pair<String, String>>,
     /** Payload metadata. */ public val body: ImportedBody,
 )
 
 /** One bounded historical row with optional HTTP messages and original structured metadata. */
+@Serializable
 public data class ImportedRecord(
     /** Zero-based immutable position within this file. */ public val index: Long,
     /** Original protocol/record-kind token; unknown extensions remain inspectable. */ public val kind: String,
@@ -47,9 +52,11 @@ public data class ImportedRecord(
 )
 
 /** Work completed so far; cancellation remains available during parsing and payload copying. */
+@Serializable
 public data class CaptureImportProgress(public val records: Long, public val payloadBytes: Long)
 
 /** Explicit bounded payload preview; truncation does not change the retained body. */
+@Serializable
 public data class ImportedBodyPreview(public val bytes: ByteArray, public val truncated: Boolean)
 
 /** Native open dialog boundary; cancelling leaves existing imported/live captures untouched. */

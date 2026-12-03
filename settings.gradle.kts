@@ -47,6 +47,12 @@ plugins {
 
 include(":products:desktop")
 project(":products:desktop").projectDir = file("products/desktop")
+include(":products:desktopRuntime")
+include(":products:desktopPresentation")
+// Plugin builds target a specific local Android Studio SDK.
+if (providers.gradleProperty("knet.androidStudioPath").isPresent) {
+    include(":products:idePlugin")
+}
 include(":products:companion:di")
 project(":products:companion:di").projectDir = file("products/companion/di")
 include(":products:companion:androidApp")
@@ -84,6 +90,7 @@ include(":engine:graphqlWebSocket")
 project(":engine:graphqlWebSocket").projectDir = file("engine/graphqlWebSocket")
 include(":engine:sse")
 project(":engine:sse").projectDir = file("engine/sse")
+include(":engine:sse:transport")
 include(":core:domain")
 project(":core:domain").projectDir = file("core/domain")
 include(":core:pairing")

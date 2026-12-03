@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
@@ -69,7 +70,10 @@ val generateAppMetadata by tasks.registering {
                 const val APP_PACKAGE_ID: String = "$appPackageId"
 
                 val APP_DISPLAY_TITLE: String get() = "$appName $appDescription"
-                val APP_VERSION_LABEL: String get() = "$appSuiteName v$appVersion"
+                val APP_VERSION_LABEL: String get() = versionLabel(APP_VERSION)
+
+                /** Formats the suite name and the supplied product version for display. */
+                fun versionLabel(version: String): String = "${'$'}APP_SUITE_NAME v${'$'}version"
             }
             """.trimIndent()
         )

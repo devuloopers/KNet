@@ -19,10 +19,24 @@ import kotlinx.coroutines.launch
 
 /** Owns selected-flow policy observation and in-place actions without coupling Traffic to another UI feature. */
 class TrafficProtectionViewModel(
-    private val observeHandling: ObserveProtectedTrafficFlowHandlingUseCase,
-    private val setFlowAction: SetProtectedTrafficFlowActionUseCase,
-    private val resetFlowAction: ResetProtectedTrafficFlowActionUseCase,
+    private val observeHandling: (OpaqueFlowId) -> Flow<ProtectedTrafficFlowHandling?>,
+    private val setFlowAction: suspend (OpaqueFlowId, ProtectedTrafficAction, ProtectedTrafficQuickRuleScope) -> SetProtectedTrafficFlowActionResult,
+    private val setRecordAction: suspend (TrafficRecordId, ProtectedTrafficAction) -> SetProtectedTrafficFlowActionResult,
+    private val resetFlowAction: suspend (OpaqueFlowId) -> SetProtectedTrafficFlowActionResult,
+    private val previewSelection: (OpaqueFlowSnapshot, TrafficSource) -> ProtectedTrafficFlowHandling? = { _, _ -> null },
+    private val observeCaptured: (OpaqueFlowSnapshot, TrafficSource) -> Flow<ProtectedTrafficFlowHandling?> = { flow, _ ->
+        observeHandling(flow.id)
+    },
 ) : ViewModel() {
+    constructor(
+        observeHandling: ObserveProtectedTrafficFlowHandlingUseCase,
+        setFlowAction: SetProtectedTrafficFlowActionUseCase,
+        resetFlowAction: ResetProtectedTrafficFlowActionUseCase,
+    ) : this(
+        observeHandling::invoke, setFlowAction::execute, setFlowAction::execute, resetFlowAction::execute,
+        observeHandling::currentManualHandling, observeHandling::observeSelection,
+    )
+
     private val mutableState = MutableStateFlow(TrafficProtectionState())
     /** Live state for the currently selected opaque record. */
     val uiState = mutableState.asStateFlow()
@@ -53,8 +67,7 @@ class TrafficProtectionViewModel(
         val nextKey = key(captured, source)
         if (selectionKey == nextKey) return
         selectionKey = nextKey
-        observeSelection(captured.id, observeHandling.currentManualHandling(captured, source),
-            observeHandling.observeSelection(captured, source))
+        observeSelection(captured.id, previewSelection(captured, source), observeCaptured(captured, source))
     }
 
     /**
@@ -66,13 +79,13 @@ class TrafficProtectionViewModel(
         observed: TrafficProtectionState = mutableState.value): TrafficProtectionState {
         if (captured == null) return observed
         if (observed.flowId == captured.id && selectionKey == key(captured, source)) return observed
-        val preview = observeHandling.currentManualHandling(captured, source)
+        val preview = previewSelection(captured, source)
         return TrafficProtectionState(captured.id, preview, isLoading = preview == null, isApplying = observed.isApplying)
     }
 
     private fun observeSelection(flowId: OpaqueFlowId?, preview: ProtectedTrafficFlowHandling?,
         updates: Flow<ProtectedTrafficFlowHandling?>?) {
-        observation?.cancel()
+        observation?.cancel(cause = null)
         val revision = ++selectionRevision
         mutableState.value = TrafficProtectionState(flowId = flowId, handling = preview,
             isLoading = flowId != null && preview == null, isApplying = mutation?.isActive == true)
@@ -98,7 +111,7 @@ class TrafficProtectionViewModel(
         if (scope == ProtectedTrafficQuickRuleScope.DESTINATION && state.flowId?.value == flowId &&
             state.destinationAction(action).status in setOf(TrafficProtectionActionStatus.ACTIVE, TrafficProtectionActionStatus.OVERRIDDEN)) return
         mutate(OpaqueFlowId(flowId), action) {
-            when (setFlowAction.execute(OpaqueFlowId(flowId), action, scope)) {
+            when (setFlowAction(OpaqueFlowId(flowId), action, scope)) {
                 is SetProtectedTrafficFlowActionResult.Saved -> TrafficProtectionFeedback.Saved(action)
                 SetProtectedTrafficFlowActionResult.DefaultRestored -> TrafficProtectionFeedback.DefaultRestored
                 SetProtectedTrafficFlowActionResult.MissingFlow -> error("The selected protected flow no longer exists.")
@@ -118,7 +131,7 @@ class TrafficProtectionViewModel(
         mutation = viewModelScope.launch {
             mutableState.update { it.copy(isApplying = true) }
             try {
-                when (setFlowAction.execute(record, action)) {
+                when (setRecordAction(record, action)) {
                     is SetProtectedTrafficFlowActionResult.Saved -> Unit
                     SetProtectedTrafficFlowActionResult.MissingFlow -> onFailure("The selected request no longer exists.")
                     else -> onFailure("The selected request has no valid destination.")
@@ -146,7 +159,7 @@ class TrafficProtectionViewModel(
         val flowId = state.flowId ?: return
         if (state.isLoading || state.isApplying || state.handling?.configurationReady != true) return
         mutate(flowId, null) {
-            when (resetFlowAction.execute(flowId)) {
+            when (resetFlowAction(flowId)) {
                 SetProtectedTrafficFlowActionResult.DefaultRestored -> TrafficProtectionFeedback.DefaultRestored
                 SetProtectedTrafficFlowActionResult.MissingFlow -> error("The selected protected flow no longer exists.")
                 else -> error("The selected flow has no valid destination.")

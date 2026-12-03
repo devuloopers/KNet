@@ -96,7 +96,7 @@ internal class AutoScrollController(
      */
     fun stop() {
         currentVelocity = 0f
-        scrollJob?.cancel()
+        scrollJob?.cancel(null)
         scrollJob = null
     }
 }

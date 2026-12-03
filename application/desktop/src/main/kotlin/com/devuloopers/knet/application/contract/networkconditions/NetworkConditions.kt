@@ -1,5 +1,7 @@
 package com.devuloopers.knet.application.contract.networkconditions
 
+import kotlinx.serialization.Serializable
+
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionConfiguration
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionProfile
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionProfileId
@@ -52,6 +54,7 @@ public interface NetworkConditionsRepository {
     public suspend fun resetShaping()
 }
 
+@Serializable
 public data class NetworkConditionRuntimeSnapshot(
     /** Monotonic timestamp for this aggregate sample. It is never an epoch timestamp. */
     public val sampledAtNanos: Long = 0L,

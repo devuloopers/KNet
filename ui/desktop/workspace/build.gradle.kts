@@ -11,6 +11,7 @@ kotlin {
         val jvmMain by getting {
             dependencies {
                 implementation(project(":ui:core"))
+                implementation(project(":application:desktop"))
                 implementation(project(":core:domain"))
                 implementation(project(":core:logger"))
                 implementation(libs.compose.runtime)

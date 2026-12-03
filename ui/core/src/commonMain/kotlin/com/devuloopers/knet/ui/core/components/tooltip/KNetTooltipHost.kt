@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
+import com.devuloopers.knet.ui.core.components.popup.knetPopupProperties
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 import kotlinx.coroutines.delay
 
@@ -102,7 +102,7 @@ fun KNetTooltipHost(
                 popupPositionProvider = remember(gap, placement, avoidBounds) {
                     DescriptionPopupPositionProvider(gap, placement, avoidBounds)
                 },
-                properties = PopupProperties(focusable = false, dismissOnBackPress = false, dismissOnClickOutside = false),
+                properties = knetPopupProperties(focusable = false, dismissOnBackPress = false, dismissOnClickOutside = false),
             ) {
                 val colors = KNetTheme.colors
                 val shape = KNetTheme.shapes.small

@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import com.devuloopers.knet.ui.desktop.codeeditor.algorithm.FoldRegion
 import com.devuloopers.knet.ui.desktop.codeeditor.component.EditorHeaderToolbar
 import com.devuloopers.knet.ui.desktop.codeeditor.component.EditorSearchPanel
@@ -41,7 +40,7 @@ import com.devuloopers.knet.ui.desktop.codeeditor.search.EditorSearchEngine
 import com.devuloopers.knet.ui.desktop.codeeditor.session.EditorChangeOrigin
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorStyle
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorTokens
-import com.devuloopers.knet.ui.desktop.codeeditor.theme.EditorColors
+import com.devuloopers.knet.ui.desktop.codeeditor.theme.LocalCodeEditorPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -70,7 +69,7 @@ fun KNetCodeEditor(
     configuration: CodeEditorConfiguration = CodeEditorConfiguration(),
     actions: CodeEditorActions = CodeEditorActions(),
     registry: EditorLanguageRegistry = BuiltInEditorLanguages.registry,
-    style: CodeEditorStyle = CodeEditorStyle(),
+    style: CodeEditorStyle = LocalCodeEditorPalette.current.style,
     modifier: Modifier = Modifier
 ) {
     val snapshot = state.snapshot
@@ -178,7 +177,7 @@ fun KNetCodeEditor(
             .background(style.backgroundColor, RoundedCornerShape(CodeEditorTokens.ContainerCornerRadius))
             .border(
                 CodeEditorTokens.BorderWidth,
-                EditorColors.BorderDark.copy(alpha = 0.5f),
+                LocalCodeEditorPalette.current.border.copy(alpha = 0.5f),
                 RoundedCornerShape(CodeEditorTokens.ContainerCornerRadius)
             )
             .padding(CodeEditorTokens.ContainerPadding)
@@ -318,8 +317,8 @@ fun KNetCodeEditor(
                 ) {
                     Text(
                         text = configuration.placeholder,
-                        color = EditorColors.TextSecondary.copy(alpha = 0.4f),
-                        fontFamily = FontFamily.Monospace,
+                        color = LocalCodeEditorPalette.current.secondaryText.copy(alpha = 0.4f),
+                        fontFamily = LocalCodeEditorPalette.current.fontFamily,
                         style = CodeEditorTokens.editorTextStyle(style.fontSize, style.lineHeight),
                         modifier = Modifier.padding(
                             start = CodeEditorTokens.PlaceholderStartPadding,
@@ -351,7 +350,7 @@ fun KNetCodeEditor(
     configuration: CodeEditorConfiguration = CodeEditorConfiguration(),
     actions: CodeEditorActions = CodeEditorActions(),
     registry: EditorLanguageRegistry = BuiltInEditorLanguages.registry,
-    style: CodeEditorStyle = CodeEditorStyle(),
+    style: CodeEditorStyle = LocalCodeEditorPalette.current.style,
     modifier: Modifier = Modifier
 ) {
     val state = rememberCodeEditorState(code)

@@ -1,5 +1,6 @@
 package com.devuloopers.knet.application.contract.graphql
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.domain.graphql.GraphQLQueryHash
 import com.devuloopers.knet.domain.graphql.GraphQLQueryProvenance
 import kotlinx.coroutines.flow.StateFlow
@@ -11,6 +12,7 @@ public value class GraphQLEndpoint(public val value: String) {
 }
 
 /** Verified source-only lookup result. Variables, headers and response data are never retained here. */
+@Serializable
 public data class GraphQLQueryMapping(public val query: String, public val provenance: GraphQLQueryProvenance)
 
 /** Bounded manifest import failure categories with no source text or sensitive path in messages. */
@@ -24,10 +26,13 @@ public enum class GraphQLManifestFailure(public val description: String) {
 }
 
 /** Atomic import outcome; failure leaves the catalog unchanged. */
+@Serializable
 public sealed interface GraphQLManifestImportResult {
     /** Number of distinct verified documents imported for the selected endpoint. */
+    @Serializable
     public data class Imported(public val count: Int) : GraphQLManifestImportResult
     /** Actionable failure category without query content. */
+    @Serializable
     public data class Rejected(public val reason: GraphQLManifestFailure) : GraphQLManifestImportResult
 }
 

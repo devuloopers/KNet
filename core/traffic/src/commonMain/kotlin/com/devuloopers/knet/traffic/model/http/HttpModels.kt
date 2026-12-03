@@ -1,11 +1,13 @@
 package com.devuloopers.knet.traffic.model.http
 
+import kotlinx.serialization.Serializable
 /**
  * Strongly typed HTTP header name while preserving the original captured spelling.
  *
  * @property value Non-blank header name as observed or authored.
  */
 @JvmInline
+@Serializable
 public value class HeaderName(public val value: String) {
     init {
         require(value.isNotBlank()) { "HeaderName must not be blank." }
@@ -21,6 +23,7 @@ public value class HeaderName(public val value: String) {
  * @property name Header field name.
  * @property value Header field value exactly as represented at this semantic boundary.
  */
+@Serializable
 public data class HeaderField(
     public val name: HeaderName,
     public val value: String,
@@ -46,6 +49,7 @@ public enum class StandardHttpMethod(public val token: String) {
 /**
  * HTTP request method with typed standard values and an extension-safe custom value.
  */
+@Serializable
 public sealed interface HttpMethod {
     /** Wire token used for serialization and display. */
     public val token: String
@@ -55,6 +59,7 @@ public sealed interface HttpMethod {
      *
      * @property value Standard method value.
      */
+    @Serializable
     public data class Standard(public val value: StandardHttpMethod) : HttpMethod {
         override val token: String = value.token
     }
@@ -64,6 +69,7 @@ public sealed interface HttpMethod {
      *
      * @property token Non-blank wire token.
      */
+    @Serializable
     public data class Custom(override val token: String) : HttpMethod {
         init {
             require(token.isNotBlank()) { "Custom HTTP method must not be blank." }
@@ -119,6 +125,7 @@ public enum class StandardApplicationProtocol(public val token: String) {
 /**
  * Application protocol with typed HTTP versions and an extension-safe custom value.
  */
+@Serializable
 public sealed interface ApplicationProtocol {
     /** Stable token suitable for storage, export, and display. */
     public val token: String
@@ -128,6 +135,7 @@ public sealed interface ApplicationProtocol {
      *
      * @property value Standard protocol value.
      */
+    @Serializable
     public data class Standard(public val value: StandardApplicationProtocol) : ApplicationProtocol {
         override val token: String = value.token
     }
@@ -137,6 +145,7 @@ public sealed interface ApplicationProtocol {
      *
      * @property token Non-blank protocol token.
      */
+    @Serializable
     public data class Custom(override val token: String) : ApplicationProtocol {
         init {
             require(token.isNotBlank()) { "Custom application protocol must not be blank." }
@@ -177,6 +186,7 @@ public enum class StandardHttpScheme(public val token: String) {
 /**
  * HTTP request scheme with support for explicitly preserved extension schemes.
  */
+@Serializable
 public sealed interface HttpScheme {
     /** Normalized or preserved scheme token. */
     public val token: String
@@ -186,6 +196,7 @@ public sealed interface HttpScheme {
      *
      * @property value Standard scheme value.
      */
+    @Serializable
     public data class Standard(public val value: StandardHttpScheme) : HttpScheme {
         override val token: String = value.token
     }
@@ -195,6 +206,7 @@ public sealed interface HttpScheme {
      *
      * @property token Non-blank scheme token.
      */
+    @Serializable
     public data class Custom(override val token: String) : HttpScheme {
         init {
             require(token.isNotBlank()) { "Custom HTTP scheme must not be blank." }
@@ -228,6 +240,7 @@ public sealed interface HttpScheme {
  * @property host Non-blank DNS name or IP literal.
  * @property port Optional TCP port in the valid user-addressable range.
  */
+@Serializable
 public data class Authority(
     public val host: String,
     public val port: Int? = null,
@@ -241,6 +254,7 @@ public data class Authority(
 /**
  * Semantic HTTP request target without a dependency on `java.net.URI`.
  */
+@Serializable
 public sealed interface RequestTarget {
     /**
      * Absolute-form target normally used for a request sent to an explicit proxy.
@@ -249,6 +263,7 @@ public sealed interface RequestTarget {
      * @property authority Destination authority.
      * @property pathAndQuery Raw path and optional query, beginning with `/`.
      */
+    @Serializable
     public data class Absolute(
         public val scheme: HttpScheme,
         public val authority: Authority,
@@ -264,6 +279,7 @@ public sealed interface RequestTarget {
      *
      * @property pathAndQuery Raw path and optional query, beginning with `/`.
      */
+    @Serializable
     public data class Origin(public val pathAndQuery: String) : RequestTarget {
         init {
             require(pathAndQuery.startsWith('/')) { "Origin target path must begin with '/'." }
@@ -275,9 +291,11 @@ public sealed interface RequestTarget {
      *
      * @property authority Target authority.
      */
+    @Serializable
     public data class AuthorityForm(public val authority: Authority) : RequestTarget
 
     /** Asterisk-form target used by server-wide OPTIONS requests. */
+    @Serializable
     public data object Asterisk : RequestTarget
 
     /**
@@ -288,6 +306,7 @@ public sealed interface RequestTarget {
      *
      * @property value Non-blank target value without carriage-return or line-feed characters.
      */
+    @Serializable
     public data class Custom(public val value: String) : RequestTarget {
         init {
             require(value.isNotBlank()) { "Custom request target must not be blank." }
@@ -304,6 +323,7 @@ public sealed interface RequestTarget {
  * @property code Three-digit HTTP status code.
  */
 @JvmInline
+@Serializable
 public value class HttpStatus(public val code: Int) {
     init {
         require(code in 100..999) { "HTTP status code must be between 100 and 999." }
@@ -318,6 +338,7 @@ public value class HttpStatus(public val code: Int) {
  * @property protocol Observed or intended application protocol.
  * @property headers Ordered header fields with duplicates preserved.
  */
+@Serializable
 public data class RequestHead(
     public val method: HttpMethod,
     public val target: RequestTarget,
@@ -333,6 +354,7 @@ public data class RequestHead(
  * @property reasonPhrase Optional observed reason phrase; HTTP/2 and HTTP/3 normally omit it.
  * @property headers Ordered header fields with duplicates preserved.
  */
+@Serializable
 public data class ResponseHead(
     public val protocol: ApplicationProtocol,
     public val status: HttpStatus,

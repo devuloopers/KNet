@@ -79,12 +79,15 @@ public class StopProxyRuntimeUseCase(
 
 /** Exposes the serialized application proxy lifecycle state to presentation consumers. */
 public class ObserveProxyRuntimeStateUseCase(
-    private val runtime: ProxyRuntime,
+    private val state: StateFlow<ProxyRuntimeState>,
 ) {
+    /** Observes an in-process proxy runtime directly. */
+    public constructor(runtime: ProxyRuntime) : this(runtime.state)
+
     /**
      * Returns the hot lifecycle state owned by the runtime adapter.
      *
      * @return Stable state stream whose current value is available synchronously.
      */
-    public fun execute(): StateFlow<ProxyRuntimeState> = runtime.state
+    public fun execute(): StateFlow<ProxyRuntimeState> = state
 }

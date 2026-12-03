@@ -1,5 +1,6 @@
 package com.devuloopers.knet.application.usecase.networkconditions
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.application.contract.inspection.InspectionAnnotationStore
 import com.devuloopers.knet.application.contract.networkconditions.NetworkConditionBody
 import com.devuloopers.knet.application.contract.networkconditions.NetworkConditionHttpInspectionInput
@@ -42,8 +43,11 @@ public class DeleteNetworkConditionRuleUseCase(private val repository: NetworkCo
     public suspend fun execute(ruleId: NetworkConditionRuleId): Unit = repository.deleteRule(ruleId)
 }
 
+/** Trusted request destination and policy metadata returned from Traffic quick-add. */
+@Serializable
 public sealed interface PrepareNetworkConditionRuleResult {
-    public data class Ready(
+    /** The canonical destination and suggested rule values. */
+    @Serializable public data class Ready(
         public val target: NetworkConditionTarget,
         public val existingRuleId: NetworkConditionRuleId?,
         public val suggestedProfileId: NetworkConditionProfileId,
@@ -53,8 +57,16 @@ public sealed interface PrepareNetworkConditionRuleResult {
         public val definition: com.devuloopers.knet.domain.policy.PolicyDefinition<NetworkConditionRule>? = null,
     ) : PrepareNetworkConditionRuleResult
 
-    public data object MissingExchange : PrepareNetworkConditionRuleResult
-    public data object DestinationUnavailable : PrepareNetworkConditionRuleResult
+    /** The selected record has been removed. */
+    @Serializable public data object MissingExchange : PrepareNetworkConditionRuleResult
+    /** The record has no valid destination for rule authoring. */
+    @Serializable public data object DestinationUnavailable : PrepareNetworkConditionRuleResult
+}
+
+/** Resolves a Traffic selection in the process that owns capture history. */
+public fun interface PrepareNetworkConditionRule {
+    /** Returns the draft metadata for [exchangeId]. */
+    public suspend fun execute(exchangeId: ExchangeId): PrepareNetworkConditionRuleResult
 }
 
 /** Resolves a trusted canonical destination for the Traffic one-click rule editor. */
@@ -65,8 +77,8 @@ public class PrepareNetworkConditionRuleUseCase(
         LoadTrafficExchangeDetailsUseCase(trafficQuery),
     private val protocolRegistry: NetworkConditionProtocolRegistry = NetworkConditionProtocolRegistry(),
     private val inspectionAnnotations: InspectionAnnotationStore? = null,
-) {
-    public suspend fun execute(exchangeId: ExchangeId): PrepareNetworkConditionRuleResult {
+) : PrepareNetworkConditionRule {
+    override suspend fun execute(exchangeId: ExchangeId): PrepareNetworkConditionRuleResult {
         val exchange = trafficQuery.getExchange(exchangeId)
         val connectionId = exchange?.connectionId ?: trafficQuery.getOpaqueFlow(OpaqueFlowId(exchangeId.value))?.connectionId
         val workspace = PolicyWorkspace.fromIngress(connectionId?.let { trafficQuery.getConnectionIngress(it)?.ingress })

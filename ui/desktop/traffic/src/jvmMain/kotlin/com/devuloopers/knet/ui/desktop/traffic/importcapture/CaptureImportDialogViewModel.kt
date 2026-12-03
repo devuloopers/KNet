@@ -84,7 +84,7 @@ class CaptureImportDialogViewModel(
     fun beginDrop(workspace: PolicyWorkspace, name: String): CaptureImportDropToken? {
         if (state.value.loading || state.value.dragSuppressed) return null
         if (!state.value.visible) show(workspace, name)
-        ++generation; ++selectionRevision; selection?.cancel()
+        ++generation; ++selectionRevision; selection?.cancel(cause = null)
         val token = CaptureImportDropToken()
         pendingDrop = token
         mutableState.update { it.copy(visible = true, dragging = false, loading = true, error = null, progress = null, preparingAction = null) }
@@ -116,7 +116,7 @@ class CaptureImportDialogViewModel(
     private fun load(open: suspend ((CaptureImportProgress) -> Unit) -> ImportedCapture?) {
         if (state.value.loading) return
         val token = ++generation
-        selection?.cancel(); ++selectionRevision
+        selection?.cancel(cause = null); ++selectionRevision
         mutableState.update { it.copy(loading = true, error = null, progress = null, preparingAction = null) }
         operation = viewModelScope.launch {
             var prepared: ImportedCapture? = null
@@ -141,7 +141,7 @@ class CaptureImportDialogViewModel(
     fun page(offset: Long) {
         val capture = state.value.capture ?: return
         if (state.value.loading || offset !in 0 until capture.records) return
-        val token = ++generation; selection?.cancel(); ++selectionRevision
+        val token = ++generation; selection?.cancel(cause = null); ++selectionRevision
         mutableState.update { it.copy(loading = true, error = null) }
         operation = viewModelScope.launch {
             try {
@@ -158,7 +158,7 @@ class CaptureImportDialogViewModel(
     fun select(index: Long) {
         val capture = state.value.capture ?: return
         if (state.value.loading || state.value.rows.none { it.index == index }) return
-        selection?.cancel(); val revision = ++selectionRevision; val token = generation
+        selection?.cancel(cause = null); val revision = ++selectionRevision; val token = generation
         mutableState.update { it.copy(selected = null, error = null) }
         selection = viewModelScope.launch {
             try {
@@ -183,7 +183,7 @@ class CaptureImportDialogViewModel(
         val current = state.value
         val capture = current.capture ?: return
         if (unavailableReason(action) != null || current.loading) return
-        val token = ++generation; selection?.cancel(); ++selectionRevision
+        val token = ++generation; selection?.cancel(cause = null); ++selectionRevision
         mutableState.update { it.copy(loading = true, error = null, preparingAction = action) }
         operation = viewModelScope.launch {
             try {
@@ -200,7 +200,7 @@ class CaptureImportDialogViewModel(
 
     /** Cancels this chooser and removes its private candidate, preserving captured traffic. */
     fun dismiss() {
-        ++generation; ++selectionRevision; operation?.cancel(); selection?.cancel()
+        ++generation; ++selectionRevision; operation?.cancel(cause = null); selection?.cancel(cause = null)
         pendingDrop = null
         val capture = state.value.capture
         mutableState.value = CaptureImportDialogState(dragSuppressed = state.value.dragging)

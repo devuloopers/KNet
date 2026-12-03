@@ -143,6 +143,9 @@ data class TrafficTableScrollActions(
  * @param canLoadMore Whether another keyset page is available.
  * @param onLoadMore Requests the next keyset page.
  * @param throughputIndicator Shell-owned throughput content, independent of filtered row counts and sizes.
+ * @param rowActionsEnabled Whether this host can execute the commands in the Traffic row menu.
+ * @param rowCopyEnabled Whether this host can copy details from the Traffic row menu.
+ * @param rowStudioEnabled Whether this host can open a captured request in API Studio.
  */
 @Composable
 fun TrafficTable(
@@ -175,6 +178,9 @@ fun TrafficTable(
     onExportItem: (com.devuloopers.knet.application.contract.traffic.TrafficRecordId) -> Unit = {},
     selection: TrafficRowSelection = TrafficRowSelection(),
     selectionActions: TrafficSelectionActions? = null,
+    rowActionsEnabled: Boolean = true,
+    rowCopyEnabled: Boolean = rowActionsEnabled,
+    rowStudioEnabled: Boolean = rowActionsEnabled,
 ) {
     val themeColors = KNetTheme.colors
     val typography = KNetTheme.typography
@@ -309,7 +315,7 @@ fun TrafficTable(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(TrafficTableMetrics.rowHeight)
+                        .height(KNetTheme.dimensions.trafficHeaderHeight)
                         .background(themeColors.panelHeader)
                         .knetBorder(KNetBorderEdges.HORIZONTAL),
                 ) {
@@ -376,10 +382,13 @@ fun TrafficTable(
                                         }
                                         val contextMenuItems = remember(item.recordId, selection, copyCapabilities,
                                             onExportItem, selectionActions, onSendToApiStudio, onAddNetworkCondition,
-                                            onAddBreakpointRule, onProtectedTrafficAction, onCopyDetails) {
+                                            onAddBreakpointRule, onProtectedTrafficAction, onCopyDetails,
+                                            rowActionsEnabled, rowCopyEnabled, rowStudioEnabled) {
                                             trafficRowContextMenu(item.recordId, selection, TrafficContextMenuActions(
                                                 onExportItem, selectionActions?.export, onSendToApiStudio, onAddNetworkCondition,
-                                                onAddBreakpointRule, onProtectedTrafficAction, onCopyDetails), copyCapabilities)
+                                                onAddBreakpointRule, onProtectedTrafficAction, onCopyDetails,
+                                                enabled = rowActionsEnabled, copyEnabled = rowCopyEnabled,
+                                                studioEnabled = rowStudioEnabled), copyCapabilities)
                                         }
 
                                         KNetContextMenuArea(items = contextMenuItems, onOpen = {
@@ -491,8 +500,7 @@ private fun TableHeaderRow(
     val spacing = KNetTheme.spacing
 
     KNetTableHeader(
-        modifier = modifier
-            .height(TrafficTableMetrics.rowHeight)
+        modifier = modifier.fillMaxHeight(),
     ) {
         val visibleColumns = TrafficColumn.entries.filter(columnVisibility::isVisible)
         visibleColumns.forEachIndexed { index, column ->

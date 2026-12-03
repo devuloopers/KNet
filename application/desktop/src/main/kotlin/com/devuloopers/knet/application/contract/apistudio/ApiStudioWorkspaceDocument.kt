@@ -1,5 +1,6 @@
 package com.devuloopers.knet.application.contract.apistudio
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.domain.apistudio.naming.RequestNameOrigin
 import com.devuloopers.knet.domain.collection.model.ApiCollection
 import com.devuloopers.knet.domain.collection.model.CollectionFolder
@@ -47,6 +48,7 @@ public data class CapturedApiStudioRequest(
 
 /** Open identifier for one API Studio editor implementation, independent from semantic request kind. */
 @JvmInline
+@Serializable
 public value class ApiStudioEditorId(public val value: String) {
     init {
         require(value.isNotBlank()) { "API Studio editor ID must not be blank." }
@@ -64,9 +66,12 @@ public value class ApiStudioEditorId(public val value: String) {
 }
 
 /** Durable placement shared by HTTP-independent API Studio documents. */
+@Serializable
 public sealed interface ApiStudioDocumentLocation {
+    @Serializable
     public data object Unsaved : ApiStudioDocumentLocation
 
+    @Serializable
     public data class Collection(
         public val collectionId: String,
         public val folderId: String,

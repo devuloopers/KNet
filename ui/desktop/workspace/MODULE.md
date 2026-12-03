@@ -7,6 +7,8 @@ Owns desktop workspace presentation: explorer trees, search, layouts, splitters,
 ## Owns
 
 - Workspace screen, ViewModel, UI models, and reusable workspace components.
+- Navigation destinations, icon metadata, and hover transition shared by Desktop and the Android Studio plugin.
+- Device workspace tab layout, identity labels, and presence-aware close affordances shared by both hosts.
 
 ## Does not own
 

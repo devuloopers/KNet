@@ -1,5 +1,6 @@
 package com.devuloopers.knet.domain.settings.model
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.scripting.model.ScriptLanguage
 import kotlin.jvm.JvmInline
 import kotlin.time.Duration
@@ -13,6 +14,7 @@ import kotlin.time.Duration.Companion.seconds
  * @throws IllegalArgumentException when [value] is outside the valid TCP port range.
  */
 @JvmInline
+@Serializable
 value class ProxyPort(val value: Int) {
     init {
         require(value in MINIMUM_VALUE..MAXIMUM_VALUE) {
@@ -43,6 +45,7 @@ value class ProxyPort(val value: Int) {
  * @property liveInterceptionTimeout Maximum duration a breakpoint may remain suspended.
  * @throws IllegalArgumentException when a timeout is outside its supported range.
  */
+@Serializable
 data class ApplicationSettings(
     val proxyPort: ProxyPort = ProxyPort.Default,
     val autoClearTrafficOnStartup: Boolean = false,

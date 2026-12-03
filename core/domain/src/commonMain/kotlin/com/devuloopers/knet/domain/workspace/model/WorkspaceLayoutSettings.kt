@@ -1,5 +1,6 @@
 package com.devuloopers.knet.domain.workspace.model
 
+import kotlinx.serialization.Serializable
 /**
  * Immutable domain model representing persisted workspace layout settings.
  *
@@ -13,6 +14,7 @@ package com.devuloopers.knet.domain.workspace.model
  * @property bottomTrayHeightDp Height of bottom tray panel in Dp.
  * @property trafficTableColumnWidths Persisted Traffic table widths and Path auto-fill preference.
  */
+@Serializable
 data class WorkspaceLayoutSettings(
     val isTrafficFeedVisible: Boolean = true,
     val isInspectorVisible: Boolean = true,

@@ -5,6 +5,32 @@ header owns protocol/method identity, the complete copyable URL or destination, 
 metrics. Request, Response, Timeline and API Studio export remain available for HTTP exchanges. Technical
 identifiers are collapsed by default. All overview sections scroll together; there is no fixed semantic footer.
 
+## Inspecting a JWT
+
+In Traffic or API Studio, hover over an underlined token in a header, cookie, query parameter, form field,
+Bearer editor, or JSON string value. The preview opens after 300 ms. Move into the card to scroll, select text,
+or copy its header or payload. Leaving the token and card for 200 ms closes it. Escape dismisses it immediately.
+Each preview opens with **Payload** first and **Header** underneath, both expanded. Click either heading to
+collapse it. Its **Copy** button copies the full section even when collapsed. The signature status stays
+visible as you scroll. The card grows with its content up to 70% of the KNet window height. For a wrapped
+token, it opens beside the hovered line when the workspace has room. Otherwise it fits below or above
+the line, inside the workspace and clear of the title bar. A draggable scrollbar appears on the right
+when the content overflows. Collapsing a section reduces the height when the rest fits.
+
+Expiry is relative to the desktop clock. Expiry, issued-at and not-before timestamps show UTC and local
+time, including the offset in effect at each timestamp. When the local offset is zero, one **Local / UTC**
+row covers both. The JSON retains the original numeric claims.
+
+For a token embedded in a text body, select the value and choose **Decode selected text as JWT** from the
+editor context menu. For a token copied from another application, open **JWT decoder** in the navigation rail.
+Both accept a raw token or an HTTP Bearer value. Decoder input lives in memory and is discarded when the
+dialog or screen closes. Copy actions write to the system clipboard only when invoked.
+
+The formatter inspects compact signed JWTs locally, with a maximum token length of 65,536 characters and
+a JSON nesting limit of 64. The signature and issuer are unverified. Explicit decoding explains encrypted
+and unsigned tokens. Shared fields check visible values and the JSON editor uses its existing string-token
+ranges. The capture pipeline performs no additional processing for JWT previews.
+
 ## Captured facts and supported workspaces
 
 | Traffic | Header metrics | Protocol details and workspace |

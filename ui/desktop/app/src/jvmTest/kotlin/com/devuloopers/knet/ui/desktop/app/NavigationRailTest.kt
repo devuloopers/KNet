@@ -1,5 +1,9 @@
 package com.devuloopers.knet.ui.desktop.app
 
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import com.devuloopers.knet.ui.desktop.app.navigation.DesktopDestination
 import com.devuloopers.knet.ui.desktop.app.navigation.NavigationController
 import com.devuloopers.knet.ui.desktop.app.navigation.NavigationState
@@ -25,7 +29,8 @@ class NavigationRailTest {
         val utilityDestinations = utilityNavigationItems.map { it.destination }
         val destinations = primaryDestinations + trafficControlDestinations + setupDestinations + utilityDestinations
 
-        assertEquals(8, destinations.size)
+        assertEquals(9, destinations.size)
+        assertTrue(DesktopDestination.JwtDecoder in utilityDestinations)
         assertTrue(destinations.contains(DesktopDestination.Traffic))
         assertTrue(destinations.contains(DesktopDestination.ConnectDevice))
         assertTrue(destinations.contains(DesktopDestination.ApiStudio))
@@ -71,5 +76,29 @@ class NavigationRailTest {
 
         state.onPointerExit()
         assertFalse(state.isExpanded)
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun `a destination click and Escape keep the rail collapsed until pointer exit`() {
+        val state = NavigationState()
+        val escape = KeyEvent(Key.Escape, KeyEventType.KeyDown)
+
+        state.onPointerEnter()
+        state.onItemClick()
+        state.onPointerEnter()
+        assertFalse(state.isExpanded)
+        assertFalse(state.handleKeyEvent(escape))
+
+        state.onPointerExit()
+        state.onPointerEnter()
+        assertTrue(state.isExpanded)
+        assertTrue(state.handleKeyEvent(escape))
+        state.onPointerEnter()
+        assertFalse(state.isExpanded)
+
+        state.onPointerExit()
+        state.onPointerEnter()
+        assertTrue(state.isExpanded)
     }
 }

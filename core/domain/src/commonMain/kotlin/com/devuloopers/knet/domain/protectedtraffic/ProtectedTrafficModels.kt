@@ -1,7 +1,10 @@
 package com.devuloopers.knet.domain.protectedtraffic
 
+import kotlinx.serialization.Serializable
+
 /** Stable identifier for one user or built-in protected-traffic rule. */
 @JvmInline
+@Serializable
 value class ProtectedTrafficRuleId(
     /** Persisted identifier value. */
     val value: String,
@@ -13,6 +16,7 @@ value class ProtectedTrafficRuleId(
 
 /** Stable identifier for a versioned built-in protected-service compatibility group. */
 @JvmInline
+@Serializable
 value class ProtectedServiceGroupId(
     /** Persisted compatibility-group identifier. */
     val value: String,
@@ -24,6 +28,7 @@ value class ProtectedServiceGroupId(
 
 /** Stable application identity verified by a trusted ingress adapter. */
 @JvmInline
+@Serializable
 value class ProtectedSourceApplicationId(
     /** Platform package or signing identifier. */
     val value: String,
@@ -89,11 +94,13 @@ enum class ProtectedTrafficRuleOrigin {
  * Use [parse] for all external input so equivalent hosts and network prefixes share one canonical
  * representation and duplicate selectors can be rejected deterministically.
  */
+@Serializable
 sealed interface ProtectedDestinationSelector {
     /** Canonical persistence key including selector kind. */
     val canonicalKey: String
 
     /** Exact normalized DNS hostname or IP literal. */
+    @Serializable
     data class Exact(
         /** Canonical hostname or IP literal. */
         val value: String,
@@ -113,6 +120,7 @@ sealed interface ProtectedDestinationSelector {
     }
 
     /** DNS suffix matcher requiring at least one label before [suffix]. */
+    @Serializable
     data class WildcardDomain(
         /** Canonical suffix without the leading wildcard marker. */
         val suffix: String,
@@ -127,6 +135,7 @@ sealed interface ProtectedDestinationSelector {
     }
 
     /** Canonical IPv4 or IPv6 network prefix. */
+    @Serializable
     data class Cidr(
         /** Canonical network address with host bits cleared. */
         val networkAddress: String,
@@ -192,6 +201,7 @@ sealed interface ProtectedDestinationSelector {
  * @property groupId Required compatibility-group identity for built-in rules.
  * @property groupVersion Monotonic built-in definition version, or zero for user rules.
  */
+@Serializable
 data class ProtectedTrafficRule(
     val id: ProtectedTrafficRuleId,
     val enabled: Boolean = true,
@@ -238,6 +248,7 @@ data class ProtectedTrafficRule(
  * @property rules User and built-in rules retained in deterministic storage order.
  * @property enabledBuiltInGroups Built-in groups currently allowed to participate in evaluation.
  */
+@Serializable
 data class ProtectedTrafficConfiguration(
     val defaultAction: ProtectedTrafficAction = ProtectedTrafficAction.INSPECT,
     val rules: List<ProtectedTrafficRule> = emptyList(),
@@ -283,8 +294,10 @@ data class ProtectedTrafficRequest(
 }
 
 /** Evidence identifying why a protected-traffic action was selected. */
+@Serializable
 sealed interface ProtectedTrafficDecisionEvidence {
     /** An enabled rule selected the action. */
+    @Serializable
     data class Rule(
         /** Winning stable rule identifier. */
         val ruleId: ProtectedTrafficRuleId,
@@ -293,10 +306,10 @@ sealed interface ProtectedTrafficDecisionEvidence {
     ) : ProtectedTrafficDecisionEvidence
 
     /** No rule matched, so the global default selected the action. */
-    data object GlobalDefault : ProtectedTrafficDecisionEvidence
+    @Serializable data object GlobalDefault : ProtectedTrafficDecisionEvidence
 
     /** Runtime-only temporary passthrough; never a saved rule or historical Smart decision. */
-    data object AutomaticFallback : ProtectedTrafficDecisionEvidence
+    @Serializable data object AutomaticFallback : ProtectedTrafficDecisionEvidence
 }
 
 /**
@@ -305,6 +318,7 @@ sealed interface ProtectedTrafficDecisionEvidence {
  * @property action Selected transport action.
  * @property evidence Exact rule or global-default evidence.
  */
+@Serializable
 data class ProtectedTrafficDecision(
     val action: ProtectedTrafficAction,
     val evidence: ProtectedTrafficDecisionEvidence,

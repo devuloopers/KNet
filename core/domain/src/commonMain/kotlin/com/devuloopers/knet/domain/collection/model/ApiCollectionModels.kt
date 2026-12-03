@@ -1,5 +1,6 @@
 package com.devuloopers.knet.domain.collection.model
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.domain.apistudio.naming.RequestNameOrigin
 import com.devuloopers.knet.domain.clientNetwork.model.RawBodyFormat
 import com.devuloopers.knet.domain.clientNetwork.model.RequestBodyType
@@ -12,6 +13,7 @@ import com.devuloopers.knet.traffic.model.http.HttpMethod
 /**
  * Represents a single HTTP request header row.
  */
+@Serializable
 data class RequestHeader(
     val key: String,
     val value: String,
@@ -28,6 +30,7 @@ data class RequestHeader(
  * @property value Parameter value exactly as entered by the user.
  * @property isEnabled Whether the parameter participates in request execution and URL rendering.
  */
+@Serializable
 data class RequestQueryParameter(
     val name: String,
     val value: String,
@@ -41,6 +44,7 @@ data class RequestQueryParameter(
  * @property value Cookie value exactly as entered by the user.
  * @property isEnabled Whether the cookie participates in request execution.
  */
+@Serializable
 data class RequestCookie(
     val name: String,
     val value: String,
@@ -55,6 +59,7 @@ data class RequestCookie(
  * @property value Field value exactly as authored.
  * @property isEnabled Whether the field participates in request execution.
  */
+@Serializable
 data class ApiRequestBodyField(
     val id: String,
     val key: String,
@@ -65,6 +70,7 @@ data class ApiRequestBodyField(
 /**
  * Groups properties related to request body configuration.
  */
+@Serializable
 data class ApiRequestBody(
     val content: String = "",
     val type: RequestBodyType = RequestBodyType.NONE,
@@ -76,6 +82,7 @@ data class ApiRequestBody(
 /**
  * Groups properties related to pre-request and test scripting.
  */
+@Serializable
 data class ApiRequestScripts(
     val preRequest: String = "",
     val test: String = "",
@@ -85,22 +92,30 @@ data class ApiRequestScripts(
 /**
  * Represents the polymorphic authentication configuration for an API request.
  */
+@Serializable
 sealed interface ApiRequestAuth {
+    @Serializable
     data object None : ApiRequestAuth
+    @Serializable
     data object Inherit : ApiRequestAuth
+    @Serializable
     data class Bearer(val token: String) : ApiRequestAuth
+    @Serializable
     data class Basic(val username: String, val password: String) : ApiRequestAuth
+    @Serializable
     data class ApiKey(
         val name: String = "X-API-Key",
         val value: String = "",
         val location: String = "Header" // Header or Query Params
     ) : ApiRequestAuth
 
+    @Serializable
     data class OAuth2(
         val token: String = "",
         val headerPrefix: String = "Bearer"
     ) : ApiRequestAuth
 
+    @Serializable
     data class AwsSignature(
         val accessKey: String = "",
         val secretKey: String = "",
@@ -123,6 +138,7 @@ sealed interface ApiRequestAuth {
 /**
  * Data model representing a saved request within a collection folder.
  */
+@Serializable
 data class SavedApiRequest(
     val id: String,
     val name: String,
@@ -158,6 +174,7 @@ fun defaultHeaders(): List<RequestHeader> = listOf(
 /**
  * Data model representing a folder inside an API collection.
  */
+@Serializable
 data class CollectionFolder(
     val id: String,
     val name: String,
@@ -168,6 +185,7 @@ data class CollectionFolder(
 /**
  * Data model representing an API collection suite.
  */
+@Serializable
 data class ApiCollection(
     val id: String,
     val name: String,

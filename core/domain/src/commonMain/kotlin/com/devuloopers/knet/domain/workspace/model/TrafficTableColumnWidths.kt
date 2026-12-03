@@ -1,5 +1,6 @@
 package com.devuloopers.knet.domain.workspace.model
 
+import kotlinx.serialization.Serializable
 /**
  * Persisted logical widths for the desktop Traffic table.
  *
@@ -20,6 +21,7 @@ package com.devuloopers.knet.domain.workspace.model
  * @property typeDp Payload-type column width.
  * @throws IllegalArgumentException When a stored width is non-finite or not positive.
  */
+@Serializable
 data class TrafficTableColumnWidths(
     val serialNumberDp: Float = 48f,
     val timestampDp: Float = 130f,

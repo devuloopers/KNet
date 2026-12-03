@@ -1,8 +1,10 @@
 package com.devuloopers.knet.application.contract.device
 
 import com.devuloopers.knet.application.contract.traffic.TrafficSource
+import kotlinx.serialization.Serializable
 
 /** Cumulative actual socket bytes, including HTTP/TLS framing, excluding KNet control-channel traffic. */
+@Serializable
 public data class SourceTrafficSnapshot(
     /** Timestamp from the process monotonic clock, never wall-clock epoch time. */
     public val sampledAtNanos: Long,

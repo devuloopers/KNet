@@ -1,5 +1,129 @@
 # KNet Implementation Plan
 
+## Windows memory recovery after Clear [COMPLETED]
+
+Measure retained private memory in the same standalone process before capture and after Clear.
+Separate the warmed JVM footprint from allocations that remain after traffic history is gone.
+Verify the fix with forwarding active and the workspace open. Use the completed 4,500-request
+smoke test for the shortened qualification.
+
+The initial 6,000-request Windows probe found unused committed native heap capacity after Clear.
+The Win32 heap optimization reduced private memory by 30 MiB in the same process without a
+diagnostic collection. Windows standalone now schedules that operation off the UI thread ten
+seconds after a successful Clear. Repeated clears share one pending operation. The architecture
+checks and 241 regression tests passed, and the Windows standalone package built successfully.
+The packaged smoke test cleared all 4,500 requests, and private memory fell from 717.2 MiB just
+after deletion to 678.5 MiB after automatic maintenance. The same runtime forwarded 121 events
+through a live SSE stream during Clear and maintenance and captured three fresh HTTPS requests.
+
+## Android Studio Windows release readiness [COMPLETED]
+
+Verify the product dependency boundaries and Windows regressions, then run real proxy traffic
+through standalone KNet and the Android Studio plugin. Profile both products at 30,000 and 40,000
+captured requests, after Clear, and during repeated capture cycles. Use the same workload before
+and after optimization. Record changed-code line and branch coverage, package verification, and
+the compatibility and installation evidence needed for Marketplace submission.
+
+- **Architecture and package checks [COMPLETED]**. The IDE classpath contains the SSE parser and
+  presentation contracts. The child classpath contains proxy transport and Netty. The architecture
+  gate covers the new product modules, and the packaged plugin is compatible with Android Studio
+  `AI-261.26222.65.2613.16025427` according to JetBrains Plugin Verifier.
+- **Windows regressions [COMPLETED]**. Windows tests cover malformed capture cleanup, file drops,
+  POSIX command quoting through Git for Windows, child shutdown, and the separate launch classpath.
+- **Memory and paging qualification [COMPLETED]**. The allocation profile identified semantic inspection's
+  repeated full traffic-page reads. The replacement reads only recent exchange identities and
+  states and bounds inspection work. The page queries leave numbering to the merged history query
+  and passed the 100,000-row storage qualification. JaCoCo covered all 50 changed executable lines
+  and all 18 changed branches in the inspection and paging changes. At 40,000 saved requests, Windows
+  standalone used 821–841 MiB of private memory with the packaged heap settings, compared with
+  904 MiB in the baseline. The IDE child used 463–470 MiB independently of the Android Studio process.
+- **Live proxy testing [COMPLETED]**. Standalone and the installed plugin each saved exactly 30,000
+  and 40,000 live HTTP and HTTPS requests in two cycles. Every Clear returned zero and the same
+  runtime captured three new HTTPS requests. At 40,000 rows, the plugin returned the first Traffic
+  page in 463–608 ms. The bulk operation deadline allowed Clear to finish without restarting the child.
+- **Submission package [COMPLETED]**. The local artifact is `idePlugin-0.2.2.zip`. Physical Companion
+  workflows and other IDE and OS combinations remain open in the broader parity qualification.
+
+## Android Studio plugin with full Desktop feature parity [IN PROGRESS]
+
+Add an Android Studio product that hosts the shared KNet workspace, follows the IDE theme, and
+connects to a separately running local KNet runtime. The docked Traffic table and inspector rendered
+in Android Studio. The docked sidebar uses Desktop’s hover animation. JWT decoding is available
+through inline token previews. The plugin packages a shared background runtime and connects source-scoped live
+Traffic, capture controls, HTTP inspection, filtering, clipboard presets, and the shared Connect
+Device workspace with Desktop's Wi-Fi and Companion cards and setup drawers.
+Companion QR refresh is complete in the shared drawer. The code fades in within its existing frame.
+The drawer regression verifies that its content and scroll offset stay stable through a delayed
+refresh and a retryable failure.
+The docked API Studio workspace uses the shared Desktop editors and Collections sidebar. The
+runtime connection carries execution, drafts, protocol sessions, Traffic handoff, copy, and export.
+The docked workspace shares Desktop's device tabs across Traffic, API Studio, and Connect Device.
+Desktop's 40 dp tab row now hosts the IDE's tool-window actions at the right edge, and the native
+header is hidden. The packaged UI checks covered device selection and navigation. The Studio
+sandbox exercised the native Options menu, Hide and reopen, floating, and changing dock sides.
+Physical Companion verification and the remaining feature integrations are in progress.
+The shared code editor now reads Android Studio's editor background, syntax colors, and font.
+Display verification covered a live switch from Islands Dark to Islands Light in the open JSON editor.
+Settings and Certificates mount the Desktop screens against the isolated profile. The setup sandbox
+displayed its configured listener port and the runtime's root authority summary.
+Protected Traffic, Network Conditions, and Intercepts now use the Desktop editors and the
+child runtime's policy library. Studio displayed the Protected Traffic rule editor and the live
+Network Conditions dashboard. A local SSE capture rendered decoded event metadata and payloads in Traffic.
+The plugin uses the shared Traffic toolbar, persisted scroll and column preferences, per-source
+throughput, and bounded adjacent history paging. Studio imported a HAR and sent the resulting draft
+to a loopback server. The device setup screens showed an active Wi-Fi proxy and refreshed the
+Companion invitation in place. End-to-end qualification is in progress.
+Release requires every Desktop workflow to pass in Android Studio against the same source revision.
+[Android Studio plugin plan](android_studio_plugin_plan.md)
+
+### Docked workspace header divider [COMPLETED]
+
+Draw one IDE-themed divider across the device tabs and tool-window actions. The docked Traffic
+toolbar shares this divider and keeps the rest of its frame.
+The Android Studio sandbox showed an even divider below the device tabs, Options, and Hide.
+Plugin structure verification and 226 Traffic and Desktop toolbar tests passed. The UI Core
+suite recorded 53 passing tests and one file-drop test that expects a Unix path on Windows.
+
+### Traffic table and inspector header alignment [COMPLETED]
+
+Use a shared height for the table's column headings and the inspector tabs so their lower borders
+meet at the same level when both headers start at the split pane's top edge.
+The render test verified a continuous divider at 100% and 125% scaling. The Traffic test suite
+and Android Studio plugin structure verification passed.
+The rebuilt Android Studio sandbox showed the Duration and Overview bottom borders aligned at
+the split, with the table scrolled to expose Duration.
+
+### Docked sidebar Settings and version footer [COMPLETED]
+
+Pin Settings and the shared KNet branding footer below the scrollable navigation groups. Show
+the installed plugin version in the expanded rail and in the logo tooltip.
+The shared footer draws the existing logo through the host's Compose renderer. The Android Studio
+sandbox showed the installed `v0.2.2`, opened Settings from its pinned gear, and kept the footer
+visible while destinations scrolled in a short dock. Plugin structure verification and 11 focused
+workspace and navigation tests passed.
+
+### Sidebar version naming parity [COMPLETED]
+
+Use one suite name and version format for both products. The Android Studio footer and logo
+tooltip format the installed plugin version as `API & Network Studio v0.2.2`.
+The full footer label fits at the normal Android Studio display scale. Plugin structure
+verification and 11 focused navigation and workspace tests passed.
+
+### Navigation and Traffic footer alignment [COMPLETED]
+
+Use the Traffic statistics height and border styling for the shared navigation footer so the
+divider above the KNet logo meets the Traffic footer in Desktop and Android Studio.
+The Desktop render test verified both rail states at 100% and 125% scaling. The Android Studio
+sandbox showed the aligned dividers at its normal display scale. Plugin structure verification
+and seven focused footer and navigation tests passed.
+
+### Docked navigation top inset [COMPLETED]
+
+Align the first sidebar button with the measured top edge of Start Capture. Preserve the inset
+while switching workspaces and keep the Settings and version footer pinned.
+The Android Studio sandbox showed the matching top edges at its normal display scale. Plugin
+structure verification and eight focused Traffic toolbar tests passed.
+
 ## Desktop 0.2.2 release [COMPLETED]
 
 The `devuloopers` account pushed and published Desktop 0.2.2 as Latest from `380e7f1e`.
@@ -89,6 +213,37 @@ Logs are in `build/four-pending-validation.log`, `build/four-pending-ui-retest.l
 The running status uses its full label and endpoint width in the shared toolbar scroll area.
 Rendered tests verify the complete label at standard, 125%, and 200% display scaling and confirm
 it remains reachable after resizing. The Traffic suite, shared toolbar tests, and desktop build passed.
+
+## JWT hover placement in split workspaces [COMPLETED]
+
+The hover preview uses the workspace bounds and opens beside wrapped text when space permits. A
+rendered right-hand JSON inspector at 125% scaling verifies placement on the left, stability while
+moving into the card, and dismissal on exit. All eleven JWT UI cases pass.
+
+## Responsive JWT preview and local timestamps [COMPLETED]
+
+The preview grows up to 70% of the window height, fits above or below its anchor, and exposes a draggable
+right scrollbar on overflow. Date claims show UTC and local time with the offset at each instant. The ten
+JWT UI tests and five shared date tests pass, including dragging, anchor placement, date rollover and
+daylight-saving offsets. The desktop product and shared Android UI compile, and architecture checks pass.
+
+## JWT preview design refinement [COMPLETED]
+
+The shared preview shows expiry, then the expanded payload and full header. Both sections collapse
+independently and can be copied while collapsed. The desktop product compiles, architecture checks
+pass, and seven JWT UI cases pass, including reopening a collapsed preview and switching tokens.
+
+## Desktop JWT inspection [COMPLETED]
+
+Traffic and API Studio share a local signed JWT hover card, an editor selection action and a paste surface.
+All ten JWT regression cases pass, including captured-header and login-response previews, popup copying,
+editor focus, Escape from read-only headers, long claims and oversized inputs. See the
+[Traffic inspector guide](traffic_inspector_redesign.md#inspecting-a-jwt).
+
+On Windows the desktop product compiles and the architecture checks pass. Across the formatter, UI core,
+editor, HTTP panels, app, Traffic and API Studio suites, 611 of 612 tests pass. The file-drop URI test
+expects a Unix path and also fails on the unchanged source at `cc4739ff`. The full validation log is
+`build/jwt-windows-validation.log`, with the baseline comparison in `build/jwt-baseline.log`.
 
 ## Desktop 0.2.1 release (2026-11-18) [COMPLETED]
 

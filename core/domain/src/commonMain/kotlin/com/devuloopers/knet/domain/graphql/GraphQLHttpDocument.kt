@@ -1,5 +1,6 @@
 package com.devuloopers.knet.domain.graphql
 
+import kotlinx.serialization.Serializable
 /** Location of GraphQL data, independent of validity. @property label Human-readable source label. */
 enum class GraphQLHttpSource(val label: String) {
     /** A POST application/json envelope. */
@@ -51,6 +52,7 @@ enum class GraphQLHttpDiagnostic(val description: String) {
 }
 
 /** Compact selected operation; full documents and variables never enter rule criteria. */
+@Serializable
 data class GraphQLHttpOperation(
     /** Actual document name, null for an anonymous operation. */
     val name: String?,
@@ -63,6 +65,7 @@ data class GraphQLHttpOperation(
  * [selectedOperation] is absent when selection or envelope validation fails. A query remains viewable
  * with a diagnostic, but [matchableOperations] excludes incompatible or invalid requests.
  */
+@Serializable
 data class GraphQLHttpDocument(
     /** Authoritative source selected by the HTTP method. */
     val source: GraphQLHttpSource,
@@ -116,11 +119,13 @@ enum class GraphQLHttpParameter(val wireName: String) {
 
 /** Validated lowercase SHA-256 identity, independent of a server-specific operation name. */
 @kotlin.jvm.JvmInline
+@Serializable
 value class GraphQLQueryHash(val value: String) {
     init { require(value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }) }
 }
 
 /** Recognized Apollo APQ/persisted-query version-1 metadata. */
+@Serializable
 data class GraphQLPersistedQuery(val hash: GraphQLQueryHash, val version: Int = 1) {
     init { require(version == 1) }
 }

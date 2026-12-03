@@ -31,6 +31,7 @@ import com.devuloopers.knet.ui.core.components.switch.KNetSwitch
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 import com.devuloopers.knet.ui.desktop.breakpointmanager.components.AddEditBreakpointRuleDrawer
 import com.devuloopers.knet.ui.desktop.breakpointmanager.components.BreakpointRulesTable
+import com.devuloopers.knet.ui.desktop.breakpointmanager.model.BreakpointManagerState
 import com.devuloopers.knet.ui.desktop.breakpointmanager.viewmodel.BreakpointManagerViewModel
 
 /**
@@ -123,32 +124,7 @@ fun BreakpointManagerScreen(
             )
         }
 
-        AddEditBreakpointRuleDrawer(
-            visible = state.isAddEditDrawerVisible,
-            rule = state.editingRule,
-            isEditingExistingRule = state.editingContext.expectedRevision != null,
-            libraryContent = {
-                RuleLibraryEditor(RuleLibraryEditorState(state.editingWorkspaceName,
-                    if (state.editingContext.availability == RuleAvailability.Shared) RuleLibraryLocation.SHARED else RuleLibraryLocation.PRIVATE,
-                    state.editingContext.expectedRevision != null, state.editingUsageNames, sharedDefinition = state.editingContext.originalAvailability == com.devuloopers.knet.domain.policy.RuleAvailability.Shared),
-                    viewModel::setDraftShared, viewModel::duplicateDraft)
-            },
-            saving = state.isSaving,
-            protocolDefinitions = state.protocolDefinitions,
-            initialProtocolValues = state.editingProtocolValues,
-            onDismiss = viewModel::closeDrawer,
-            onSave = { urlPattern, portCriteria, method, phase, enabled, protocolId, protocolValues ->
-                viewModel.saveRule(
-                    urlPattern,
-                    method,
-                    phase,
-                    enabled,
-                    portCriteria,
-                    protocolId,
-                    protocolValues,
-                )
-            },
-        )
+        BreakpointRuleEditor(viewModel, state)
     }
     state.pendingDeletion?.let { request ->
         com.devuloopers.knet.ui.core.components.policy.RuleLibraryDeleteDialog(
@@ -157,4 +133,35 @@ fun BreakpointManagerScreen(
     state.errorMessage?.let { error ->
         com.devuloopers.knet.ui.core.components.dialog.AlertDialog("Intercepts", error, viewModel::clearError)
     }
+}
+
+/** The same captured-rule editor opens from a Traffic row or the Intercepts rule library. */
+@Composable
+fun BreakpointRuleEditor(viewModel: BreakpointManagerViewModel, state: BreakpointManagerState) {
+    AddEditBreakpointRuleDrawer(
+        visible = state.isAddEditDrawerVisible,
+        rule = state.editingRule,
+        isEditingExistingRule = state.editingContext.expectedRevision != null,
+        libraryContent = {
+            RuleLibraryEditor(RuleLibraryEditorState(state.editingWorkspaceName,
+                if (state.editingContext.availability == RuleAvailability.Shared) RuleLibraryLocation.SHARED else RuleLibraryLocation.PRIVATE,
+                state.editingContext.expectedRevision != null, state.editingUsageNames, sharedDefinition = state.editingContext.originalAvailability == com.devuloopers.knet.domain.policy.RuleAvailability.Shared),
+                viewModel::setDraftShared, viewModel::duplicateDraft)
+        },
+        saving = state.isSaving,
+        protocolDefinitions = state.protocolDefinitions,
+        initialProtocolValues = state.editingProtocolValues,
+        onDismiss = viewModel::closeDrawer,
+        onSave = { urlPattern, portCriteria, method, phase, enabled, protocolId, protocolValues ->
+            viewModel.saveRule(
+                urlPattern,
+                method,
+                phase,
+                enabled,
+                portCriteria,
+                protocolId,
+                protocolValues,
+            )
+        },
+    )
 }

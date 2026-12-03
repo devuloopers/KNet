@@ -1,5 +1,7 @@
 package com.devuloopers.knet.domain.rules.model
 
+import kotlinx.serialization.Serializable
+
 import com.devuloopers.knet.traffic.model.http.HttpMethod
 
 /**
@@ -8,6 +10,7 @@ import com.devuloopers.knet.traffic.model.http.HttpMethod
  * Transport matching is compiled by [BreakpointTransportMatcher]. Protocol-specific matching is
  * delegated through [protocolCriteria] to an application-registered extension.
  */
+@Serializable
 data class BreakpointRule(
     val id: String = "",
     val name: String = "",

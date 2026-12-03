@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -165,10 +166,11 @@ internal fun LiveThroughputGraph(
     modifier: Modifier = Modifier,
 ) {
     val colors = KNetTheme.colors
-    val downloadPath = remember { Path() }
-    val uploadPath = remember { Path() }
-    val downloadArea = remember { Path() }
-    val uploadArea = remember { Path() }
+    // Let the host's Compose library allocate its own desktop Path implementation.
+    val downloadPath = remember { PathParser().toPath() }
+    val uploadPath = remember { PathParser().toPath() }
+    val downloadArea = remember { PathParser().toPath() }
+    val uploadArea = remember { PathParser().toPath() }
     val referenceDash = remember { PathEffect.dashPathEffect(floatArrayOf(8f, 7f)) }
     val measuredPeak = max(
         history.downloadBitsPerSecond.maxOrNull() ?: 0L,

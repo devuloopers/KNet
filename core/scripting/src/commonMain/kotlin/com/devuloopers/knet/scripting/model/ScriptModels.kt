@@ -1,5 +1,6 @@
 package com.devuloopers.knet.scripting.model
 
+import kotlinx.serialization.Serializable
 /** Script source languages supported by KNet runtimes and editors. */
 public enum class ScriptLanguage {
     JAVASCRIPT,
@@ -23,6 +24,7 @@ public data class ScriptSnippet(
 )
 
 /** One immutable assertion emitted by a script or collection runner. */
+@Serializable
 public data class ScriptAssertion(
     public val name: String,
     public val passed: Boolean,

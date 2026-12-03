@@ -15,6 +15,7 @@ import com.devuloopers.knet.storage.capture.entity.InspectionAnnotationEntity
 import com.devuloopers.knet.storage.capture.entity.OpaqueFlowEntity
 import com.devuloopers.knet.storage.capture.entity.TrafficConnectionEntity
 import com.devuloopers.knet.storage.capture.model.CanonicalExchangePageRow
+import com.devuloopers.knet.storage.capture.model.CanonicalInspectionCandidate
 import com.devuloopers.knet.storage.capture.model.CanonicalSessionStorageSummary
 import com.devuloopers.knet.storage.capture.model.CanonicalTrafficFacetRow
 import com.devuloopers.knet.storage.capture.model.CanonicalOpaqueFlowPageRow
@@ -238,10 +239,7 @@ interface CanonicalCaptureDao {
 
     /** Loads one newest-first opaque-flow page using the shared Traffic chronological cursor. */
     @Query(
-        "SELECT opaque_flows.*, " +
-            "(SELECT COUNT(*) FROM opaque_flows AS retained_flow " +
-            "WHERE retained_flow.captureSequence <= opaque_flows.captureSequence) AS historySequence " +
-            "FROM opaque_flows WHERE (:sessionId IS NULL OR sessionId = :sessionId) " +
+        "SELECT * FROM opaque_flows WHERE (:sessionId IS NULL OR sessionId = :sessionId) " +
             "AND captureSequence <= :throughSequence " +
             "AND (:sourceKind = 'ALL' OR (:sourceKind = 'DEVICE' AND connectionId IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != '' AND clientIdentity = :sourceDeviceId)) OR (:sourceKind = 'OTHER' AND connectionId NOT IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != ''))) " +
             "AND (:cursorStartedAt IS NULL OR startedAtEpochMillis < :cursorStartedAt " +
@@ -270,14 +268,11 @@ interface CanonicalCaptureDao {
         sourceKind: String = "ALL",
         sourceDeviceId: String? = null,
         throughSequence: Long = Long.MAX_VALUE,
-    ): List<CanonicalOpaqueFlowPageRow>
+    ): List<OpaqueFlowEntity>
 
     /** Loads one oldest-first opaque-flow page using the shared Traffic chronological cursor. */
     @Query(
-        "SELECT opaque_flows.*, " +
-            "(SELECT COUNT(*) FROM opaque_flows AS retained_flow " +
-            "WHERE retained_flow.captureSequence <= opaque_flows.captureSequence) AS historySequence " +
-            "FROM opaque_flows WHERE (:sessionId IS NULL OR sessionId = :sessionId) " +
+        "SELECT * FROM opaque_flows WHERE (:sessionId IS NULL OR sessionId = :sessionId) " +
             "AND captureSequence <= :throughSequence " +
             "AND (:sourceKind = 'ALL' OR (:sourceKind = 'DEVICE' AND connectionId IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != '' AND clientIdentity = :sourceDeviceId)) OR (:sourceKind = 'OTHER' AND connectionId NOT IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != ''))) " +
             "AND (:cursorStartedAt IS NULL OR startedAtEpochMillis > :cursorStartedAt " +
@@ -306,7 +301,7 @@ interface CanonicalCaptureDao {
         sourceKind: String = "ALL",
         sourceDeviceId: String? = null,
         throughSequence: Long = Long.MAX_VALUE,
-    ): List<CanonicalOpaqueFlowPageRow>
+    ): List<OpaqueFlowEntity>
 
     /** Emits a compact invalidation scalar for one canonical session's opaque flows. */
     @Query("SELECT COUNT(*) + COALESCE(SUM(version), 0) FROM opaque_flows WHERE sessionId = :sessionId")
@@ -480,12 +475,13 @@ interface CanonicalCaptureDao {
         limit: Int,
     ): List<CanonicalExchangePageRow>
 
+    /** Reads at most [limit] recent exchange identities and states using the session sequence index. */
+    @Query("SELECT id, state FROM traffic_exchanges WHERE sessionId = :sessionId ORDER BY captureSequence DESC LIMIT :limit")
+    suspend fun getRecentInspectionCandidates(sessionId: String, limit: Int): List<CanonicalInspectionCandidate>
+
     /** Loads one newest-first exchange page using the shared Traffic chronological cursor. */
     @Query(
-        "SELECT traffic_exchanges.*, " +
-            "(SELECT COUNT(*) FROM traffic_exchanges AS retained_exchange " +
-            "WHERE retained_exchange.captureSequence <= traffic_exchanges.captureSequence) AS historySequence " +
-            "FROM traffic_exchanges WHERE (:sessionId IS NULL OR sessionId = :sessionId) " +
+        "SELECT * FROM traffic_exchanges WHERE (:sessionId IS NULL OR sessionId = :sessionId) " +
             "AND captureSequence <= :throughSequence " +
             "AND (:sourceKind = 'ALL' OR (:sourceKind = 'DEVICE' AND connectionId IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != '' AND clientIdentity = :sourceDeviceId)) OR (:sourceKind = 'OTHER' AND connectionId NOT IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != ''))) " +
             "AND (:cursorStartedAt IS NULL OR startedAtEpochMillis < :cursorStartedAt " +
@@ -519,14 +515,11 @@ interface CanonicalCaptureDao {
         sourceKind: String = "ALL",
         sourceDeviceId: String? = null,
         throughSequence: Long = Long.MAX_VALUE,
-    ): List<CanonicalExchangePageRow>
+    ): List<CanonicalExchangeEntity>
 
     /** Loads one oldest-first exchange page using the shared Traffic chronological cursor. */
     @Query(
-        "SELECT traffic_exchanges.*, " +
-            "(SELECT COUNT(*) FROM traffic_exchanges AS retained_exchange " +
-            "WHERE retained_exchange.captureSequence <= traffic_exchanges.captureSequence) AS historySequence " +
-            "FROM traffic_exchanges WHERE (:sessionId IS NULL OR sessionId = :sessionId) " +
+        "SELECT * FROM traffic_exchanges WHERE (:sessionId IS NULL OR sessionId = :sessionId) " +
             "AND captureSequence <= :throughSequence " +
             "AND (:sourceKind = 'ALL' OR (:sourceKind = 'DEVICE' AND connectionId IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != '' AND clientIdentity = :sourceDeviceId)) OR (:sourceKind = 'OTHER' AND connectionId NOT IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != ''))) " +
             "AND (:cursorStartedAt IS NULL OR startedAtEpochMillis > :cursorStartedAt " +
@@ -560,7 +553,7 @@ interface CanonicalCaptureDao {
         sourceKind: String = "ALL",
         sourceDeviceId: String? = null,
         throughSequence: Long = Long.MAX_VALUE,
-    ): List<CanonicalExchangePageRow>
+    ): List<CanonicalExchangeEntity>
 
     /** Resolves presentation ordinals across the merged retained HTTP and opaque history. */
     @Query(
@@ -666,6 +659,10 @@ interface CanonicalCaptureDao {
         afterCaptureSequence: Long?,
         limit: Int,
     ): List<DuplexMessageEntity>
+
+    /** Reads one framed message, fenced by its parent exchange. */
+    @Query("SELECT * FROM duplex_messages WHERE exchangeId = :exchangeId AND id = :messageId")
+    suspend fun getDuplexMessage(exchangeId: String, messageId: String): DuplexMessageEntity?
 
     /** Finds bounded earlier context using capture ordering, independent from wall-clock changes or message direction sequence. */
     @Query("SELECT candidate.* FROM duplex_messages AS candidate " +

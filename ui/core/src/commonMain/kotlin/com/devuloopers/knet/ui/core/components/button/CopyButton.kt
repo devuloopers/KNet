@@ -5,10 +5,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,7 +43,7 @@ private class CopyJobController {
     var job: Job? = null
 
     fun cancel() {
-        job?.cancel()
+        job?.cancel(cause = null)
         job = null
     }
 }
@@ -45,6 +51,7 @@ private class CopyJobController {
 /**
  * Shared Copy Button primitive encapsulating the modern Compose Multiplatform Clipboard API.
  * Features a sleek, layout-stable icon crossfade with emerald spring scale animation upon copy.
+ * @param label Optional visible caption included in the copy button's click target.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -55,6 +62,7 @@ fun KNetCopyButton(
     copiedText: String? = null,
     size: Dp = KNetTheme.dimensions.iconSizeMedium,
     tint: Color = KNetTheme.colors.textSecondary,
+    label: String? = null,
     onCopied: (() -> Unit)? = null
 ) {
     val clipboard = LocalClipboard.current
@@ -88,24 +96,32 @@ fun KNetCopyButton(
                 )
             )
         } else {
-            KNetIconButton(
-                onClick = {
-                    copyJobController.cancel()
-                    copyJobController.job = coroutineScope.launch {
-                        runCatching { clipboard.setPlainText(textToCopy) }
-                            .onSuccess {
-                                isCopied = true
-                                onCopied?.invoke()
-                                delay(motion.durationFeedback.toLong())
-                                isCopied = false
-                            }
+            val copy = {
+                copyJobController.cancel()
+                copyJobController.job = coroutineScope.launch {
+                    runCatching { clipboard.setPlainText(textToCopy) }
+                        .onSuccess {
+                            isCopied = true
+                            onCopied?.invoke()
+                            delay(motion.durationFeedback.toLong())
+                            isCopied = false
+                        }
+                }
+            }
+            val icon = if (isCopied) Icons.Default.Check else Icons.Default.ContentCopy
+            val description = if (isCopied) "Copied" else contentDescription
+            if (label == null) {
+                KNetIconButton(onClick = copy, icon = icon, contentDescription = description, tint = activeColor, size = size)
+            } else {
+                KNetButton(onClick = copy, variant = ButtonVariant.Ghost, size = ButtonSize.Compact,
+                    modifier = Modifier.semantics { this.contentDescription = description }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(icon, null, Modifier.size(size), tint = activeColor)
+                        Spacer(Modifier.width(KNetTheme.spacing.xs))
+                        Text(label, color = activeColor, style = typography.labelSmall, maxLines = 1, softWrap = false)
                     }
-                },
-                icon = if (isCopied) Icons.Default.Check else Icons.Default.ContentCopy,
-                contentDescription = if (isCopied) "Copied" else contentDescription,
-                tint = activeColor,
-                size = size
-            )
+                }
+            }
         }
     }
 }

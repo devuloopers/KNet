@@ -106,7 +106,7 @@ class CertificateViewModel(
     }
 
     private fun refresh() {
-        refreshJob?.cancel()
+        refreshJob?.cancel(cause = null)
         refreshJob = viewModelScope.launch {
             mutationMutex.withLock {
                 _uiState.update {

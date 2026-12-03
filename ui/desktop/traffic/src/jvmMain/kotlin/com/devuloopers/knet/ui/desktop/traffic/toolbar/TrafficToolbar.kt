@@ -26,6 +26,8 @@ import com.devuloopers.knet.domain.workspace.model.TrafficAutoScrollMode
 import com.devuloopers.knet.ui.core.components.toolbar.KNetToolbar
 import com.devuloopers.knet.ui.core.components.toolbar.ToolbarGroup
 import com.devuloopers.knet.ui.core.foundation.animation.InlineRevealAnimation
+import com.devuloopers.knet.ui.core.foundation.border.KNetBorderEdges
+import com.devuloopers.knet.ui.core.foundation.border.knetBorder
 import com.devuloopers.knet.ui.core.foundation.pointer.handCursor
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 import com.devuloopers.knet.ui.desktop.traffic.model.CaptureState
@@ -62,12 +64,16 @@ data class TrafficToolbarActions(
 
 /**
  * Traffic controls use the shared toolbar's control row and separate horizontal-overflow scrollbar.
+ * @param borderEdges Edges drawn by the toolbar. A host can supply the top separator itself.
+ * @param startCaptureModifier Optional host modifier for the Start Capture button.
  */
 @Composable
 fun TrafficToolbar(
     state: TrafficToolbarState,
     actions: TrafficToolbarActions,
     modifier: Modifier = Modifier,
+    borderEdges: KNetBorderEdges = KNetBorderEdges.ALL,
+    startCaptureModifier: Modifier = Modifier,
     networkConditionsControl: @Composable () -> Unit = {},
 ) {
     val themeColors = KNetTheme.colors
@@ -85,7 +91,7 @@ fun TrafficToolbar(
     KNetToolbar(
         scrollLeading = true,
         modifier = modifier
-            .border(width = 1.dp, color = themeColors.border)
+            .knetBorder(borderEdges)
             .padding(horizontal = spacing.md, vertical = spacing.sm),
         leading = {
             ToolbarGroup(
@@ -94,7 +100,7 @@ fun TrafficToolbar(
             ) {
                 // Start Button
                 Row(
-                    modifier = Modifier
+                    modifier = startCaptureModifier
                         .clip(shapes.small)
                         .background(if (canStartCapture) themeColors.accent else themeColors.border)
                         .clickable(enabled = canStartCapture) { actions.onStartCapture() }

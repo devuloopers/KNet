@@ -4,6 +4,7 @@ import com.devuloopers.knet.domain.clientNetwork.model.RequestBodyType
 import com.devuloopers.knet.domain.clientNetwork.model.HttpVersionPreference
 import com.devuloopers.knet.domain.collection.model.ApiRequestAuth
 import com.devuloopers.knet.traffic.model.http.HttpMethod
+import kotlinx.serialization.Serializable
 
 /**
  * Strongly-typed domain contract representing an HTTP request specification across KNet.
@@ -21,6 +22,7 @@ import com.devuloopers.knet.traffic.model.http.HttpMethod
  * @property auth Strongly-typed polymorphic authentication state.
  * @property timestamp Epoch timestamp in milliseconds when request was created or captured.
  */
+@Serializable
 data class NetworkRequestSpec(
     val method: HttpMethod = HttpMethod.GET,
     val httpVersionPreference: HttpVersionPreference = HttpVersionPreference.AUTO,

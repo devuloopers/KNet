@@ -1,19 +1,15 @@
 package com.devuloopers.knet.products.desktop.di
 
-import com.devuloopers.knet.products.desktop.di.apistudio.apiStudioBindings
-import com.devuloopers.knet.products.desktop.di.breakpoint.breakpointBindings
-import com.devuloopers.knet.products.desktop.di.certificate.certificateBindings
-import com.devuloopers.knet.products.desktop.di.connectivity.connectivityBindings
+import com.devuloopers.knet.products.desktoppresentation.apiStudioPresentationBindings
+import com.devuloopers.knet.products.desktop.di.breakpoint.breakpointPresentationBindings
+import com.devuloopers.knet.products.desktop.di.certificate.certificatePresentationBindings
+import com.devuloopers.knet.products.desktop.di.connectivity.connectivityPresentationBindings
 import com.devuloopers.knet.products.desktop.di.httppanel.httpPanelBindings
-import com.devuloopers.knet.products.desktop.di.inspection.inspectionBindings
-import com.devuloopers.knet.products.desktop.di.platform.desktopPlatformBindings
-import com.devuloopers.knet.products.desktop.di.proxy.proxyBindings
-import com.devuloopers.knet.products.desktop.di.request.requestDescriptorBindings
-import com.devuloopers.knet.products.desktop.di.settings.settingsBindings
-import com.devuloopers.knet.products.desktop.di.traffic.trafficBindings
-import com.devuloopers.knet.products.desktop.di.workspace.workspaceBindings
-import com.devuloopers.knet.products.desktop.di.networkconditions.networkConditionsBindings
-import com.devuloopers.knet.products.desktop.di.protectedtraffic.protectedTrafficBindings
+import com.devuloopers.knet.products.desktop.di.networkconditions.networkConditionsPresentationBindings
+import com.devuloopers.knet.products.desktop.di.protectedtraffic.protectedTrafficPresentationBindings
+import com.devuloopers.knet.products.desktop.di.settings.settingsPresentationBindings
+import com.devuloopers.knet.products.desktop.di.traffic.trafficPresentationBindings
+import com.devuloopers.knet.products.desktop.di.workspace.workspacePresentationBindings
 import org.koin.core.module.Module
 
 /**
@@ -24,24 +20,25 @@ import org.koin.core.module.Module
  */
 object DesktopModules {
 
-    val platform: List<Module> = listOf(desktopPlatformBindings)
+    /** Runtime services shared with the headless process. */
+    val runtime: List<Module> get() = DesktopRuntimeModules.modules
 
-    val features: List<Module> = listOf(
-        apiStudioBindings,
-        breakpointBindings,
-        certificateBindings,
-        connectivityBindings,
-        httpPanelBindings,
-        inspectionBindings,
-        networkConditionsBindings,
-        protectedTrafficBindings,
-        proxyBindings,
-        requestDescriptorBindings,
-        settingsBindings,
-        trafficBindings,
-        workspaceBindings,
-    )
+    /** Lazily assembled view models, UI utilities, and standalone host adapters. */
+    val presentation: List<Module> by lazy {
+        listOf(
+            apiStudioPresentationBindings,
+            breakpointPresentationBindings,
+            certificatePresentationBindings,
+            connectivityPresentationBindings,
+            httpPanelBindings,
+            networkConditionsPresentationBindings,
+            protectedTrafficPresentationBindings,
+            settingsPresentationBindings,
+            trafficPresentationBindings,
+            workspacePresentationBindings,
+        )
+    }
 
-    /** Complete module list used only by the desktop product bootstrap. */
-    val all: List<Module> = platform + features
+    /** Complete standalone composition for integration tests. */
+    val all: List<Module> get() = runtime + presentation
 }

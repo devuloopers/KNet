@@ -45,7 +45,7 @@ class ProtectedTrafficViewModel(
     /** Uses the committed replacement result and original target, never the current tab or a pre-save guess. */
     private fun confirmReplacement(result: RuleSaveResult, context: RuleEditContext, deviceName: String) {
         if (!result.replacedExistingRule) return
-        replacementNoticeJob?.cancel()
+        replacementNoticeJob?.cancel(cause = null)
         mutableState.update { it.copy(replacementNotice = RuleReplacementNoticeState(context.editorId, deviceName)) }
         replacementNoticeJob = viewModelScope.launch {
             delay(RULE_REPLACEMENT_NOTICE_MILLIS)
@@ -66,7 +66,7 @@ class ProtectedTrafficViewModel(
         observeWorkspace(workspace)
     }
     private fun observeWorkspace(workspace: PolicyWorkspace) {
-        catalogJob?.cancel()
+        catalogJob?.cancel(cause = null)
         catalogJob = viewModelScope.launch {
             observeConfiguration.catalog(workspace).collect { catalog ->
                 mutableState.update { current -> if (current.workspace == workspace) current.copy(configuration = catalog.configuration,

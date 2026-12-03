@@ -1,9 +1,11 @@
 package com.devuloopers.knet.connectivity.model
 
 import kotlin.jvm.JvmInline
+import kotlinx.serialization.Serializable
 
 /** Stable non-secret identifier for one automatically managed Wi-Fi sharing lifecycle. */
 @JvmInline
+@Serializable
 public value class WifiSharingSessionId(public val value: String) {
     init {
         require(value.isNotBlank()) { "WifiSharingSessionId must not be blank." }
@@ -11,6 +13,7 @@ public value class WifiSharingSessionId(public val value: String) {
 }
 
 /** Presentation-safe description of the active open Wi-Fi proxy gateway and setup page. */
+@Serializable
 public data class WifiSharingSession(
     public val id: WifiSharingSessionId,
     public val networkAddress: NetworkAddress,
@@ -37,6 +40,7 @@ public data class WifiSharingSession(
 }
 
 /** Safe aggregate counters for the active Wi-Fi gateway. */
+@Serializable
 public data class WifiSharingMetrics(
     public val activeConnections: Int = 0,
     public val acceptedConnections: Long = 0L,
@@ -50,6 +54,7 @@ public data class WifiSharingMetrics(
 }
 
 /** Identifies the independently owned listener that could not start. */
+@Serializable
 public enum class WifiSharingListenerKind {
     /** Exact-interface standard proxy gateway used by local-network clients. */
     LAN_PROXY_GATEWAY,
@@ -59,6 +64,7 @@ public enum class WifiSharingListenerKind {
 }
 
 /** Platform-neutral classification of why a Wi-Fi listener could not bind. */
+@Serializable
 public enum class WifiSharingListenerFailureReason {
     /** Another active or recently closed socket currently owns the address and port. */
     ADDRESS_IN_USE,
@@ -79,6 +85,7 @@ public enum class WifiSharingListenerFailureReason {
  * @property host Exact local address that KNet attempted to bind.
  * @property port TCP port that KNet attempted to bind.
  */
+@Serializable
 public data class WifiSharingListenerEndpoint(
     public val host: String,
     public val port: Int,
@@ -90,12 +97,13 @@ public data class WifiSharingListenerEndpoint(
 }
 
 /** Typed, presentation-safe reason that automatic Wi-Fi sharing could not activate. */
+@Serializable
 public sealed interface WifiSharingFailure {
     /** No non-loopback IPv4 address is currently available for exact-interface binding. */
-    public data object NetworkAddressUnavailable : WifiSharingFailure
+    @Serializable public data object NetworkAddressUnavailable : WifiSharingFailure
 
     /** The process-owned KNet root certificate could not be loaded for setup delivery. */
-    public data object CertificateUnavailable : WifiSharingFailure
+    @Serializable public data object CertificateUnavailable : WifiSharingFailure
 
     /**
      * One concrete listener could not bind.
@@ -104,23 +112,24 @@ public sealed interface WifiSharingFailure {
      * @property endpoint Exact attempted local endpoint.
      * @property reason Platform-neutral bind-failure classification.
      */
-    public data class ListenerUnavailable(
+    @Serializable public data class ListenerUnavailable(
         public val listener: WifiSharingListenerKind,
         public val endpoint: WifiSharingListenerEndpoint,
         public val reason: WifiSharingListenerFailureReason,
     ) : WifiSharingFailure
 
     /** Activation failed outside certificate loading or listener binding. */
-    public data object Unexpected : WifiSharingFailure
+    @Serializable public data object Unexpected : WifiSharingFailure
 }
 
 /** Immutable lifecycle state for the automatically managed Wi-Fi connectivity adapter. */
+@Serializable
 public sealed interface WifiSharingState {
     /** No LAN listener exists, normally because the proxy is stopped or no LAN address is available. */
-    public data class Disabled(public val availableAddresses: List<NetworkAddress>) : WifiSharingState
+    @Serializable public data class Disabled(public val availableAddresses: List<NetworkAddress>) : WifiSharingState
 
     /** Exact-interface listeners are being created and are not yet published. */
-    public data object Enabling : WifiSharingState
+    @Serializable public data object Enabling : WifiSharingState
 
     /**
      * A recoverable activation failure is waiting for its next bounded retry.
@@ -130,7 +139,7 @@ public sealed interface WifiSharingState {
      * @property retryInMillis Delay before the next attempt.
      * @property availableAddresses Current presentation-safe network candidates.
      */
-    public data class Recovering(
+    @Serializable public data class Recovering(
         public val failure: WifiSharingFailure,
         public val attempt: Int,
         public val retryInMillis: Long,
@@ -143,13 +152,13 @@ public sealed interface WifiSharingState {
     }
 
     /** Wi-Fi gateway and setup page are accepting any reachable local-network client. */
-    public data class Active(
+    @Serializable public data class Active(
         public val session: WifiSharingSession,
         public val metrics: WifiSharingMetrics,
     ) : WifiSharingState
 
     /** Wi-Fi resources are closing and no new clients are admitted. */
-    public data object Disabling : WifiSharingState
+    @Serializable public data object Disabling : WifiSharingState
 
     /**
      * Automatic activation failed after all partially opened resources were rolled back.
@@ -158,7 +167,7 @@ public sealed interface WifiSharingState {
      * @property recoverable Whether activation can resume automatically without user reconfiguration.
      * @property availableAddresses Current presentation-safe network candidates.
      */
-    public data class Failed(
+    @Serializable public data class Failed(
         public val failure: WifiSharingFailure,
         public val recoverable: Boolean,
         public val availableAddresses: List<NetworkAddress>,

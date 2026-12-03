@@ -1,5 +1,6 @@
 package com.devuloopers.knet.application.contract.apistudio
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.domain.request.descriptor.RequestKindId
 
 /** Cardinality of an authored RPC-style operation, independent of its wire protocol. */
@@ -11,6 +12,7 @@ public enum class ApiStudioOperationShape {
 }
 
 /** Presentation-safe operation exposed by a protocol authoring contribution. */
+@Serializable
 public data class ApiStudioProtocolOperation(
     public val id: String,
     public val displayName: String,
@@ -25,6 +27,7 @@ public data class ApiStudioProtocolOperation(
 }
 
 /** Ordered metadata authored without exposing a protocol library's metadata type. */
+@Serializable
 public data class ApiStudioProtocolMetadataEntry(
     public val name: String,
     public val value: String,
@@ -32,12 +35,14 @@ public data class ApiStudioProtocolMetadataEntry(
 )
 
 /** One typed outbound message authored without exposing a protocol library's message type. */
+@Serializable
 public data class ApiStudioProtocolAuthoredMessage(
     public val content: String,
     public val contentType: String,
 )
 
 /** Stable protocol-owned authoring option passed through the generic API Studio boundary. */
+@Serializable
 public data class ApiStudioProtocolParameter(
     /** Normalized protocol-owned parameter identity. */
     public val id: String,
@@ -52,6 +57,7 @@ public data class ApiStudioProtocolParameter(
 }
 
 /** Protocol-neutral input shared by API Studio protocol contributions. */
+@Serializable
 public data class ApiStudioProtocolDraft(
     public val id: String,
     public val name: String,
@@ -72,6 +78,7 @@ public data class ApiStudioProtocolDraft(
 )
 
 /** Safe result of importing a schema owned by one protocol contribution. */
+@Serializable
 public data class ApiStudioProtocolSchemaImport(
     public val sourceId: String,
     public val fileCount: Int,

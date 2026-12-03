@@ -55,6 +55,12 @@ public sealed interface ApiStudioHttpExecutionEvent {
     public data class Completed(public val value: ApiStudioExecutionResult) : ApiStudioHttpExecutionEvent
 }
 
+/** Executes an authored HTTP request and publishes ordered live and terminal events. */
+public fun interface ApiStudioHttpExecution {
+    /** Starts the request, optionally using the host's local proxy. */
+    public fun executeStreaming(request: SavedApiRequest, proxyPort: Int?): Flow<ApiStudioHttpExecutionEvent>
+}
+
 /**
  * Executes a canonical authored request with optional scripts.
  *
@@ -72,7 +78,7 @@ public class ExecuteApiStudioRequestUseCase(
     private val scriptExecution: ScriptExecutor,
     private val ioDispatcher: CoroutineDispatcher,
     private val exportRecorder: StudioExportRecorder? = null,
-) {
+) : ApiStudioHttpExecution {
 
     /**
      * Executes [request] and returns its formatted result.
@@ -104,7 +110,7 @@ public class ExecuteApiStudioRequestUseCase(
      * Executes [request] as an ordered stream while preserving the same pre/post script pipeline.
      * Ordinary HTTP executors remain compatible through the domain terminal-event fallback.
      */
-    public fun executeStreaming(
+    override fun executeStreaming(
         request: SavedApiRequest,
         proxyPort: Int?,
     ): Flow<ApiStudioHttpExecutionEvent> = flow {

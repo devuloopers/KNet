@@ -1,5 +1,6 @@
 package com.devuloopers.knet.application.contract.apistudio
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.domain.request.descriptor.RequestKindId
 import kotlinx.coroutines.flow.Flow
 
@@ -28,9 +29,12 @@ public class ApiStudioProtocolDocument(
 }
 
 /** Route selected by API Studio for this execution. */
+@Serializable
 public sealed interface ApiStudioProtocolRoute {
+    @Serializable
     public data object Direct : ApiStudioProtocolRoute
 
+    @Serializable
     public data class LocalProxy(
         public val host: String = "127.0.0.1",
         public val port: Int,
@@ -116,6 +120,7 @@ public interface ApiStudioProtocolExecutor {
 }
 
 /** One protocol-neutral outbound message sent after an interactive session is open. */
+@Serializable
 public data class ApiStudioProtocolOutboundMessage(
     public val displayText: String,
     public val contentType: String = "application/json",

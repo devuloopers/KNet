@@ -21,6 +21,8 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":products:desktopRuntime"))
+    implementation(project(":products:desktopPresentation"))
     implementation(project(":application:desktop"))
     implementation(project(":ui:desktop:app"))
     implementation(project(":ui:desktop:traffic"))
@@ -52,12 +54,14 @@ dependencies {
     implementation(project(":engine:session"))
     implementation(project(":engine:simulator"))
     implementation(project(":engine:sse"))
+    testImplementation(project(":engine:sse:transport"))
     implementation(project(":storage"))
     implementation(project(":ui:core"))
 
     // Align the composition root compile API with the Lifecycle version used by its UI modules at runtime.
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.jbr.api)
+    implementation(libs.jna)
     implementation(libs.datastore.preferences)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.koin.core)
@@ -98,6 +102,10 @@ compose.desktop {
             "-Dsun.java2d.noddraw=true",
             "-Dsun.java2d.opengl=false"
         )
+        if (desktopOs.startsWith("Windows", ignoreCase = true)) {
+            // Let G1 return unused heap after capture subsides on Windows.
+            jvmArgs += listOf("-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=40", "-XX:G1PeriodicGCInterval=30000")
+        }
 
         nativeDistributions {
             targetFormats(

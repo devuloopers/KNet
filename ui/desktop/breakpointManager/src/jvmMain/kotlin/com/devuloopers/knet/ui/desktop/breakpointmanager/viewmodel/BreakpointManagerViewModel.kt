@@ -72,7 +72,7 @@ class BreakpointManagerViewModel(
     /** Uses the committed replacement result and original target, never the current tab or a pre-save guess. */
     private fun confirmReplacement(result: RuleSaveResult, context: RuleEditContext, deviceName: String) {
         if (!result.replacedExistingRule) return
-        replacementNoticeJob?.cancel()
+        replacementNoticeJob?.cancel(cause = null)
         _uiState.update { it.copy(replacementNotice = RuleReplacementNoticeState(context.editorId, deviceName)) }
         replacementNoticeJob = viewModelScope.launch {
             delay(RULE_REPLACEMENT_NOTICE_MILLIS)
@@ -110,7 +110,7 @@ class BreakpointManagerViewModel(
         publishPending()
     }
     private fun observeWorkspace(workspace: PolicyWorkspace) {
-        catalogJob?.cancel()
+        catalogJob?.cancel(cause = null)
         catalogJob = combine(getRulesUseCase.catalog(workspace), observeGlobalInterceptionUseCase(workspace)) { catalog, enabled -> catalog to enabled }
             .onEach { (catalog, enabled) ->
                 _uiState.update { current -> if (current.workspace == workspace) current.copy(
@@ -436,7 +436,7 @@ class BreakpointManagerViewModel(
 
     /** Resolves protocol-aware queue labels off-thread without delaying pending-event publication. */
     private fun scheduleRequestDescriptors() {
-        requestDescriptorJob?.cancel()
+        requestDescriptorJob?.cancel(cause = null)
         val state = _uiState.value
         val events = state.activeEvents
         if (events.isEmpty()) {

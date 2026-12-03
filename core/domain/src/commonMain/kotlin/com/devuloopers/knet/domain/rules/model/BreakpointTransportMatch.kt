@@ -1,11 +1,16 @@
 package com.devuloopers.knet.domain.rules.model
 
+import kotlinx.serialization.Serializable
+
 /** Strongly typed port constraint applied independently from a breakpoint URL expression. */
+@Serializable
 sealed interface BreakpointPortCriteria {
     /** Matches requests on every valid destination port. */
+    @Serializable
     data object Any : BreakpointPortCriteria
 
     /** Matches requests on one exact TCP destination port. */
+    @Serializable
     data class Exact(val value: Int) : BreakpointPortCriteria {
         init {
             require(value in MINIMUM_PORT..MAXIMUM_PORT) {

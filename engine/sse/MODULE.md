@@ -3,16 +3,16 @@
 ## Responsibilities
 
 - Parse Server-Sent Events incrementally according to the WHATWG event-stream rules.
-- Capture bounded SSE records as generic child protocol messages of the canonical HTTP exchange.
 - Decode captured SSE records for Traffic without adding SSE fields to persistence or UI core.
-- Contribute response-event breakpoint criteria and bounded wire transformation.
+- Contribute response-event breakpoint criteria.
 - Interpret live HTTP response chunks for API Studio while keeping SSE inside the HTTP workspace.
 - Publish evidence-backed SSE runtime capabilities and reusable limits.
 
 ## Owns
 
-- SSE media-type recognition, record parsing, event semantics, limits, capture adapter, breakpoint extension,
-  Traffic decoder, and the HTTP response-stream interpreter under `integration/apistudio`.
+- SSE media-type recognition, record parsing, event semantics, limits, content codecs, breakpoint
+  criteria, the Traffic decoder, and the HTTP response-stream interpreter under `integration/apistudio`.
+- `:engine:sse:transport` owns proxy capture and response-event wire transformation.
 
 ## Does Not Own
 
@@ -21,9 +21,9 @@
 
 ## Dependency Direction
 
-- Depends on protocol-neutral contracts in `:core:traffic`, `:core:domain`, `:application:desktop`, and `:engine:proxy`.
+- Depends on protocol-neutral contracts in `:core:traffic`, `:core:domain`, and `:application:desktop`.
 - The proxy, traffic core, persistence, and UI modules never depend on SSE implementation details.
-- `:products:desktop` registers SSE contributions at the composition root.
+- `:products:desktopRuntime` registers the SSE transport contributions at the composition root.
 
 ## Extension Rule
 

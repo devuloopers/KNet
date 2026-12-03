@@ -1,5 +1,6 @@
 package com.devuloopers.knet.traffic.model
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.traffic.id.ConnectionId
 import com.devuloopers.knet.traffic.id.ExchangeId
 import com.devuloopers.knet.traffic.id.StreamId
@@ -42,6 +43,7 @@ public enum class ExchangeState {
  * @property totalMillis total exchange duration.
  * @property connectionReused whether the exchange reused an existing upstream connection.
  */
+@Serializable
 public data class ExchangeTimings(
     public val dnsMillis: Long? = null,
     public val connectMillis: Long? = null,
@@ -65,6 +67,7 @@ public data class ExchangeTimings(
  * @property body Body relationship represented without embedded payload bytes.
  * @property trailers Ordered request trailers observed after the body.
  */
+@Serializable
 public data class HttpRequestSnapshot(
     public val head: RequestHead,
     public val body: MessageBodyRef = MessageBodyRef.Empty,
@@ -157,6 +160,7 @@ private fun com.devuloopers.knet.traffic.model.http.Authority.urlHost(): String 
  * @property body Body relationship represented without embedded payload bytes.
  * @property trailers Ordered response trailers observed after the body.
  */
+@Serializable
 public data class HttpResponseSnapshot(
     public val head: ResponseHead,
     public val body: MessageBodyRef = MessageBodyRef.Empty,

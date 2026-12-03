@@ -1,5 +1,14 @@
 package com.devuloopers.knet.application.contract.breakpoint
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlin.io.encoding.Base64
+
 import com.devuloopers.knet.domain.rules.model.BreakpointPhase
 import com.devuloopers.knet.domain.rules.model.BreakpointRule
 import com.devuloopers.knet.traffic.id.ExchangeId
@@ -10,6 +19,7 @@ import com.devuloopers.knet.domain.policy.PolicyWorkspace
 import kotlinx.coroutines.flow.StateFlow
 
 /** Bounded immutable body value exposed to an authorized breakpoint editor. */
+@Serializable(with = BreakpointBodySerializer::class)
 public class BreakpointBody(bytes: ByteArray) {
     private val content: ByteArray = bytes.copyOf()
 
@@ -44,7 +54,18 @@ public class BreakpointBody(bytes: ByteArray) {
     public override fun toString(): String = "BreakpointBody(size=$size)"
 }
 
+/** Compact wire encoding for an editable interception body. */
+public object BreakpointBodySerializer : KSerializer<BreakpointBody> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("KNetBreakpointBody", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: BreakpointBody) {
+        encoder.encodeString(Base64.encode(value.copyBytes()))
+    }
+    override fun deserialize(decoder: Decoder): BreakpointBody =
+        BreakpointBody(Base64.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL).decode(decoder.decodeString()))
+}
+
 /** One engine-owned candidate presented to the application breakpoint coordinator. */
+@Serializable
 public data class BreakpointCandidate(
     public val exchangeId: ExchangeId,
     public val phase: BreakpointPhase,
@@ -78,48 +99,59 @@ public data class BreakpointCandidate(
 }
 
 /** Explicit ownership intent for an intercepted message body. */
+@Serializable
 public sealed interface BreakpointBodyEdit {
     /** Preserve the original transport bytes without decoding or copying them into an edit. */
+    @Serializable
     public data object Unchanged : BreakpointBodyEdit
 
     /** Replace the original body, including with an intentionally empty body. */
+    @Serializable
     public data class Replace(
         public val body: BreakpointBody,
     ) : BreakpointBodyEdit
 }
 
 /** Validated request replacement returned to the transport. */
+@Serializable
 public data class BreakpointRequestEdit(
     public val request: HttpRequestSnapshot,
     public val body: BreakpointBodyEdit = BreakpointBodyEdit.Unchanged,
 )
 
 /** Validated response replacement returned to the transport. */
+@Serializable
 public data class BreakpointResponseEdit(
     public val response: HttpResponseSnapshot,
     public val body: BreakpointBodyEdit = BreakpointBodyEdit.Unchanged,
 )
 
 /** Terminal decision for one matched breakpoint candidate. */
+@Serializable
 public sealed interface BreakpointDecision {
     /** Resume with the original message. */
+    @Serializable
     public data object ContinueUnchanged : BreakpointDecision
 
     /** Resume a request-phase interception with a validated request edit. */
+    @Serializable
     public data class ResumeRequest(
         public val edit: BreakpointRequestEdit,
     ) : BreakpointDecision
 
     /** Resume a response-phase interception with a validated response edit. */
+    @Serializable
     public data class ResumeResponse(
         public val edit: BreakpointResponseEdit,
     ) : BreakpointDecision
 
     /** Drop the exchange and close its transport. */
+    @Serializable
     public data object Drop : BreakpointDecision
 }
 
 /** Immutable pending record safe to expose to an authorized presentation. */
+@Serializable
 public data class PendingBreakpoint(
     public val id: String,
     public val ruleId: String,
@@ -177,17 +209,25 @@ public interface BreakpointGate {
     public fun releaseExchange(exchangeId: ExchangeId)
 }
 
-/** Presentation-facing contract for rules and pending decisions. */
-public interface BreakpointControl {
+/** Pending decisions and snapshots available to the Desktop and IDE presentations. */
+public interface BreakpointInteraction {
+    /** Pending HTTP requests and responses in capture order. */
     public val pendingBreakpoints: StateFlow<List<PendingBreakpoint>>
+    /** Applies one decision when that candidate is still suspended. */
+    public suspend fun resolve(pendingId: String, decision: BreakpointDecision): Boolean
+    /** Drops pending exchanges matching one logical request. */
+    public suspend fun dropMatching(url: String, method: String): Int
+    /** Drops all pending HTTP exchanges. */
+    public suspend fun clear(): Int
+}
+
+/** Process-owned rule, timeout and pending-interception controls. */
+public interface BreakpointControl : BreakpointInteraction {
     public val isEnabled: StateFlow<Boolean>
 
     public fun replaceRules(rules: List<BreakpointRule>)
     public suspend fun setEnabled(enabled: Boolean)
     public fun setDecisionTimeoutMillis(timeoutMillis: Long)
-    public suspend fun resolve(pendingId: String, decision: BreakpointDecision): Boolean
-    public suspend fun dropMatching(url: String, method: String): Int
-    public suspend fun clear(): Int
 }
 
 /** Runtime-facing contract that prevents breakpoint suspension while capture is detached. */

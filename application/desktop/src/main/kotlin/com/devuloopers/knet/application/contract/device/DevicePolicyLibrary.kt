@@ -1,5 +1,7 @@
 package com.devuloopers.knet.application.contract.device
 
+import kotlinx.serialization.Serializable
+
 import com.devuloopers.knet.domain.policy.*
 import com.devuloopers.knet.domain.networkconditions.*
 import com.devuloopers.knet.domain.protectedtraffic.*
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
  * @property protectedAction Default handling when no active explicit TLS rule matches.
  * @property automaticTlsFallback Whether explicit certificate rejection may authorize temporary later tunneling.
  */
+@Serializable
 public data class DevicePolicySettings(
     public val networkEnabled: Boolean = false,
     public val profileId: NetworkConditionProfileId? = null,
@@ -35,6 +38,7 @@ public data class DevicePolicySettings(
  * @property conditions Authored network rules and independent bindings.
  * @property protectedRules Authored TLS rules and independent bindings.
  */
+@Serializable
 public data class DevicePolicyLibrarySnapshot(
     public val ready: Boolean = false,
     public val revision: Long = 0L,

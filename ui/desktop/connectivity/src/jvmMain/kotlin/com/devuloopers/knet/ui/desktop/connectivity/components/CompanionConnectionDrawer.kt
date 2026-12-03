@@ -55,7 +55,7 @@ internal fun CompanionConnectionDrawer(
                     message = "Creating a short-lived companion invitation.",
                     error = false,
                 )
-                is CompanionInvitationUiState.Ready -> CompanionInvitationContent(invitation, onIntent)
+                is CompanionInvitationUiState.Displayed -> CompanionInvitationContent(invitation, onIntent)
                 CompanionInvitationUiState.Expired -> CompanionExpiredPanel(onIntent)
                 is CompanionInvitationUiState.Failed -> CompanionFailurePanel(invitation.reason, state, onIntent)
             }

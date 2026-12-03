@@ -1,6 +1,9 @@
 package com.devuloopers.knet.application.contract.certificate
 
+import kotlinx.serialization.Serializable
+
 /** Application-facing CA metadata with no X.509/JCA implementation types. */
+@Serializable
 public data class CertificateAuthoritySummary(
     public val status: CertificateAuthorityStatus = CertificateAuthorityStatus.MISSING,
     public val subject: String = "",
@@ -23,15 +26,16 @@ public enum class CertificateAuthorityStatus {
 }
 
 /** Typed outcome of an operating-system Root CA trust operation. */
+@Serializable
 public sealed interface TrustInstallationResult {
-    public data object Installed : TrustInstallationResult
+    @Serializable public data object Installed : TrustInstallationResult
 
-    public data class ManualActionRequired(
+    @Serializable public data class ManualActionRequired(
         public val message: String,
         public val instructions: String,
     ) : TrustInstallationResult
 
-    public data class Failed(
+    @Serializable public data class Failed(
         public val message: String,
     ) : TrustInstallationResult
 }
@@ -51,6 +55,7 @@ public enum class ClientCertificateFormat {
     }
 }
 
+@Serializable
 public data class ClientCertificateSummary(
     public val alias: String,
     public val subject: String,
@@ -67,6 +72,7 @@ public data class ClientCertificateSummary(
     public val sha256Fingerprint: String = "",
 )
 
+@Serializable
 public data class MtlsRuleSpec(
     public val ruleName: String,
     public val hostPattern: String,

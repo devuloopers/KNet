@@ -49,7 +49,7 @@ data class TrafficVisibleRows(val transactionIds: List<String>, val atWindowTop:
  * A late-admitted/backdated visible record can advance the known insertion snapshot without regressing
  * the chronological position. Merely repeating the old visible rows does not acknowledge that admission.
  */
-internal fun TrafficReadingState.nextSeenCheckpoint(
+fun TrafficReadingState.nextSeenCheckpoint(
     visible: List<com.devuloopers.knet.application.contract.traffic.TrafficReadPoint>,
 ): com.devuloopers.knet.application.contract.traffic.TrafficSeenCheckpoint? {
     val baseline = acknowledged ?: return null

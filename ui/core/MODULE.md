@@ -109,6 +109,9 @@ Feature code must use the asynchronous foundation clipboard API and must never i
 Platform-specific behavior should adapt an existing common component contract rather than create a second public
 component family.
 
+Shared popups use `knetPopupProperties` for focus and dismissal. The JVM implementation uses the
+explicit constructor common to the standalone Compose runtime and Android Studio's bundled runtime.
+
 ## Production appearance
 
 KNetApplicationTheme is the shared fixed-dark boundary for desktop and Companion roots. It ignores host appearance;

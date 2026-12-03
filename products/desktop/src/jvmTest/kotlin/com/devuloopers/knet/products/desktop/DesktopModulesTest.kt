@@ -36,18 +36,14 @@ class DesktopModulesTest {
 
     @Test
     fun testShouldExposeAllModuleGroups() {
-        assertNotNull(DesktopModules.platform)
-        assertNotNull(DesktopModules.features)
-        assertEquals(1, DesktopModules.platform.size)
-        assertEquals(13, DesktopModules.features.size)
+        assertTrue(DesktopModules.runtime.isNotEmpty())
+        assertTrue(DesktopModules.presentation.isNotEmpty())
+        assertTrue(DesktopModules.runtime.intersect(DesktopModules.presentation.toSet()).isEmpty())
     }
 
     @Test
     fun testShouldCombineModulesCorrectly() {
-        val expectedSize = DesktopModules.platform.size +
-                DesktopModules.features.size
-
-        assertEquals(expectedSize, DesktopModules.all.size)
+        assertEquals(DesktopModules.runtime + DesktopModules.presentation, DesktopModules.all)
     }
 
     @Test
@@ -100,11 +96,13 @@ class DesktopModulesTest {
     fun `export composition resolves with isolated storage and container close retires execution owners`() = kotlinx.coroutines.test.runTest {
         val root = java.nio.file.Files.createTempDirectory("knet-export-composition-")
         val application = startKoin {
-            modules(listOf(module { single { DesktopConfiguration(appDirectory = root) } }) + DesktopModules.all)
+            modules(listOf(module { single { DesktopConfiguration(appDirectory = root) } }) + DesktopModules.runtime)
         }
         var database: com.devuloopers.knet.storage.database.KNetDatabase? = null
         var exportRecorder: com.devuloopers.knet.data.desktop.export.DesktopStudioExportRecorder? = null
         try {
+            assertNotNull(application.koin.get<com.devuloopers.knet.application.contract.traffic.TrafficQuery>())
+            application.koin.loadModules(DesktopModules.presentation)
             assertNotNull(application.koin.get<com.devuloopers.knet.ui.desktop.httppanel.export.CaptureExportViewModel>())
             assertNotNull(application.koin.get<com.devuloopers.knet.ui.desktop.traffic.importcapture.CaptureImportDialogViewModel>())
             database = application.koin.get()

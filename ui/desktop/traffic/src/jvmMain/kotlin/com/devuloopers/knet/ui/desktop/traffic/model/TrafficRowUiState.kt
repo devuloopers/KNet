@@ -142,7 +142,7 @@ data class TrafficRowUiState(
 }
 
 /** Maps a canonical payload-opaque flow into a body-free Traffic row. */
-internal fun OpaqueFlowSnapshot.toTrafficRowUiState(sequenceNumber: Long): TrafficRowUiState {
+fun OpaqueFlowSnapshot.toTrafficRowUiState(sequenceNumber: Long): TrafficRowUiState {
     val durationMillis = completedAtEpochMillis?.minus(startedAtEpochMillis)
     val displayProtocol = when (security) {
         OpaqueSecurityProtocol.TLS -> "TLS tunnel"
@@ -217,7 +217,7 @@ internal val ExchangeTerminalOutcome?.isCapturePaused: Boolean
     get() = this is ExchangeTerminalOutcome.Cancelled && reason == TrafficTerminationReason.Lifecycle.CAPTURE_PAUSED
 
 /** Builds an immediate body-free Traffic projection for a suspended canonical exchange. */
-internal fun PendingBreakpoint.toTrafficRowUiState(
+fun PendingBreakpoint.toTrafficRowUiState(
     descriptor: RequestDescriptor? = null,
 ): TrafficRowUiState {
     val exchange = toTrafficExchangeSnapshot()
@@ -260,8 +260,8 @@ internal fun PendingProtocolMessageBreakpoint.toTrafficExchangeSnapshot(): HttpE
     )
 
 /** Builds an immediate body-free parent row for a suspended framed protocol message. */
-internal fun PendingProtocolMessageBreakpoint.toTrafficRowUiState(
-    descriptor: RequestDescriptor,
+fun PendingProtocolMessageBreakpoint.toTrafficRowUiState(
+    descriptor: RequestDescriptor? = null,
 ): TrafficRowUiState = toTrafficExchangeSnapshot()
     .toTrafficRowUiState()
     .copy(
@@ -274,10 +274,10 @@ internal fun PendingProtocolMessageBreakpoint.toTrafficRowUiState(
             phase = candidate.phase,
         ),
     )
-    .withDescriptor(descriptor)
+    .let { row -> descriptor?.let(row::withDescriptor) ?: row }
 
 /** Maps one canonical exchange metadata snapshot into a body-free Traffic row. */
-internal fun HttpExchangeSnapshot.toTrafficRowUiState(sequenceNumber: Long = 0L): TrafficRowUiState {
+fun HttpExchangeSnapshot.toTrafficRowUiState(sequenceNumber: Long = 0L): TrafficRowUiState {
     val targetParts = request.head.target.toDisplayTarget(request.head.headers.firstValue("Host"))
     val requestBytes = request.body.observedBytes()
     val responseBytes = response?.body?.observedBytes() ?: 0L

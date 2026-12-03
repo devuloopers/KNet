@@ -19,10 +19,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +41,8 @@ import com.devuloopers.knet.ui.core.components.checkbox.KNetCheckbox
 import com.devuloopers.knet.ui.core.components.divider.HorizontalDivider
 import com.devuloopers.knet.ui.core.components.divider.VerticalDivider
 import com.devuloopers.knet.ui.core.components.input.OverflowTextPopupHost
+import com.devuloopers.knet.ui.core.components.inspection.inspectionHover
+import com.devuloopers.knet.ui.core.components.inspection.rememberFieldPreviews
 import com.devuloopers.knet.ui.core.foundation.icons.KNetIcons
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 
@@ -147,6 +154,8 @@ fun KNetKeyValueEditor(
                 modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
             ) {
                 itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
+                    val previews = rememberFieldPreviews(entry.value, entry.key)
+                    var valueLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
                     val keyTextStyle = typography.codeSmall.copy(
                         color = if (entry.enabled) themeColors.textPrimary else themeColors.textMuted,
                         fontWeight = FontWeight.SemiBold
@@ -205,7 +214,7 @@ fun KNetKeyValueEditor(
                             OverflowTextPopupHost(
                                 text = entry.value,
                                 textStyle = valueTextStyle,
-                                enabled = true,
+                                enabled = previews.isEmpty(),
                                 modifier = Modifier
                                     .weight(0.6f)
                                     .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -221,12 +230,14 @@ fun KNetKeyValueEditor(
                                 }
                                 BasicTextField(
                                     value = entry.value,
+                                    onTextLayout = { if (previews.isNotEmpty()) valueLayout = it },
                                     onValueChange = { onEntryChange(index, entry.copy(value = it)) },
                                     textStyle = valueTextStyle,
                                     cursorBrush = SolidColor(themeColors.textPrimary),
                                     singleLine = true,
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .inspectionHover(previews) { valueLayout }
                                         .semantics { contentDescription = "$valueHeader row ${index + 1}" }
                                 )
                             }
@@ -366,10 +377,13 @@ fun KNetReadOnlyKeyValueViewer(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = if (wrapValues) Alignment.Top else Alignment.CenterVertically
                         ) {
+                            val previews = rememberFieldPreviews(entry.value, entry.key)
+                            var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
                             Text(
                                 text = entry.value,
+                                onTextLayout = { if (previews.isNotEmpty()) layout = it },
                                 style = typography.codeSmall.copy(color = themeColors.textSecondary),
-                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                modifier = Modifier.weight(1f).padding(end = 8.dp).inspectionHover(previews) { layout },
                                 maxLines = if (wrapValues) Int.MAX_VALUE else 1,
                                 softWrap = wrapValues,
                                 overflow = if (wrapValues) TextOverflow.Clip else TextOverflow.Ellipsis

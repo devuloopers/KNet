@@ -7,6 +7,7 @@ import com.devuloopers.knet.domain.clientNetwork.executor.HttpExecutionResponseH
 import com.devuloopers.knet.domain.clientNetwork.model.ExecutionResult
 import com.devuloopers.knet.domain.clientNetwork.model.OutboundRequestBody
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.Serializable
 
 /** Portable file choices; native archives retain framed and opaque evidence that HAR cannot express. */
 public enum class CaptureExportFormat(public val label: String, public val extension: String) {
@@ -14,20 +15,26 @@ public enum class CaptureExportFormat(public val label: String, public val exten
 }
 
 /** Immutable source captured by the invoking screen; later tab changes cannot redirect it. */
+@Serializable
 public sealed interface CaptureExportSource {
     /** Every stored result matching this bounded-query definition, independent of the UI page. */
+    @Serializable
     public data class Traffic(public val query: TrafficPageQuery) : CaptureExportSource
     /** One canonical item, resolved without trusting its display text. */
+    @Serializable
     public data class Item(public val id: TrafficRecordId) : CaptureExportSource
     /** Exact ordered selection frozen at invocation; every retained item must belong to the original source. */
+    @Serializable
     public data class Selection(public val records: List<TrafficRecordId>, public val source: com.devuloopers.knet.application.contract.traffic.TrafficSource) : CaptureExportSource {
         init { require(records.isNotEmpty() && records.size <= 10_000 && records.distinct().size == records.size) }
     }
     /** One immutable API Studio execution owner; unrelated Traffic admission is immaterial. */
+    @Serializable
     public data class Studio(public val id: String) : CaptureExportSource
 }
 
 /** Explicit sharing options; header credential removal does not claim to scrub arbitrary body secrets. */
+@Serializable
 public data class CaptureExportOptions(
     public val format: CaptureExportFormat = CaptureExportFormat.KNET,
     public val includePayloads: Boolean = true,
@@ -35,6 +42,7 @@ public data class CaptureExportOptions(
 )
 
 /** Frozen private spool handle and exact compatibility counts, safe to hold while the save dialog is open. */
+@Serializable
 public data class PreparedCaptureExport(
     public val id: String,
     public val records: Long,
@@ -47,6 +55,7 @@ public data class PreparedCaptureExport(
 )
 
 /** Chunk-bound progress, never a guessed percentage. */
+@Serializable
 public data class CaptureExportProgress(public val recordsWritten: Long, public val bytesWritten: Long)
 
 /** Native destination selection; the platform owns its overwrite confirmation. */

@@ -41,10 +41,10 @@ internal fun CompanionInactivePanel(
     ) {
         Icon(Icons.Default.QrCode2, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(56.dp))
         Text(
-            text = if (state.isProxyRunning) {
-                "Waiting for a reachable local network"
-            } else {
-                "Start the proxy to create a companion invitation"
+            text = when {
+                !state.isProxyRunning -> "Start the proxy to create a companion invitation"
+                state.activeSharing != null && !state.isCompanionReady -> "Waiting for the Companion service"
+                else -> "Waiting for a reachable local network"
             },
             style = KNetTheme.typography.titleSmall.copy(
                 color = colors.textPrimary,

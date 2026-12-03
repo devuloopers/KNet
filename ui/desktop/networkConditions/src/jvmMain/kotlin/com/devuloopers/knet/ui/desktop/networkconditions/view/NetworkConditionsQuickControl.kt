@@ -33,9 +33,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionConfiguration
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionProfileId
+import com.devuloopers.knet.ui.core.components.popup.knetPopupProperties
 import com.devuloopers.knet.ui.core.components.button.ButtonSize
 import com.devuloopers.knet.ui.core.components.button.ButtonDefaults
 import com.devuloopers.knet.ui.core.components.button.ButtonVariant
@@ -114,7 +114,7 @@ fun NetworkConditionsQuickControl(
             Popup(
                 popupPositionProvider = positionProvider,
                 onDismissRequest = { expanded = false },
-                properties = PopupProperties(focusable = true),
+                properties = knetPopupProperties(focusable = true),
             ) {
                 KNetSurface(
                     modifier = Modifier.width(320.dp),

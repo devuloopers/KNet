@@ -1,5 +1,7 @@
 package com.devuloopers.knet.traffic.model.body
 
+import kotlinx.serialization.Serializable
+
 import com.devuloopers.knet.traffic.id.BodyId
 
 /**
@@ -16,6 +18,7 @@ public enum class StandardContentEncoding(public val token: String) {
 /**
  * Content encoding with a typed standard set and extension-safe custom value.
  */
+@Serializable
 public sealed interface ContentEncoding {
     /** Encoding token as observed on the message. */
     public val token: String
@@ -25,6 +28,7 @@ public sealed interface ContentEncoding {
      *
      * @property value Standard encoding value.
      */
+    @Serializable
     public data class Standard(public val value: StandardContentEncoding) : ContentEncoding {
         override val token: String = value.token
     }
@@ -34,6 +38,7 @@ public sealed interface ContentEncoding {
      *
      * @property token Non-blank encoding token.
      */
+    @Serializable
     public data class Custom(override val token: String) : ContentEncoding {
         init {
             require(token.isNotBlank()) { "Custom content encoding must not be blank." }
@@ -77,6 +82,7 @@ public enum class BodyDigestAlgorithm {
  * @property algorithm Digest algorithm.
  * @property value Lower- or upper-case encoded digest value as produced by the storage adapter.
  */
+@Serializable
 public data class BodyDigest(
     public val algorithm: BodyDigestAlgorithm,
     public val value: String,
@@ -99,14 +105,18 @@ public enum class BodySkipReason {
 /**
  * Typed reasons that body capture could not complete.
  */
+@Serializable
 public sealed interface BodyFailure {
     /** Storage had no remaining capacity for this body. */
+    @Serializable
     public data object StorageFull : BodyFailure
 
     /** Storage rejected access because of permissions. */
+    @Serializable
     public data object PermissionDenied : BodyFailure
 
     /** The source stream failed before capture completed. */
+    @Serializable
     public data object SourceFailed : BodyFailure
 
     /**
@@ -114,6 +124,7 @@ public sealed interface BodyFailure {
      *
      * @property code Stable non-blank diagnostic code safe to cross module boundaries.
      */
+    @Serializable
     public data class Custom(public val code: String) : BodyFailure {
         init {
             require(code.isNotBlank()) { "Body failure code must not be blank." }
@@ -124,8 +135,10 @@ public sealed interface BodyFailure {
 /**
  * Terminal result of attempting to capture one request or response body.
  */
+@Serializable
 public sealed interface BodyCaptureOutcome {
     /** The complete observed body was persisted. */
+    @Serializable
     public data object Complete : BodyCaptureOutcome
 
     /**
@@ -133,6 +146,7 @@ public sealed interface BodyCaptureOutcome {
      *
      * @property limitBytes Maximum persisted bytes applied to the body.
      */
+    @Serializable
     public data class Truncated(public val limitBytes: Long) : BodyCaptureOutcome {
         init {
             require(limitBytes >= 0L) { "Body truncation limit must not be negative." }
@@ -144,6 +158,7 @@ public sealed interface BodyCaptureOutcome {
      *
      * @property reason Typed skip reason.
      */
+    @Serializable
     public data class Skipped(public val reason: BodySkipReason) : BodyCaptureOutcome
 
     /**
@@ -151,6 +166,7 @@ public sealed interface BodyCaptureOutcome {
      *
      * @property reason Typed failure reason.
      */
+    @Serializable
     public data class Failed(public val reason: BodyFailure) : BodyCaptureOutcome
 }
 
@@ -164,6 +180,7 @@ public sealed interface BodyCaptureOutcome {
  * @property contentEncoding Optional observed content encoding.
  * @property outcome Terminal capture outcome.
  */
+@Serializable
 public data class BodyRef(
     public val id: BodyId,
     public val observedBytes: Long,
@@ -184,8 +201,10 @@ public data class BodyRef(
  *
  * Body bytes are obtained through a bounded body-access use case rather than embedded here.
  */
+@Serializable
 public sealed interface MessageBodyRef {
     /** The HTTP message has no body. */
+    @Serializable
     public data object Empty : MessageBodyRef
 
     /**
@@ -193,6 +212,7 @@ public sealed interface MessageBodyRef {
      *
      * @property body Immutable body reference.
      */
+    @Serializable
     public data class Available(public val body: BodyRef) : MessageBodyRef
 
     /**
@@ -200,5 +220,6 @@ public sealed interface MessageBodyRef {
      *
      * @property outcome Skip, truncation, or failure outcome explaining availability.
      */
+    @Serializable
     public data class Unavailable(public val outcome: BodyCaptureOutcome) : MessageBodyRef
 }

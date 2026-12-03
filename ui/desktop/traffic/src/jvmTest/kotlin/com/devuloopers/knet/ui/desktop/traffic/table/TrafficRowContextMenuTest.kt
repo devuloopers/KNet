@@ -25,6 +25,37 @@ import java.awt.EventQueue
 
 /** Typed leaf snapshots, body-free capabilities and nested real popup interactions at standard/Retina density. */
 class TrafficRowContextMenuTest {
+    @Test fun `disconnected hosts can display the menu with commands disabled`() {
+        val id = exchange("sample")
+        val entries = menu(id, TrafficRowSelection(setOf(id)), actions().copy(enabled = false))
+        assertEquals(
+            listOf("Export this item", "Copy", "divider", "Send to API Studio", "Add Breakpoint Rule", "Add to Network Conditions...", "Protected Traffic"),
+            entries.map(::label),
+        )
+        assertTrue(entries.filterIsInstance<ContextMenuItem>().none { it.enabled })
+        assertTrue(entries.filterIsInstance<ContextMenuSubmenu>().none { it.enabled })
+    }
+
+    @Test fun `a live host can enable copy on its own`() {
+        val id = exchange("live")
+        val entries = menu(id, TrafficRowSelection(setOf(id)), actions().copy(enabled = false, copyEnabled = true))
+        assertTrue(entries.filterIsInstance<ContextMenuItem>().none { it.enabled })
+        assertEquals(listOf("Copy"), entries.filterIsInstance<ContextMenuSubmenu>().filter { it.enabled }.map { it.label })
+    }
+
+    @Test fun `a live host can enable Studio handoff independently`() {
+        val id = exchange("studio-target")
+        var sent = ""
+        val entries = menu(
+            id, TrafficRowSelection(setOf(id)),
+            actions(studio = { sent = it }).copy(enabled = false, studioEnabled = true),
+        )
+        val enabled = entries.filterIsInstance<ContextMenuItem>().single { it.enabled }
+        assertEquals("Send to API Studio", enabled.label)
+        enabled.onClick()
+        assertEquals("studio-target", sent)
+    }
+
     @Test fun `copy replaces flat actions and protected sidebar commands preserve order and identity`() {
         for (id in listOf(exchange("same"), opaque("same"))) {
             val calls = mutableListOf<Pair<TrafficRecordId, ProtectedTrafficAction>>()

@@ -80,7 +80,12 @@ class ConnectDeviceViewModel(
         when (intent) {
             ConnectDeviceIntent.OpenWifiSetup -> openWifiSetup()
             ConnectDeviceIntent.OpenCompanionConnection -> openCompanionConnection()
-            ConnectDeviceIntent.RefreshCompanionInvitation -> createCompanionInvitation()
+            ConnectDeviceIntent.RefreshCompanionInvitation -> {
+                val invitation = mutableUiState.value.companionInvitation
+                if (invitation !is CompanionInvitationUiState.Replacing || invitation.failed) {
+                    createCompanionInvitation((invitation as? CompanionInvitationUiState.Displayed)?.replacing())
+                }
+            }
             ConnectDeviceIntent.CloseDrawer -> closeDrawer()
             ConnectDeviceIntent.StartProxy -> runOperation(ConnectDeviceOperation.STARTING_PROXY, ::startProxy)
         }
@@ -117,7 +122,7 @@ class ConnectDeviceViewModel(
         }
         when (previousInvitation) {
             CompanionInvitationUiState.Idle -> createCompanionInvitation()
-            is CompanionInvitationUiState.Ready,
+            is CompanionInvitationUiState.Displayed,
             CompanionInvitationUiState.Creating,
             CompanionInvitationUiState.Expired,
             is CompanionInvitationUiState.Failed
@@ -125,10 +130,10 @@ class ConnectDeviceViewModel(
         }
     }
 
-    private fun createCompanionInvitation() {
+    private fun createCompanionInvitation(replacement: CompanionInvitationUiState.Replacing? = null) {
         val sharing = mutableUiState.value.activeSharing
         if (sharing == null) {
-            invitationJob?.cancel()
+            invitationJob?.cancel(cause = null)
             invitationJob = null
             mutableUiState.update {
                 it.copy(
@@ -140,8 +145,10 @@ class ConnectDeviceViewModel(
             return
         }
         val expectedNetworkVersion = sharing.session.networkVersion
-        invitationJob?.cancel()
-        mutableUiState.update { current -> current.copy(companionInvitation = CompanionInvitationUiState.Creating) }
+        invitationJob?.cancel(cause = null)
+        mutableUiState.update { current ->
+            current.copy(companionInvitation = replacement ?: CompanionInvitationUiState.Creating)
+        }
         invitationJob = viewModelScope.launch {
             try {
                 val descriptor = createPairingOnboarding.execute()
@@ -187,7 +194,7 @@ class ConnectDeviceViewModel(
             } catch (_: Exception) {
                 mutableUiState.update { current ->
                     current.copy(
-                        companionInvitation = CompanionInvitationUiState.Failed(
+                        companionInvitation = replacement?.copy(failed = true) ?: CompanionInvitationUiState.Failed(
                             CompanionInvitationFailure.CREATION_FAILED,
                         ),
                     )
@@ -197,7 +204,7 @@ class ConnectDeviceViewModel(
     }
 
     private fun clearCompanionInvitation() {
-        invitationJob?.cancel()
+        invitationJob?.cancel(cause = null)
         invitationJob = null
         mutableUiState.update { current -> current.copy(companionInvitation = CompanionInvitationUiState.Idle) }
     }

@@ -29,18 +29,48 @@ sealed interface CompanionInvitationUiState {
     /** A fresh one-time invitation is being created. */
     data object Creating : CompanionInvitationUiState
 
+    /** Connection details shown continuously while the drawer displays or replaces a QR. */
+    sealed interface Displayed : CompanionInvitationUiState {
+        /** Display name used to recognize the desktop in Companion. */
+        val desktopDisplayName: String
+
+        /** Host address of the desktop's Companion control endpoint. */
+        val host: String
+
+        /** Port of the desktop's Companion control endpoint. */
+        val controlPort: Int
+
+        /** Last displayed countdown value in seconds. */
+        val remainingSeconds: Long
+
+        /** Keeps display details for a refresh and drops the previous QR payload immediately. */
+        fun replacing(): Replacing = Replacing(desktopDisplayName, host, controlPort, remainingSeconds)
+    }
+
+    /** The existing drawer content with a pending or failed replacement in the QR slot. */
+    data class Replacing(
+        override val desktopDisplayName: String,
+        override val host: String,
+        override val controlPort: Int,
+        override val remainingSeconds: Long,
+        /** Whether replacement failed and the refresh action can be retried. */
+        val failed: Boolean = false,
+    ) : Displayed
+
     /**
      * One active invitation. [qrPayload] contains a short-lived secret and must never be persisted or logged.
      */
     data class Ready(
         val qrPayload: String,
-        val desktopDisplayName: String,
-        val host: String,
-        val controlPort: Int,
+        override val desktopDisplayName: String,
+        override val host: String,
+        override val controlPort: Int,
         val expiresAtEpochMillis: Long,
-        val remainingSeconds: Long,
+        override val remainingSeconds: Long,
         val networkVersion: Long,
-    ) : CompanionInvitationUiState {
+    ) : Displayed {
+        override fun toString(): String = "Ready(expiresAtEpochMillis=$expiresAtEpochMillis, remainingSeconds=$remainingSeconds)"
+
         init {
             require(qrPayload.isNotBlank())
             require(desktopDisplayName.isNotBlank())
@@ -68,6 +98,8 @@ data class ConnectDeviceUiState(
     val companionInvitation: CompanionInvitationUiState = CompanionInvitationUiState.Idle,
     val operation: ConnectDeviceOperation? = null,
     val failureCode: String? = null,
+    /** An out-of-process host can verify the authenticated listeners separately from Wi-Fi. */
+    val companionListenersReady: Boolean? = null,
 ) {
     val activeSharing: WifiSharingState.Active?
         get() = sharingState as? WifiSharingState.Active
@@ -82,6 +114,10 @@ data class ConnectDeviceUiState(
 
     val isProxyRunning: Boolean
         get() = loopbackProxyPort != null
+
+    /** Whether the active setup network and its Companion listeners can issue a QR invitation. */
+    val isCompanionReady: Boolean
+        get() = activeSharing != null && companionListenersReady != false
 
     val isBusy: Boolean
         get() = operation != null

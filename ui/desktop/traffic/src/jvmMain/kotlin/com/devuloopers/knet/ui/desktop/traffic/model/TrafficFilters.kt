@@ -1,8 +1,15 @@
 package com.devuloopers.knet.ui.desktop.traffic.model
 
+import com.devuloopers.knet.application.contract.traffic.TrafficRecordFilter
 import com.devuloopers.knet.traffic.model.ExchangeTerminalOutcome
 import com.devuloopers.knet.traffic.model.OpaqueSecurityProtocol
 import com.devuloopers.knet.traffic.model.OpaqueTransportProtocol
+import com.devuloopers.knet.traffic.model.http.ApplicationProtocol
+import com.devuloopers.knet.traffic.model.http.HttpMethod
+import com.devuloopers.knet.traffic.model.http.HttpScheme
+import com.devuloopers.knet.traffic.model.http.HttpStatus
+import com.devuloopers.knet.traffic.model.http.StandardApplicationProtocol
+import com.devuloopers.knet.traffic.model.http.StandardHttpScheme
 
 /** Semantic Traffic row filter spanning decrypted exchanges and payload-opaque flows. */
 enum class TrafficTypeFilter(val label: String) {
@@ -65,4 +72,41 @@ enum class StatusFilter(val label: String, val range: IntRange? = null) {
     STATUS_3XX("3xx", 300..399),
     STATUS_4XX("4xx", 400..499),
     STATUS_5XX("5xx", 500..599),
+}
+
+/** Converts the selected method to the canonical index filter. */
+fun MethodFilter.toCanonicalMethods(): Set<HttpMethod> = when (this) {
+    MethodFilter.ALL -> emptySet()
+    else -> setOf(HttpMethod.fromToken(name))
+}
+
+/** Converts the selected status family to the canonical index filter. */
+fun StatusFilter.toCanonicalStatuses(): Set<HttpStatus> =
+    range?.map(::HttpStatus)?.toSet().orEmpty()
+
+/** Converts the presentation category to the canonical index filter. */
+fun TrafficTypeFilter.toCanonicalRecordFilter(): TrafficRecordFilter = when (this) {
+    TrafficTypeFilter.ALL -> TrafficRecordFilter.ALL
+    TrafficTypeFilter.DECRYPTED -> TrafficRecordFilter.DECRYPTED
+    TrafficTypeFilter.TLS_TUNNEL -> TrafficRecordFilter.TLS_TUNNEL
+    TrafficTypeFilter.OPAQUE_TCP -> TrafficRecordFilter.OPAQUE_TCP
+    TrafficTypeFilter.UDP_QUIC -> TrafficRecordFilter.UDP_OR_QUIC
+    TrafficTypeFilter.PROTECTED -> TrafficRecordFilter.PROTECTED
+    TrafficTypeFilter.FAILED -> TrafficRecordFilter.FAILED
+}
+
+/** Converts the selected request scheme to the canonical index filter. */
+fun SchemeFilter.toCanonicalSchemes(): Set<HttpScheme> = when (this) {
+    SchemeFilter.HTTP -> setOf(HttpScheme.Standard(StandardHttpScheme.HTTP))
+    SchemeFilter.HTTPS -> setOf(HttpScheme.Standard(StandardHttpScheme.HTTPS))
+    SchemeFilter.ALL -> emptySet()
+}
+
+/** Converts the selected negotiated version to the canonical index filter. */
+fun HttpVersionFilter.toCanonicalProtocols(): Set<ApplicationProtocol> = when (this) {
+    HttpVersionFilter.HTTP_1_0 -> setOf(ApplicationProtocol.Standard(StandardApplicationProtocol.HTTP_1_0))
+    HttpVersionFilter.HTTP_1_1 -> setOf(ApplicationProtocol.Standard(StandardApplicationProtocol.HTTP_1_1))
+    HttpVersionFilter.HTTP_2 -> setOf(ApplicationProtocol.Standard(StandardApplicationProtocol.HTTP_2))
+    HttpVersionFilter.HTTP_3 -> setOf(ApplicationProtocol.Standard(StandardApplicationProtocol.HTTP_3))
+    HttpVersionFilter.ALL -> emptySet()
 }

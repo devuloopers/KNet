@@ -13,10 +13,10 @@ import com.devuloopers.knet.application.contract.apistudio.ApiStudioProtocolPara
 import com.devuloopers.knet.application.contract.apistudio.ApiStudioProtocolRoute
 import com.devuloopers.knet.application.contract.networkconditions.NetworkConditionsRepository
 import com.devuloopers.knet.application.contract.networkconditions.resolveApiStudioProxyPort
-import com.devuloopers.knet.application.usecase.apistudio.CreateApiStudioProtocolDocumentUseCase
+import com.devuloopers.knet.application.usecase.apistudio.StudioDocumentCreation
 import com.devuloopers.knet.application.usecase.apistudio.CreateApiStudioWorkspaceDocumentUseCase
 import com.devuloopers.knet.application.usecase.apistudio.GetApiStudioWorkspaceDocumentUseCase
-import com.devuloopers.knet.application.usecase.apistudio.OpenApiStudioProtocolSessionUseCase
+import com.devuloopers.knet.application.usecase.apistudio.StudioSessionOpen
 import com.devuloopers.knet.application.usecase.apistudio.UpdateApiStudioWorkspaceContentUseCase
 import com.devuloopers.knet.application.usecase.proxy.ObserveProxyRuntimeStateUseCase
 import com.devuloopers.knet.application.usecase.traffic.ObserveTrafficCaptureStateUseCase
@@ -26,6 +26,7 @@ import com.devuloopers.knet.ui.desktop.apistudio.graphqlwebsocket.model.GraphQLW
 import com.devuloopers.knet.ui.desktop.apistudio.graphqlwebsocket.persistence.GraphQLWebSocketWorkspaceDraftCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -46,8 +47,8 @@ class GraphQLWebSocketStudioViewModel(
     private val getWorkspaceDocument: GetApiStudioWorkspaceDocumentUseCase,
     private val createWorkspaceDocument: CreateApiStudioWorkspaceDocumentUseCase,
     private val updateWorkspaceContent: UpdateApiStudioWorkspaceContentUseCase,
-    private val createProtocolDocument: CreateApiStudioProtocolDocumentUseCase,
-    private val openSession: OpenApiStudioProtocolSessionUseCase,
+    private val createProtocolDocument: StudioDocumentCreation,
+    private val openSession: StudioSessionOpen,
     observeProxyRuntimeState: ObserveProxyRuntimeStateUseCase,
     observeTrafficCaptureState: ObserveTrafficCaptureStateUseCase,
     private val draftCodec: GraphQLWebSocketWorkspaceDraftCodec,
@@ -70,6 +71,7 @@ class GraphQLWebSocketStudioViewModel(
     private var sessionJob: Job? = null
     private var documentLoadJob: Job? = null
     private var materializationJob: Job? = null
+    private var preparationJob: Job? = null
     private var autoSaveJob: Job? = null
     private var draftRevision: Long = 0L
 
@@ -78,8 +80,8 @@ class GraphQLWebSocketStudioViewModel(
         if (documentId != null && documentId == mutableState.value.documentId) return
         mutableState.value.exportSession?.release()
         cancelSession()
-        autoSaveJob?.cancel()
-        documentLoadJob?.cancel()
+        autoSaveJob?.cancel(null)
+        documentLoadJob?.cancel(null)
         draftRevision++
         documentLoadJob = viewModelScope.launch {
             try {
@@ -172,6 +174,11 @@ class GraphQLWebSocketStudioViewModel(
 
     /** Opens a capture-aware subscription session after strict engine validation. */
     fun connect() {
+        if (preparationJob?.isActive == true) return
+        preparationJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { prepareConnection() }
+    }
+
+    private suspend fun prepareConnection() {
         mutableState.value.exportSession?.release()
         val document = createExecutionDocument(mutableState.value).getOrElse { error ->
             mutableState.update { state ->
@@ -179,12 +186,12 @@ class GraphQLWebSocketStudioViewModel(
             }
             return
         }
-        cancelSession()
+        closeActiveSession()
         val route = runCatching(::activeRoute).getOrElse { error ->
             mutableState.update { it.copy(errorMessage = error.message ?: "Unable to resolve the GraphQL WebSocket route.") }
             return
         }
-        val session = openSession.execute(ApiStudioProtocolExecutionCommand(document, route)).getOrElse { error ->
+        val session = openSession.open(ApiStudioProtocolExecutionCommand(document, route)).getOrElse { error ->
             mutableState.update { state ->
                 state.copy(errorMessage = error.message ?: "Unable to open the GraphQL subscription.")
             }
@@ -240,9 +247,14 @@ class GraphQLWebSocketStudioViewModel(
 
     /** Immediately cancels the active connection and clears transient connection state. */
     fun cancelSession() {
+        preparationJob?.cancel(null)
+        closeActiveSession()
+    }
+
+    private fun closeActiveSession() {
         activeSession?.cancel()
         activeSession = null
-        sessionJob?.cancel()
+        sessionJob?.cancel(null)
         sessionJob = null
         mutableState.update { state -> state.copy(isConnecting = false, isConnected = false) }
     }
@@ -252,9 +264,9 @@ class GraphQLWebSocketStudioViewModel(
         state.copy(selectedEventIndex = index.takeIf { value -> value in state.events.indices })
     }
 
-    private fun createExecutionDocument(state: GraphQLWebSocketStudioState) = runCatching {
+    private suspend fun createExecutionDocument(state: GraphQLWebSocketStudioState) = runCatching {
         val connectTimeout = state.connectTimeoutMillis.toLongOrNull() ?: DEFAULT_CONNECT_TIMEOUT_MILLIS
-        createProtocolDocument.execute(
+        createProtocolDocument.create(
             RequestKindId.GRAPHQL_WEBSOCKET,
             ApiStudioProtocolDraft(
                 id = state.documentId.ifBlank { "transient-graphql-websocket" },
@@ -324,7 +336,7 @@ class GraphQLWebSocketStudioViewModel(
     }
 
     private fun materializeTransientDraft(initialState: GraphQLWebSocketStudioState, initialRevision: Long) {
-        materializationJob?.cancel()
+        materializationJob?.cancel(null)
         materializationJob = viewModelScope.launch {
             val documentId = initialState.documentId
             var persistedRevision = initialRevision
@@ -366,7 +378,7 @@ class GraphQLWebSocketStudioViewModel(
         val documentId = mutableState.value.documentId
         if (documentId.isBlank()) return
         val revision = draftRevision
-        autoSaveJob?.cancel()
+        autoSaveJob?.cancel(null)
         autoSaveJob = viewModelScope.launch {
             delay(AUTO_SAVE_DEBOUNCE_MILLIS)
             materializationJob?.join()

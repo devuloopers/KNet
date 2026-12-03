@@ -3,6 +3,7 @@ package com.devuloopers.knet.application.contract.proxy
 import com.devuloopers.knet.connectivity.model.ProxyEndpointScope
 import com.devuloopers.knet.connectivity.model.ProxyEndpointSnapshot
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.Serializable
 
 /**
  * Requested listener binding supplied to a proxy runtime implementation.
@@ -94,6 +95,7 @@ public data class ProxyRuntimeConfiguration(
  * @property runtimeId Non-secret identifier for correlation and idempotent lifecycle commands.
  * @property endpoints Versioned bound endpoints consumed by connectivity mechanisms.
  */
+@Serializable
 public data class ProxyRuntimeHandle(
     public val runtimeId: String,
     public val endpoints: ProxyEndpointSnapshot,
@@ -106,22 +108,23 @@ public data class ProxyRuntimeHandle(
 /**
  * Serialized lifecycle state exposed by a proxy runtime adapter.
  */
+@Serializable
 public sealed interface ProxyRuntimeState {
     /** Proxy owns no listener or connection resource. */
-    public data object Stopped : ProxyRuntimeState
+    @Serializable public data object Stopped : ProxyRuntimeState
 
     /** Proxy is allocating resources that are not yet externally published. */
-    public data object Starting : ProxyRuntimeState
+    @Serializable public data object Starting : ProxyRuntimeState
 
     /**
      * Proxy is accepting traffic through a fully initialized handle.
      *
      * @property handle Published runtime handle.
      */
-    public data class Running(public val handle: ProxyRuntimeHandle) : ProxyRuntimeState
+    @Serializable public data class Running(public val handle: ProxyRuntimeHandle) : ProxyRuntimeState
 
     /** Proxy is rejecting new work and closing owned resources. */
-    public data object Stopping : ProxyRuntimeState
+    @Serializable public data object Stopping : ProxyRuntimeState
 
     /**
      * Startup or runtime lifecycle failed after cleanup was attempted.
@@ -129,7 +132,7 @@ public sealed interface ProxyRuntimeState {
      * @property code Stable safe failure code.
      * @property recoverable Whether a new start may be attempted without external repair.
      */
-    public data class Failed(
+    @Serializable public data class Failed(
         public val code: String,
         public val recoverable: Boolean,
     ) : ProxyRuntimeState

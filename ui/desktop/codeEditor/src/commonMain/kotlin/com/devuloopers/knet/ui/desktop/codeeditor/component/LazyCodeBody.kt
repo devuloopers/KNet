@@ -64,7 +64,7 @@ import com.devuloopers.knet.ui.desktop.codeeditor.modifier.editorPointerInput
 import com.devuloopers.knet.ui.desktop.codeeditor.search.EditorSearchResult
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorSemanticColors
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorTokens
-import com.devuloopers.knet.ui.desktop.codeeditor.theme.EditorColors
+import com.devuloopers.knet.ui.desktop.codeeditor.theme.LocalCodeEditorPalette
 import com.devuloopers.knet.ui.desktop.codeeditor.viewport.EditorVisualLineMap
 import com.devuloopers.knet.ui.desktop.codeeditor.viewport.EditorScrollbarAdapter
 import com.devuloopers.knet.ui.desktop.codeeditor.viewport.rememberEditorLineHeights
@@ -128,14 +128,15 @@ internal fun LazyCodeBody(
     val gutterWidth = remember(maximumDigits) {
         CodeEditorTokens.GutterDigitWidth * maximumDigits + CodeEditorTokens.GutterWidthPadding
     }
-    val scrollbarStyle = remember {
+    val palette = LocalCodeEditorPalette.current
+    val scrollbarStyle = remember(palette.border, palette.accent) {
         ScrollbarStyle(
             minimalHeight = CodeEditorTokens.ScrollbarMinimumHeight,
             thickness = CodeEditorTokens.ScrollbarThickness,
             shape = RoundedCornerShape(CodeEditorTokens.ScrollbarCornerRadius),
             hoverDurationMillis = 150,
-            unhoverColor = EditorColors.BorderDark.copy(alpha = 0.5f),
-            hoverColor = EditorColors.ActiveBlue
+            unhoverColor = palette.border.copy(alpha = 0.5f),
+            hoverColor = palette.accent
         )
     }
     val copyAction = rememberClipboardCopyAction()
@@ -203,7 +204,7 @@ internal fun LazyCodeBody(
         else if (bottom > viewportHeight) lazyListState.scrollBy(bottom - viewportHeight)
     }
     LaunchedEffect(isScrollbarDragged, isSelectionGestureActive) {
-        if (isScrollbarDragged || isSelectionGestureActive) caretRevealJob?.cancel()
+        if (isScrollbarDragged || isSelectionGestureActive) caretRevealJob?.cancel(null)
     }
     val searchMatchesByLine: Map<Int, List<EditorRange>> = remember(searchResult) {
         searchResult?.matches.orEmpty().groupBy({ it.range.start.line }, { it.range })
@@ -269,7 +270,7 @@ internal fun LazyCodeBody(
                             runCatching { focusRequester.requestFocus() }
                         },
                         updateSelection = onSelectionChange,
-                        onManualScroll = { caretRevealJob?.cancel() }
+                        onManualScroll = { caretRevealJob?.cancel(null) }
                     )
                     .pointerHoverIcon(PointerIcon.Text)
                     .onPreviewKeyEvent { event ->

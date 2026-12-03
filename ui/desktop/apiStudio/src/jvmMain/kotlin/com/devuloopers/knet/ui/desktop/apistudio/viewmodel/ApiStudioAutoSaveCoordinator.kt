@@ -62,7 +62,7 @@ internal class ApiStudioAutoSaveCoordinator(
                 when (command) {
                     is Command.Schedule -> {
                         latestRevisions[command.snapshot.key] = command.snapshot.revision
-                        pendingJobs.remove(command.snapshot.key)?.cancel()
+                        pendingJobs.remove(command.snapshot.key)?.cancel(null)
                         pendingJobs[command.snapshot.key] = launch {
                             delay(debounceMillis)
                             commands.send(Command.Persist(command.snapshot))
@@ -76,12 +76,12 @@ internal class ApiStudioAutoSaveCoordinator(
                     }
                     is Command.Flush -> {
                         latestRevisions[command.snapshot.key] = command.snapshot.revision
-                        pendingJobs.remove(command.snapshot.key)?.cancel()
+                        pendingJobs.remove(command.snapshot.key)?.cancel(null)
                         command.completion.complete(persistResult(command.snapshot))
                     }
                     is Command.Discard -> {
                         latestRevisions.remove(command.key)
-                        pendingJobs.remove(command.key)?.cancel()
+                        pendingJobs.remove(command.key)?.cancel(null)
                         command.completion.complete(Unit)
                     }
                 }

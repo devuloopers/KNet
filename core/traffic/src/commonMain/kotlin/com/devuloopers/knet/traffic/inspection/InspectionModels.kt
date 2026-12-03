@@ -1,10 +1,12 @@
 package com.devuloopers.knet.traffic.inspection
 
 import com.devuloopers.knet.traffic.id.ExchangeId
+import kotlinx.serialization.Serializable
 
 /** Stable semantic-inspector identifier. */
 
 @JvmInline
+@Serializable
 public value class InspectorId(public val value: String) {
     init {
         require(value.isNotBlank()) { "Inspector ID must not be blank." }
@@ -19,6 +21,7 @@ public enum class InspectionAnnotationState {
 }
 
 /** Generic field rendered without importing a protocol implementation into Traffic UI. */
+@Serializable
 public data class InspectionField(
     public val label: String,
     public val value: String,
@@ -29,6 +32,7 @@ public data class InspectionField(
 }
 
 /** Versioned protocol-neutral document produced by a semantic inspector. */
+@Serializable
 public data class InspectionDocument(
     public val kind: String,
     public val title: String,
@@ -43,6 +47,7 @@ public data class InspectionDocument(
 }
 
 /** Durable, rerunnable annotation attached to one canonical exchange. */
+@Serializable
 public data class InspectionAnnotation(
     public val exchangeId: ExchangeId,
     public val inspectorId: InspectorId,

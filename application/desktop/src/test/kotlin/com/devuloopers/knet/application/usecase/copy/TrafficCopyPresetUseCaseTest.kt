@@ -12,6 +12,7 @@ import com.devuloopers.knet.traffic.model.http.*
 import com.devuloopers.knet.traffic.model.message.*
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.*
+import java.io.File
 import java.nio.file.Files
 import kotlin.io.encoding.Base64
 import kotlin.test.*
@@ -129,14 +130,35 @@ class TrafficCopyPresetUseCaseTest {
         val root = Files.createTempDirectory("knet-copy-curl-")
         try {
             val args = root.resolve("args"); val input = root.resolve("stdin")
-            val script = "curl() { printf '%s\\n' \"\$@\" > '" + args + "'; cat > '" + input + "'; }\n" + command
-            val process = ProcessBuilder("/bin/sh", "-c", script).redirectErrorStream(true).start()
+            val script = "curl() { printf '%s\\n' \"\$@\" > \"\$KNET_TEST_ARGS\"; cat > \"\$KNET_TEST_STDIN\"; }\n$command"
+            val scriptPath = Files.writeString(root.resolve("copy.sh"), script)
+            val shell = posixTestShell()
+            val builder = ProcessBuilder(shell.path, scriptPath.toString().replace(File.separatorChar, '/')).redirectErrorStream(true)
+            builder.environment().apply {
+                put("KNET_TEST_ARGS", args.toString().replace(File.separatorChar, '/'))
+                put("KNET_TEST_STDIN", input.toString().replace(File.separatorChar, '/'))
+                if (shell.extension == "exe") {
+                    val pathKey = keys.firstOrNull { it.equals("PATH", ignoreCase = true) } ?: "PATH"
+                    put(pathKey, shell.parent + File.pathSeparator + get(pathKey).orEmpty())
+                }
+            }
+            val process = builder.start()
             val output = process.inputStream.readBytes().decodeToString(); assertEquals(0, process.waitFor(), output)
             assertContentEquals(bytes, Files.readAllBytes(input)); val copiedArgs = Files.readString(args)
             assertContains(copiedArgs, "O'Reilly \$HOME `literal`"); assertFalse(copiedArgs.contains("Content-Length"))
         } finally { root.toFile().deleteRecursively() }
         f.row(requestBody = f.body(ByteArray(100_000), BodyCaptureOutcome.Truncated(100_000), 200_000))
         assertContains(f.useCase.execute(f.request("one"), CURL), "complete request bytes are required")
+    }
+
+    private fun posixTestShell(): File {
+        if (File.separatorChar == '/') return File("/bin/sh")
+        val paths = System.getenv("PATH").orEmpty().split(File.pathSeparatorChar).map(::File)
+        val gitShells = paths.filter { File(it, "git.exe").isFile }
+            .mapNotNull { it.parentFile?.resolve("usr/bin/sh.exe") }
+        val standardShell = System.getenv("ProgramFiles")?.let { File(it, "Git/usr/bin/sh.exe") }
+        return (gitShells + listOfNotNull(standardShell)).firstOrNull(File::isFile)
+            ?: error("Install Git for Windows to run the POSIX shell integration test.")
     }
 
     @Test fun `GraphQL batch component copies retain operation boundaries without leaking unrequested fields`() = runTest {

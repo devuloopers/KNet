@@ -1,5 +1,6 @@
 package com.devuloopers.knet.application.contract.breakpoint
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.domain.rules.model.BreakpointProtocolId
 import com.devuloopers.knet.domain.rules.model.ProtocolMatchCriteria
 import com.devuloopers.knet.traffic.model.HttpRequestSnapshot
@@ -11,6 +12,7 @@ import com.devuloopers.knet.traffic.model.message.ProtocolMessageKind
 
 /** Stable identifier for one editable field contributed by a protocol extension. */
 @JvmInline
+@Serializable
 public value class ProtocolCriteriaFieldId(public val value: String) {
     init {
         require(value.isNotBlank()) { "Protocol criteria field ID must not be blank." }
@@ -104,6 +106,7 @@ public enum class BreakpointInterceptionUnit {
 }
 
 /** One UI-entered value identified without engine-specific presentation types. */
+@Serializable
 public data class ProtocolCriteriaValue(
     /** Field receiving the value. */
     public val fieldId: ProtocolCriteriaFieldId,

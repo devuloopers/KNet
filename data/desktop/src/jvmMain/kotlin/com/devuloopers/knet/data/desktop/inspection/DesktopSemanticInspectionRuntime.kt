@@ -1,12 +1,12 @@
 package com.devuloopers.knet.data.desktop.inspection
 
 import com.devuloopers.knet.application.coordinator.inspection.SemanticInspectionScheduler
-import com.devuloopers.knet.application.contract.traffic.TrafficPageQuery
-import com.devuloopers.knet.application.contract.traffic.TrafficQuery
 import com.devuloopers.knet.application.contract.traffic.TrafficSessionCatalog
 import com.devuloopers.knet.core.logger.KNetLogger
+import com.devuloopers.knet.storage.database.KNetDatabase
 import com.devuloopers.knet.traffic.id.CaptureSessionId
-import com.devuloopers.knet.traffic.model.ExchangeState
+import com.devuloopers.knet.traffic.id.ExchangeId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,68 +14,66 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
 /**
- * Desktop lifecycle owner that reacts to compact capture generations and schedules semantic work
- * after capture. It never runs on a Netty event loop and closes its scope deterministically.
+ * Desktop lifecycle owner that batches capture invalidations and inspects changed exchanges.
+ * It runs outside the proxy event loops and discards its inspection state when the session changes.
+ *
+ * @param sessionCatalog Identifies the visible capture session.
+ * @param database Provides indexed candidate reads and committed exchange invalidations.
+ * @param scheduler Loads and inspects exchange details under the application read budget.
+ * @param nowMillis Supplies timestamps for completed inspection annotations.
  */
 class DesktopSemanticInspectionRuntime(
     sessionCatalog: TrafficSessionCatalog,
-    private val trafficQuery: TrafficQuery,
+    private val database: KNetDatabase,
     private val scheduler: SemanticInspectionScheduler,
     private val nowMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val inspectedStates = object : LinkedHashMap<String, ExchangeState>(MAX_TRACKED_EXCHANGES, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ExchangeState>?): Boolean =
-            size > MAX_TRACKED_EXCHANGES
-    }
+    private val dao = database.canonicalCaptureDao()
 
     init {
         scope.launch {
             sessionCatalog.latestSessionId
-                .filterNotNull()
                 .distinctUntilChanged()
                 .collectLatest { sessionId ->
-                    inspectRecent(sessionId)
-                    trafficQuery.generations
-                        .filter { it.sessionId == sessionId }
-                        .collect { inspectRecent(sessionId) }
+                    if (sessionId == null) return@collectLatest
+                    val inspectedStates = mutableMapOf<String, String>()
+                    database.invalidationTracker.createFlow("traffic_exchanges")
+                        .conflate()
+                        .collect {
+                            // Let closely spaced head/body/terminal commits settle into a single scan.
+                            delay(INSPECTION_BATCH_DELAY_MILLIS)
+                            inspectRecent(sessionId, inspectedStates)
+                        }
                 }
         }
     }
 
-    private suspend fun inspectRecent(sessionId: CaptureSessionId) {
+    private suspend fun inspectRecent(sessionId: CaptureSessionId, inspectedStates: MutableMap<String, String>) {
         try {
-            val candidates = buildList {
-                var cursor: com.devuloopers.knet.application.contract.traffic.TrafficPageCursor? = null
-                for (pageIndex in 0 until MAX_PAGES_PER_GENERATION) {
-                    val page = trafficQuery.query(
-                        TrafficPageQuery(sessionId = sessionId, cursor = cursor, limit = PAGE_SIZE),
-                    )
-                    addAll(page.items.map { item -> item.exchange })
-                    cursor = page.nextCursor
-                    if (cursor == null) break
+            val candidates = dao.getRecentInspectionCandidates(sessionId.value, MAX_RECENT_EXCHANGES)
+            inspectedStates.keys.retainAll(candidates.mapTo(HashSet(candidates.size)) { it.id })
+            val pending = candidates.asSequence()
+                .filter { inspectedStates[it.id] != it.state }
+                .chunked(MAX_SCHEDULED_INSPECTIONS)
+            for (batch in pending) {
+                coroutineScope {
+                    batch.map { candidate ->
+                        async { scheduler.inspect(sessionId, ExchangeId(candidate.id), nowMillis()) }
+                    }.awaitAll()
                 }
-            }.filter { exchange ->
-                synchronized(inspectedStates) {
-                    inspectedStates[exchange.id.value] != exchange.state
-                }
+                batch.forEach { inspectedStates[it.id] = it.state }
             }
-            coroutineScope {
-                candidates.map { exchange ->
-                    async {
-                        scheduler.inspect(sessionId, exchange.id, nowMillis())
-                        synchronized(inspectedStates) { inspectedStates[exchange.id.value] = exchange.state }
-                    }
-                }.awaitAll()
-            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: Exception) {
             KNetLogger.warn("SemanticInspectionRuntime") {
                 "Semantic inspection cycle failed safely: ${failure::class.simpleName}"
@@ -83,14 +81,12 @@ class DesktopSemanticInspectionRuntime(
         }
     }
 
-    override fun close() {
-        scope.cancel()
-        synchronized(inspectedStates) { inspectedStates.clear() }
-    }
+    /** Cancels observation and outstanding inspections before the runtime releases storage. */
+    override fun close() = scope.cancel()
 
     private companion object {
-        private const val PAGE_SIZE = 200
-        private const val MAX_PAGES_PER_GENERATION = 5
-        private const val MAX_TRACKED_EXCHANGES = 10_000
+        private const val INSPECTION_BATCH_DELAY_MILLIS = 100L
+        private const val MAX_RECENT_EXCHANGES = 1_000
+        private const val MAX_SCHEDULED_INSPECTIONS = 4
     }
 }

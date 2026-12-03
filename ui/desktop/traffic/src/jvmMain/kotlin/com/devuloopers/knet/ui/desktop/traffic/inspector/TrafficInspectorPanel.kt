@@ -79,6 +79,7 @@ fun TrafficInspectorPanel(
                 KNetTabRow(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(KNetTheme.dimensions.trafficHeaderHeight)
                         .knetBorder(KNetBorderEdges.HORIZONTAL)
                 ) {
                     KNetTab(

@@ -1,5 +1,7 @@
 package com.devuloopers.knet.domain.rules.model
 
+import kotlinx.serialization.Serializable
+
 /**
  * Stable identifier owned by one breakpoint protocol extension.
  *
@@ -7,6 +9,7 @@ package com.devuloopers.knet.domain.rules.model
  * sealed hierarchy. Standard identifiers are exposed as typed constants.
  */
 @JvmInline
+@Serializable
 value class BreakpointProtocolId(val value: String) {
     init {
         require(value.isNotBlank()) { "Breakpoint protocol ID must not be blank." }
@@ -31,6 +34,7 @@ value class BreakpointProtocolId(val value: String) {
  * extension validates and compiles it into a strongly typed matcher. This envelope lets storage,
  * application coordination, and UI selection remain stable as protocols are added.
  */
+@Serializable
 data class ProtocolMatchCriteria(
     val protocolId: BreakpointProtocolId = BreakpointProtocolId.HTTP,
     val encodedPayload: String = "",

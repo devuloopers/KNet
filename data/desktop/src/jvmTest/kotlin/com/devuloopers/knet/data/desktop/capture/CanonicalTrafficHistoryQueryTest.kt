@@ -5,6 +5,7 @@ import com.devuloopers.knet.application.contract.traffic.TrafficRecordFilter
 import com.devuloopers.knet.application.contract.traffic.TrafficFacetQuery
 import com.devuloopers.knet.engine.session.FileBodyStore
 import com.devuloopers.knet.data.desktop.traffic.repository.DesktopTrafficQueryAdapter
+import com.devuloopers.knet.storage.capture.dao.CanonicalCaptureDao
 import com.devuloopers.knet.storage.capture.entity.CanonicalExchangeEntity
 import com.devuloopers.knet.storage.capture.entity.CaptureSessionEntity
 import com.devuloopers.knet.storage.capture.entity.TrafficConnectionEntity
@@ -23,9 +24,38 @@ import kotlinx.coroutines.withTimeout
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 
 class CanonicalTrafficHistoryQueryTest {
+    @Test
+    fun `page rejects an opaque ordinal made stale by capture deletion`() = runTest {
+        val root = Files.createTempDirectory("knet-history-clear-race-").toFile()
+        val database = DatabaseFactory.create(root.resolve("traffic.db"))
+        val dao = database.canonicalCaptureDao()
+        try {
+            dao.insertSession(CaptureSessionEntity("session", 1L, null, "ACTIVE", 0L))
+            dao.insertConnection(connection("session"))
+            dao.insertOpaqueFlow(opaqueFlow("cleared-flow", "session", 2L))
+            val clearingDao = object : CanonicalCaptureDao by dao {
+                override suspend fun getTrafficHistorySequences(
+                    stableKeys: List<String>,
+                    sourceKind: String,
+                    sourceDeviceId: String?,
+                ) = dao.run {
+                    deleteSessionOpaqueFlows("session")
+                    getTrafficHistorySequences(stableKeys, sourceKind, sourceDeviceId)
+                }
+            }
+            val query = CanonicalTrafficQueryAdapter(null, clearingDao, FileBodyStore(root.resolve("bodies")))
+            val failure = assertFailsWith<IllegalStateException> { query.query(TrafficPageQuery(limit = 1)) }
+            assertEquals("Missing merged Traffic history sequence for opaque flow cleared-flow.", failure.message)
+        } finally {
+            database.close()
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     fun `desktop facade resolves retained opaque policy actions and trusted ingress`() = runTest {
         val root = Files.createTempDirectory("knet-opaque-lookup-").toFile()

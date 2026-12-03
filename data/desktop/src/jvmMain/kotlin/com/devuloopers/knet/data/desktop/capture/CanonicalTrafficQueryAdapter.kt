@@ -24,8 +24,7 @@ import com.devuloopers.knet.application.contract.traffic.TrafficSource
 import com.devuloopers.knet.application.contract.traffic.TrafficSortDirection
 import com.devuloopers.knet.storage.capture.dao.CanonicalCaptureDao
 import com.devuloopers.knet.storage.capture.entity.CanonicalExchangeEntity
-import com.devuloopers.knet.storage.capture.model.CanonicalExchangePageRow
-import com.devuloopers.knet.storage.capture.model.CanonicalOpaqueFlowPageRow
+import com.devuloopers.knet.storage.capture.entity.OpaqueFlowEntity
 import com.devuloopers.knet.traffic.id.BodyId
 import com.devuloopers.knet.traffic.id.CaptureSessionId
 import com.devuloopers.knet.traffic.id.ExchangeId
@@ -248,18 +247,16 @@ internal class CanonicalTrafficQueryAdapter(
             ?.let { stableKeys -> dao.getTrafficHistorySequences(stableKeys, query.source.storageKind(), (query.source as? TrafficSource.Device)?.id?.value) }
             ?.associate { row -> row.stableKey to row.historySequence }
             .orEmpty()
-        val pageExchangeRows = selectedRows.mapNotNull { row ->
-            (row as? CanonicalMergedTrafficRow.Exchange)?.row
+        val pageExchanges = selectedRows.mapNotNull { row ->
+            (row as? CanonicalMergedTrafficRow.Exchange)?.entity
         }
-        val pageOpaqueRows = selectedRows.mapNotNull { row ->
-            (row as? CanonicalMergedTrafficRow.Opaque)?.row
+        val pageOpaqueFlows = selectedRows.mapNotNull { row ->
+            (row as? CanonicalMergedTrafficRow.Opaque)?.entity
         }
-        val pageEntities = pageExchangeRows.map { row -> row.exchange }
-        val bodies = loadBodies(pageEntities)
+        val bodies = loadBodies(pageExchanges)
         val hasMore = mergedRows.size > query.limit
         TrafficPage(
-            items = pageExchangeRows.map { row ->
-                val entity = row.exchange
+            items = pageExchanges.map { entity ->
                 TrafficPageItem(
                     captureSequence = TrafficCaptureSequence(entity.captureSequence),
                     historySequence = TrafficHistorySequence(
@@ -270,15 +267,15 @@ internal class CanonicalTrafficQueryAdapter(
                     exchange = CanonicalCaptureEntityMapper.snapshot(entity, bodies),
                 )
             },
-            opaqueItems = pageOpaqueRows.map { row ->
+            opaqueItems = pageOpaqueFlows.map { flow ->
                 OpaqueTrafficPageItem(
-                    captureSequence = TrafficCaptureSequence(row.flow.captureSequence),
+                    captureSequence = TrafficCaptureSequence(flow.captureSequence),
                     historySequence = TrafficHistorySequence(
-                        checkNotNull(historySequences["opaque:${row.flow.id}"]) {
-                            "Missing merged Traffic history sequence for opaque flow ${row.flow.id}."
+                        checkNotNull(historySequences["opaque:${flow.id}"]) {
+                            "Missing merged Traffic history sequence for opaque flow ${flow.id}."
                         },
                     ),
-                    flow = CanonicalCaptureEntityMapper.opaqueFlowSnapshot(row.flow),
+                    flow = CanonicalCaptureEntityMapper.opaqueFlowSnapshot(flow),
                 )
             },
             nextCursor = selectedRows.lastOrNull()?.takeIf { hasMore }?.let { row ->
@@ -390,14 +387,14 @@ private sealed interface CanonicalMergedTrafficRow {
     val startedAtEpochMillis: Long
     val stableKey: String
 
-    data class Exchange(val row: CanonicalExchangePageRow) : CanonicalMergedTrafficRow {
-        override val startedAtEpochMillis: Long = row.exchange.startedAtEpochMillis
-        override val stableKey: String = "http:${row.exchange.id}"
+    data class Exchange(val entity: CanonicalExchangeEntity) : CanonicalMergedTrafficRow {
+        override val startedAtEpochMillis: Long = entity.startedAtEpochMillis
+        override val stableKey: String = "http:${entity.id}"
     }
 
-    data class Opaque(val row: CanonicalOpaqueFlowPageRow) : CanonicalMergedTrafficRow {
-        override val startedAtEpochMillis: Long = row.flow.startedAtEpochMillis
-        override val stableKey: String = "opaque:${row.flow.id}"
+    data class Opaque(val entity: OpaqueFlowEntity) : CanonicalMergedTrafficRow {
+        override val startedAtEpochMillis: Long = entity.startedAtEpochMillis
+        override val stableKey: String = "opaque:${entity.id}"
     }
 }
 
@@ -469,8 +466,8 @@ private fun TrafficRecordId.storageKey(): String = when (this) {
 
 /** Carries only bounded, body-free positioning metadata into the application contract. */
 private fun CanonicalMergedTrafficRow.readPoint(): TrafficReadPoint = when (this) {
-    is CanonicalMergedTrafficRow.Exchange -> TrafficReadPoint(TrafficRecordId.Exchange(ExchangeId(row.exchange.id)),
-        startedAtEpochMillis, TrafficCaptureSequence(row.exchange.captureSequence))
-    is CanonicalMergedTrafficRow.Opaque -> TrafficReadPoint(TrafficRecordId.Opaque(OpaqueFlowId(row.flow.id)),
-        startedAtEpochMillis, TrafficCaptureSequence(row.flow.captureSequence))
+    is CanonicalMergedTrafficRow.Exchange -> TrafficReadPoint(TrafficRecordId.Exchange(ExchangeId(entity.id)),
+        startedAtEpochMillis, TrafficCaptureSequence(entity.captureSequence))
+    is CanonicalMergedTrafficRow.Opaque -> TrafficReadPoint(TrafficRecordId.Opaque(OpaqueFlowId(entity.id)),
+        startedAtEpochMillis, TrafficCaptureSequence(entity.captureSequence))
 }

@@ -18,8 +18,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.devuloopers.knet.ui.core.foundation.pointer.handCursor
@@ -27,7 +25,7 @@ import com.devuloopers.knet.ui.desktop.codeeditor.api.CodeEditorHeaderAction
 import com.devuloopers.knet.ui.desktop.codeeditor.api.CodeEditorStrings
 import com.devuloopers.knet.ui.desktop.codeeditor.command.EditorCommand
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorTokens
-import com.devuloopers.knet.ui.desktop.codeeditor.theme.EditorColors
+import com.devuloopers.knet.ui.desktop.codeeditor.theme.LocalCodeEditorPalette
 
 /**
  * Configurable header toolbar displaying line count and editor actions.
@@ -60,7 +58,7 @@ internal fun EditorHeaderToolbar(
     if (!showLineCountHeader && !showFoldActionsHeader && headerActions.isEmpty()) return
 
     val scrollState = rememberScrollState()
-    val foldActionColor = if (foldActionsEnabled) EditorColors.ActiveBlue else EditorColors.TextSecondary
+    val foldActionColor = if (foldActionsEnabled) LocalCodeEditorPalette.current.accent else LocalCodeEditorPalette.current.secondaryText
 
     Row(
         modifier = Modifier
@@ -78,9 +76,9 @@ internal fun EditorHeaderToolbar(
                 val noun = if (totalLines == 1) strings.singularLine else strings.pluralLines
                 Text(
                     text = "$totalLines $noun",
-                    color = EditorColors.TextSecondary,
+                    color = LocalCodeEditorPalette.current.secondaryText,
                     fontSize = CodeEditorTokens.HeaderFontSize,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = LocalCodeEditorPalette.current.fontFamily,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Clip
@@ -107,12 +105,12 @@ internal fun EditorHeaderToolbar(
                 Row(
                     modifier = Modifier
                         .background(
-                            Color.White.copy(alpha = 0.05f),
+                            LocalCodeEditorPalette.current.controlFill,
                             RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius)
                         )
                         .border(
                             CodeEditorTokens.BorderWidth,
-                            EditorColors.BorderDark,
+                            LocalCodeEditorPalette.current.border,
                             RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius)
                         )
                         .padding(
@@ -137,7 +135,7 @@ internal fun EditorHeaderToolbar(
                     )
                     Text(
                         text = "|",
-                        color = EditorColors.TextSecondary.copy(alpha = 0.4f),
+                        color = LocalCodeEditorPalette.current.secondaryText.copy(alpha = 0.4f),
                         fontSize = CodeEditorTokens.HeaderFontSize,
                         maxLines = 1,
                         softWrap = false
@@ -173,12 +171,12 @@ private fun ConsumerHeaderAction(
     Row(
         modifier = Modifier
             .background(
-                Color.White.copy(alpha = 0.05f),
+                LocalCodeEditorPalette.current.controlFill,
                 RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius)
             )
             .border(
                 CodeEditorTokens.BorderWidth,
-                EditorColors.BorderDark,
+                LocalCodeEditorPalette.current.border,
                 RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius)
             )
             .clip(RoundedCornerShape(CodeEditorTokens.HeaderActionCornerRadius))
@@ -194,7 +192,7 @@ private fun ConsumerHeaderAction(
     ) {
         Text(
             text = action.label,
-            color = if (isEnabled) EditorColors.ActiveBlue else EditorColors.TextSecondary,
+            color = if (isEnabled) LocalCodeEditorPalette.current.accent else LocalCodeEditorPalette.current.secondaryText,
             fontSize = CodeEditorTokens.HeaderFontSize,
             fontWeight = FontWeight.Bold,
             maxLines = 1,

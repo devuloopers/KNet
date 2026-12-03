@@ -13,7 +13,7 @@ import com.devuloopers.knet.application.contract.networkconditions.NetworkCondit
 import com.devuloopers.knet.application.usecase.networkconditions.ManageNetworkConditionsUseCase
 import com.devuloopers.knet.application.usecase.networkconditions.NetworkConditionProtocolRuleUseCase
 import com.devuloopers.knet.application.usecase.networkconditions.PrepareNetworkConditionRuleResult
-import com.devuloopers.knet.application.usecase.networkconditions.PrepareNetworkConditionRuleUseCase
+import com.devuloopers.knet.application.usecase.networkconditions.PrepareNetworkConditionRule
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionBuiltIns
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionProfile
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionProfileId
@@ -43,7 +43,7 @@ import kotlin.uuid.Uuid
 class NetworkConditionsViewModel(
     private val repository: ManageNetworkConditionsUseCase,
     private val runtimeTelemetry: NetworkConditionRuntimeTelemetry,
-    private val prepareRule: PrepareNetworkConditionRuleUseCase,
+    private val prepareRule: PrepareNetworkConditionRule,
     private val protocolRules: NetworkConditionProtocolRuleUseCase,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(
@@ -63,7 +63,7 @@ class NetworkConditionsViewModel(
     /** Uses the committed replacement result and original target, never the current tab or a pre-save guess. */
     private fun confirmReplacement(result: RuleSaveResult, context: RuleEditContext, deviceName: String) {
         if (!result.replacedExistingRule) return
-        replacementNoticeJob?.cancel()
+        replacementNoticeJob?.cancel(cause = null)
         mutableState.update { it.copy(replacementNotice = RuleReplacementNoticeState(context.editorId, deviceName)) }
         replacementNoticeJob = viewModelScope.launch {
             delay(RULE_REPLACEMENT_NOTICE_MILLIS)
@@ -106,7 +106,7 @@ class NetworkConditionsViewModel(
     }
 
     private fun observeWorkspace(workspace: PolicyWorkspace) {
-        catalogJob?.cancel()
+        catalogJob?.cancel(cause = null)
         catalogJob = viewModelScope.launch {
             repository.forWorkspace(workspace).observeCatalog().collect { catalog ->
                 if (state.value.workspace != workspace) return@collect
@@ -146,7 +146,7 @@ class NetworkConditionsViewModel(
 
     /** Stops telemetry when the shared host leaves both throughput destinations; the next visit starts fresh. */
     fun stopRuntimeMonitoring() {
-        runtimeMonitoringJob?.cancel()
+        runtimeMonitoringJob?.cancel(cause = null)
         runtimeMonitoringJob = null
         throughputSampler.reset()
     }

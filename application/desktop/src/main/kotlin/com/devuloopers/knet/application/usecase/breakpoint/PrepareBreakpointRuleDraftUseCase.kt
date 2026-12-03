@@ -1,5 +1,6 @@
 package com.devuloopers.knet.application.usecase.breakpoint
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.application.contract.breakpoint.BreakpointBody
 import com.devuloopers.knet.application.contract.breakpoint.BreakpointCandidate
 import com.devuloopers.knet.application.contract.breakpoint.BreakpointProtocolRegistry
@@ -26,6 +27,7 @@ import kotlin.uuid.Uuid
  * @property rule Canonical unsaved rule containing transport and suggested semantic criteria.
  * @property protocolValues Extension-owned values used to initialize the generic rule editor.
  */
+@Serializable
 public data class BreakpointRuleDraft(
     public val rule: BreakpointRule,
     public val protocolValues: List<ProtocolCriteriaValue>,
@@ -34,16 +36,17 @@ public data class BreakpointRuleDraft(
 )
 
 /** Result of preparing a breakpoint rule draft from a captured exchange. */
+@Serializable
 public sealed interface PrepareBreakpointRuleDraftResult {
     /**
      * A complete editor draft was prepared.
      *
      * @property draft Protocol-neutral rule editor state.
      */
-    public data class Found(public val draft: BreakpointRuleDraft) : PrepareBreakpointRuleDraftResult
+    @Serializable public data class Found(public val draft: BreakpointRuleDraft) : PrepareBreakpointRuleDraftResult
 
     /** The exchange disappeared and no matching pending candidate was supplied. */
-    public data object Missing : PrepareBreakpointRuleDraftResult
+    @Serializable public data object Missing : PrepareBreakpointRuleDraftResult
 }
 
 /**

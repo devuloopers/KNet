@@ -1,15 +1,20 @@
 package com.devuloopers.knet.data.desktop.inspection
 
 import com.devuloopers.knet.application.coordinator.inspection.SemanticInspectionScheduler
+import com.devuloopers.knet.application.contract.traffic.TrafficQuery
+import com.devuloopers.knet.application.contract.traffic.TrafficSessionCatalog
 import com.devuloopers.knet.data.desktop.capture.CanonicalCaptureSessionFactory
 import com.devuloopers.knet.data.desktop.capture.CanonicalTrafficQueryAdapter
 import com.devuloopers.knet.data.desktop.capture.recordTestProxyExchange
+import com.devuloopers.knet.data.desktop.traffic.repository.DesktopTrafficQueryAdapter
 import com.devuloopers.knet.engine.protocol.inspector.graphql.GraphQLSemanticInspector
 import com.devuloopers.knet.engine.session.FileBodyStore
 import com.devuloopers.knet.storage.database.DatabaseFactory
 import com.devuloopers.knet.traffic.id.ExchangeId
+import com.devuloopers.knet.traffic.id.CaptureSessionId
 import com.devuloopers.knet.traffic.inspection.InspectionAnnotationState
 import com.devuloopers.knet.traffic.model.ExchangeTerminalOutcome
+import com.devuloopers.knet.traffic.model.HttpExchangeSnapshot
 import com.devuloopers.knet.traffic.model.http.ApplicationProtocol
 import com.devuloopers.knet.traffic.model.http.Authority
 import com.devuloopers.knet.traffic.model.http.HeaderField
@@ -21,13 +26,102 @@ import com.devuloopers.knet.traffic.model.http.RequestHead
 import com.devuloopers.knet.traffic.model.http.RequestTarget
 import com.devuloopers.knet.traffic.model.http.ResponseHead
 import java.nio.file.Files
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Evidence that capture, bounded body reads, inspection, Room persistence, and observation compose. */
 class SemanticInspectionEndToEndTest {
+    @Test
+    fun `runtime inspects only new or changed exchanges and cancels work when the session changes`() = runTest {
+        val root = Files.createTempDirectory("knet-semantic-runtime-").toFile()
+        val database = DatabaseFactory.create(root.resolve("traffic.db"))
+        val dao = database.canonicalCaptureDao()
+        val bodyStore = FileBodyStore(root.resolve("bodies"))
+        val session = CanonicalCaptureSessionFactory(database, bodyStore, bodyStore)
+            .openStreamingProxy(localListenerPort = 8_080, startedAtEpochMillis = 1L)
+        val selectedSession = MutableStateFlow<CaptureSessionId?>(null)
+        val catalog = object : TrafficSessionCatalog {
+            override val latestSessionId = selectedSession
+        }
+        val attempted = Channel<ExchangeId>(Channel.UNLIMITED)
+        val cancelled = Channel<ExchangeId>(1)
+        val first = ExchangeId("first-inspection")
+        val second = ExchangeId("retry-inspection")
+        val pending = ExchangeId("cancelled-inspection")
+        val query = object : TrafficQuery by DesktopTrafficQueryAdapter(dao, bodyStore) {
+            private val underlying = DesktopTrafficQueryAdapter(dao, bodyStore)
+            private var retry = true
+
+            override suspend fun getExchange(exchangeId: ExchangeId): HttpExchangeSnapshot? {
+                attempted.send(exchangeId)
+                when (exchangeId) {
+                    second -> if (retry) {
+                        retry = false
+                        error("Simulated transient read failure")
+                    }
+                    pending -> try {
+                        awaitCancellation()
+                    } finally {
+                        cancelled.trySend(exchangeId)
+                    }
+                }
+                return underlying.getExchange(exchangeId)
+            }
+        }
+        val annotations = RoomInspectionAnnotationAdapter(dao)
+        val runtime = DesktopSemanticInspectionRuntime(catalog, database,
+            SemanticInspectionScheduler(query, annotations, listOf(GraphQLSemanticInspector())))
+        val request = RequestHead(HttpMethod.POST,
+            RequestTarget.Absolute(HttpScheme.fromToken("https"), Authority("api.example.test"), "/graphql"),
+            ApplicationProtocol.fromToken("HTTP/1.1"), listOf(HeaderField(HeaderName("Content-Type"), "application/json")))
+
+        suspend fun record(exchangeId: ExchangeId) {
+            session.recordTestProxyExchange(exchangeId, request,
+                requestBody = """{"query":"query Products { products { id } }"}""".encodeToByteArray())
+        }
+
+        try {
+            withContext(Dispatchers.Default) {
+                withTimeout(15_000) {
+                    selectedSession.subscriptionCount.first { it > 0 }
+                    record(first)
+                    selectedSession.value = session.sessionId
+                    assertEquals(first, attempted.receive())
+                    assertEquals(InspectionAnnotationState.COMPLETED, annotations.observe(first).first { it.isNotEmpty() }.single().state)
+
+                    record(second)
+                    assertEquals(second, attempted.receive())
+                    // A state change invalidates the narrow query and makes the failed read eligible again.
+                    assertEquals(1, dao.terminateExchange(second.value, 100, "FAILED", 20,
+                        null, null, null, null, null, null, "fixture"))
+                    assertEquals(second, attempted.receive())
+                    assertTrue(attempted.tryReceive().isFailure)
+
+                    // Removing a retained exchange shrinks the candidate window and its cached state.
+                    assertEquals(1, dao.deleteSourceExchanges(listOf(first.value)))
+                    record(pending)
+                    assertEquals(pending, attempted.receive())
+                    selectedSession.value = null
+                    assertEquals(pending, cancelled.receive())
+                }
+            }
+        } finally {
+            runtime.close()
+            session.close()
+            database.close()
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     fun `captured GraphQL body becomes a durable generic annotation`() = runTest {
         val root = Files.createTempDirectory("knet-semantic-e2e-").toFile()

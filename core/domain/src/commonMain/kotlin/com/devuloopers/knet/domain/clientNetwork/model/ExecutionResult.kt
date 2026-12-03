@@ -1,5 +1,6 @@
 package com.devuloopers.knet.domain.clientNetwork.model
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.traffic.model.ExchangeTimings
 import com.devuloopers.knet.traffic.model.http.ApplicationProtocol
 
@@ -18,6 +19,7 @@ import com.devuloopers.knet.traffic.model.http.ApplicationProtocol
  * @property failureReason Strongly-typed network execution failure category, or null on success.
  * @property protocol Actual response protocol reported by the transport, or null before a response exists.
  */
+@Serializable
 data class ExecutionResult(
     val statusCode: Int,
     val statusText: String,

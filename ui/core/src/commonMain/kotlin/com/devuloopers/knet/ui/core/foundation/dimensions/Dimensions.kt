@@ -27,11 +27,15 @@ data class Dimensions(
     /** Shared manager headers reserve consistent title/subtitle height before feature content begins. */
     val screenHeaderMinHeight: Dp = 48.dp,
     val statusBarHeight: Dp = 24.dp,
-    /** Statistics footers keep one row and expose horizontal overflow without consuming more list height. */
+    /** Shared height aligns the Traffic statistics footer with the navigation footer. */
     val statisticsBarHeight: Dp = 48.dp,
     val navigationWidth: Dp = 48.dp,
+    /** Width of a docked navigation rail when destination labels are visible. */
+    val expandedNavigationWidth: Dp = 180.dp,
     val sidebarWidth: Dp = 240.dp,
     val tableRowHeight: Dp = 26.dp,
+    /** Keeps the Traffic column header and inspector tabs level across the split pane. */
+    val trafficHeaderHeight: Dp = 34.dp,
     /** Readable saved-rule tables retain their columns and use shared horizontal overflow below this width. */
     val managerTableMinWidth: Dp = 1080.dp,
     /** Rows with inline switches and edit/delete controls. */
@@ -64,6 +68,8 @@ data class Dimensions(
     val inspectorMessageDetailMinWidth: Dp = 300.dp,
     /** Metadata scrolls independently so it cannot displace the selected message payload. */
     val inspectorMessageMetadataMaxHeight: Dp = 180.dp,
+    /** Maximum share of the owning window's content height used by an inspection card. */
+    val inspectionPreviewHeightFraction: Float = 0.70f,
     val dialogWidthMedium: Dp = 520.dp,
     /** Shared capture/file action surfaces use one bounded, scrollable desktop layout. */
     val dialogWidthLarge: Dp = 680.dp,

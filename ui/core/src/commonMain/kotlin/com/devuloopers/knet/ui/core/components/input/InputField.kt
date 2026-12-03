@@ -23,12 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.devuloopers.knet.ui.core.components.button.KNetIconButton
+import com.devuloopers.knet.ui.core.components.inspection.inspectionHover
+import com.devuloopers.knet.ui.core.components.inspection.rememberFieldPreviews
 import com.devuloopers.knet.ui.core.foundation.icons.KNetIcons
 import com.devuloopers.knet.ui.core.foundation.pointer.textCursor
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
@@ -63,6 +66,10 @@ fun KNetTextField(
     )
 
     val isPassword = config.visualTransformation is PasswordVisualTransformation
+    val previews = if (config.inspectValue && config.visualTransformation == VisualTransformation.None) {
+        rememberFieldPreviews(value.text)
+    } else emptyList()
+    var previewLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
 
     Column(
         modifier = modifier
@@ -70,7 +77,7 @@ fun KNetTextField(
         OverflowTextPopupHost(
             text = value.text,
             textStyle = textStyle,
-            enabled = config.showHoverPopupOnOverflow && !isPassword,
+            enabled = config.showHoverPopupOnOverflow && !isPassword && previews.isEmpty(),
             horizontalContentPadding = 16.dp,
             hoverDebounceMs = config.hoverDebounceMs,
             modifier = Modifier
@@ -79,6 +86,7 @@ fun KNetTextField(
         ) {
             BasicTextField(
                 value = value,
+                onTextLayout = { if (previews.isNotEmpty()) previewLayout = it },
                 onValueChange = onValueChange,
                 modifier = Modifier
                     .fillMaxSize()
@@ -122,7 +130,9 @@ fun KNetTextField(
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
                             }
-                            innerTextField()
+                            if (config.inspectValue) {
+                                Box(Modifier.inspectionHover(previews) { previewLayout }) { innerTextField() }
+                            } else innerTextField()
                         }
                         if (slots.suffix != null) {
                             slots.suffix.invoke()

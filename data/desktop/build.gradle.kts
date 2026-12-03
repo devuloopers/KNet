@@ -45,6 +45,7 @@ kotlin {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(project(":engine:sse"))
+                implementation(project(":engine:sse:transport"))
             }
         }
     }

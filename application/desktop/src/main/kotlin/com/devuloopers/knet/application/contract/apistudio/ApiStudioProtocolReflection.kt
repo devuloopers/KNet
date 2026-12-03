@@ -1,8 +1,10 @@
 package com.devuloopers.knet.application.contract.apistudio
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.domain.request.descriptor.RequestKindId
 
 /** Protocol-neutral target for schema discovery from a running service. */
+@Serializable
 public data class ApiStudioProtocolReflectionTarget(
     public val host: String,
     public val port: Int,

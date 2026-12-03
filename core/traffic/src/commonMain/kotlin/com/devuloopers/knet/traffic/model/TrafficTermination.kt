@@ -1,6 +1,12 @@
 package com.devuloopers.knet.traffic.model
 
 import com.devuloopers.knet.traffic.model.message.MessageProtocolId
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /** Stable persistence-safe identifier for one traffic termination reason. */
 @JvmInline
@@ -23,6 +29,7 @@ public value class TrafficTerminationCode(public val value: String) {
  * namespaced and forward compatible, while [Unknown] preserves values written by newer or legacy
  * KNet versions without leaking raw strings through runtime APIs.
  */
+@Serializable(with = TrafficTerminationReasonSerializer::class)
 public sealed interface TrafficTerminationReason {
     public val code: TrafficTerminationCode
 
@@ -115,6 +122,13 @@ public sealed interface TrafficTerminationReason {
             return protocol?.let { Protocol(it, code) } ?: Unknown(code)
         }
     }
+}
+
+internal object TrafficTerminationReasonSerializer : KSerializer<TrafficTerminationReason> {
+    override val descriptor = PrimitiveSerialDescriptor("TrafficTerminationReason", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: TrafficTerminationReason) = encoder.encodeString(value.code.value)
+    override fun deserialize(decoder: Decoder): TrafficTerminationReason =
+        checkNotNull(TrafficTerminationReason.fromCode(decoder.decodeString()))
 }
 
 /** Terminal outcome that makes invalid exchange state/reason combinations unrepresentable. */

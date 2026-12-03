@@ -82,7 +82,7 @@ class CaptureExportViewModel(
     fun dismiss() {
         revision++
         val previous = task
-        previous?.cancel()
+        previous?.cancel(null)
         val prepared = state.value.prepared
         mutableState.value = CaptureExportState()
         if (prepared != null) CoroutineScope(Dispatchers.IO).launch { previous?.join(); release.execute(prepared) }

@@ -14,6 +14,10 @@ enum class KNetBorderEdges {
     ALL,
     /** Top and bottom separators only, without competing vertical frame lines. */
     HORIZONTAL,
+    /** Top separator for a footer aligned with an adjoining surface. */
+    TOP,
+    /** Side and bottom edges for surfaces below a separator drawn by their parent. */
+    WITHOUT_TOP,
 }
 
 /** Paints theme-owned frame edges inside content bounds without changing measurement or padding. */
@@ -25,7 +29,16 @@ fun Modifier.knetBorder(edges: KNetBorderEdges = KNetBorderEdges.ALL): Modifier 
     return drawWithContent {
         drawContent()
         val pixels = thickness.toPx().coerceAtMost(size.height / 2)
-        drawRect(color, size = Size(size.width, pixels))
-        drawRect(color, topLeft = Offset(0f, size.height - pixels), size = Size(size.width, pixels))
+        if (edges != KNetBorderEdges.WITHOUT_TOP) {
+            drawRect(color, size = Size(size.width, pixels))
+        } else {
+            val sideWidth = pixels.coerceAtMost(size.width / 2)
+            val sideSize = Size(sideWidth, size.height - pixels)
+            drawRect(color, size = sideSize)
+            drawRect(color, topLeft = Offset(size.width - sideWidth, 0f), size = sideSize)
+        }
+        if (edges != KNetBorderEdges.TOP) {
+            drawRect(color, topLeft = Offset(0f, size.height - pixels), size = Size(size.width, pixels))
+        }
     }
 }

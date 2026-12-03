@@ -14,13 +14,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /** Tests ordering at the cross-capability traffic-clear boundary. */
 class ClearTrafficHistoryUseCaseTest {
-    /** Verifies capture rotates before terminal storage is removed. */
+    /** Verifies capture rotates before deletion and the host is notified only on success. */
     @Test
     fun `clear rotates capture before deleting traffic`() = runTest {
         val operations = mutableListOf<String>()
+        var storageAvailable = true
         val useCase = ClearTrafficHistoryUseCase(
             captureSessionControl = object : CaptureSessionControl {
                 override val captureState: StateFlow<CaptureSessionState> =
@@ -38,13 +40,20 @@ class ClearTrafficHistoryUseCaseTest {
             trafficMaintenance = object : TrafficMaintenance {
                 override suspend fun clearTerminalTraffic() {
                     operations += "clear"
+                    check(storageAvailable)
                 }
             },
+            historyClearedListener = { operations += "notify" },
         )
 
         val result = useCase.execute()
 
         assertEquals(CaptureClearPreparation.CANONICAL_SESSION_ROTATED, result)
+        assertEquals(listOf("rotate", "clear", "notify"), operations)
+
+        operations.clear()
+        storageAvailable = false
+        assertFailsWith<IllegalStateException> { useCase.execute() }
         assertEquals(listOf("rotate", "clear"), operations)
     }
 

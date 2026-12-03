@@ -1,6 +1,7 @@
 package com.devuloopers.knet.connectivity.model
 
 import kotlin.jvm.JvmInline
+import kotlinx.serialization.Serializable
 
 /**
  * Stable identifier for a connectivity mechanism such as manual proxy, PAC, ADB, or companion.
@@ -32,6 +33,7 @@ public value class ConnectivityContextVersion(public val value: Long) {
  * @property value Monotonically increasing non-negative version.
  */
 @JvmInline
+@Serializable
 public value class ProxyEndpointVersion(public val value: Long) {
     init {
         require(value >= 0L) { "ProxyEndpointVersion must not be negative." }
@@ -53,6 +55,7 @@ public value class SetupArtifactId(public val value: String) {
 /**
  * Scope describing who may reach a proxy endpoint.
  */
+@Serializable
 public enum class ProxyEndpointScope {
     LOOPBACK,
     LAN,
@@ -62,6 +65,7 @@ public enum class ProxyEndpointScope {
 /**
  * Access requirement advertised with an endpoint without exposing a credential.
  */
+@Serializable
 public enum class ProxyAccessRequirement {
     LOCAL_PROCESS,
     OPEN_LAN_CLIENT,
@@ -77,6 +81,7 @@ public enum class ProxyAccessRequirement {
  * @property scope Endpoint exposure scope.
  * @property accessRequirement Credential category required by the access gate.
  */
+@Serializable
 public data class ProxyEndpoint(
     public val host: String,
     public val port: Int,
@@ -95,6 +100,7 @@ public data class ProxyEndpoint(
  * @property version Endpoint version used for setup artifact invalidation.
  * @property endpoints Currently available endpoints.
  */
+@Serializable
 public data class ProxyEndpointSnapshot(
     public val version: ProxyEndpointVersion,
     public val endpoints: List<ProxyEndpoint>,
@@ -103,6 +109,7 @@ public data class ProxyEndpointSnapshot(
 /**
  * Address family represented by a platform-neutral network snapshot.
  */
+@Serializable
 public enum class NetworkAddressFamily {
     IPV4,
     IPV6,
@@ -114,6 +121,7 @@ public enum class NetworkAddressFamily {
  * Classification is supplied by the platform adapter. Consumers must not infer interface type
  * from an address range because private ranges such as `172.16.0.0/12` are valid physical LANs.
  */
+@Serializable
 public enum class NetworkInterfaceKind {
     PHYSICAL,
     VIRTUAL,
@@ -132,6 +140,7 @@ public enum class NetworkInterfaceKind {
  * @property interfaceKind Platform-classified interface kind.
  * @property multicastSupported Whether the interface can participate in LAN discovery.
  */
+@Serializable
 public data class NetworkAddress(
     public val interfaceId: String,
     public val address: String,

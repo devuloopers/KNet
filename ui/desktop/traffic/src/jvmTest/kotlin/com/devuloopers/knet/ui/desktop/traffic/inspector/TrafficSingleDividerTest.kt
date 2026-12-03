@@ -26,6 +26,35 @@ import kotlin.test.*
 /** Actual table/header/footer and inspector composition must not reintroduce a second vertical frame. */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class TrafficSingleDividerTest {
+    @Test fun `Traffic column headers line up with the inspector tabs when nothing is selected`() = EventQueue.invokeAndWait {
+        for (density in listOf(Density(1f), Density(1.25f))) {
+            val width = 1100
+            var border = 0
+            var headerHeight = 0
+            ImageComposeScene(width, 260, density, content = { KNetTheme {
+                border = KNetTheme.colors.border.toArgb()
+                headerHeight = with(density) { KNetTheme.dimensions.trafficHeaderHeight.roundToPx() }
+                HorizontalSplitPane(
+                    splitRatio = .5f,
+                    onSplitRatioChange = {},
+                    dividerStyle = SplitPaneDividerStyle.SINGLE_LINE,
+                    firstPane = { pane -> TrafficTable(emptyList(), null, false, {}, "0 B", 0, modifier = pane) },
+                    secondPane = { pane -> TrafficInspectorPanel(null, InspectorTab.OVERVIEW, onTabSelected = {}, modifier = pane) },
+                )
+            }}).use { scene ->
+                repeat(3) { scene.render((it + 1L) * 1_000_000_000).close() }
+                scene.render(4_000_000_000).use { rendered -> rendered.encodeToData()!!.use { encoded ->
+                    val image = ImageIO.read(ByteArrayInputStream(encoded.bytes))
+                    for (x in width / 2 - 12..width / 2 + 12) {
+                        assertEquals(border, image.getRGB(x, headerHeight - 1), "Header divider at x=$x and density $density")
+                    }
+                    assertNotEquals(border, image.getRGB(width / 2 - 12, headerHeight))
+                    assertNotEquals(border, image.getRGB(width / 2 + 12, headerHeight))
+                }}
+            }
+        }
+    }
+
     @Test fun `Traffic table and inspector share one uninterrupted divider at wide and compact sizes`() = EventQueue.invokeAndWait {
         for ((width, height, fontScale) in listOf(Triple(1440, 800, 1f), Triple(1024, 600, 1.25f))) {
             val exchange = HttpExchangeSnapshot(ExchangeId("selected"),

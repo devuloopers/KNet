@@ -30,7 +30,9 @@ data class InputFieldConfig(
     val borderColor: Color? = null,
     val visualTransformation: VisualTransformation = VisualTransformation.None,
     val keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    val fieldHeight: Dp? = null
+    val fieldHeight: Dp? = null,
+    /** Enables the workspace's structured preview on this unmasked field. */
+    val inspectValue: Boolean = false
 ) {
     companion object {
         val Default: InputFieldConfig = InputFieldConfig()

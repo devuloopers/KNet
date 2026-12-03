@@ -1,5 +1,7 @@
 package com.devuloopers.knet.data.desktop.traffic.repository
 
+import com.devuloopers.knet.traffic.id.ProtocolMessageId
+
 import com.devuloopers.knet.traffic.model.ClientIdentity
 
 import com.devuloopers.knet.traffic.model.IngressContext
@@ -81,10 +83,8 @@ class DesktopTrafficQueryAdapter(
     override suspend fun queryFacets(query: TrafficFacetQuery): TrafficFacetCounts =
         adapter(query.sessionId).queryFacets(query)
 
-    override suspend fun getExchange(exchangeId: ExchangeId): HttpExchangeSnapshot? {
-        val exchange = dao.getExchange(exchangeId.value) ?: return null
-        return adapter(CaptureSessionId(exchange.sessionId)).getExchange(exchangeId)
-    }
+    override suspend fun getExchange(exchangeId: ExchangeId): HttpExchangeSnapshot? =
+        adapter(null).getExchange(exchangeId)
 
     override suspend fun getOpaqueFlow(flowId: OpaqueFlowId): OpaqueFlowSnapshot? =
         dao.getOpaqueFlow(flowId.value)?.let(CanonicalCaptureEntityMapper::opaqueFlowSnapshot)
@@ -145,6 +145,12 @@ class DesktopTrafficQueryAdapter(
             },
             totalCount = totalCount,
         )
+    }
+
+    override suspend fun getMessage(exchangeId: ExchangeId, messageId: ProtocolMessageId): ProtocolMessageSnapshot? {
+        val entity = dao.getDuplexMessage(exchangeId.value, messageId.value) ?: return null
+        val bodies = entity.bodyId?.let { dao.getBodies(listOf(it)).associateBy { body -> body.id } }.orEmpty()
+        return CanonicalCaptureEntityMapper.messageSnapshot(entity, bodies)
     }
 
     override suspend fun queryContext(query: ProtocolMessageContextQuery): List<ProtocolMessageSnapshot> {

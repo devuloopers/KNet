@@ -4,7 +4,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Constraints
@@ -14,6 +13,7 @@ import com.devuloopers.knet.ui.desktop.codeeditor.language.EditorTokenizedDocume
 import com.devuloopers.knet.ui.desktop.codeeditor.render.SemanticTokenRenderer
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorSemanticColors
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorTokens
+import com.devuloopers.knet.ui.desktop.codeeditor.theme.LocalCodeEditorPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -43,8 +43,9 @@ internal fun rememberEditorLineHeights(
 ): EditorLineHeightIndex? {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val style = remember(fontSize, lineHeight) {
-        CodeEditorTokens.editorTextStyle(fontSize, lineHeight).copy(fontFamily = FontFamily.Monospace)
+    val fontFamily = LocalCodeEditorPalette.current.fontFamily
+    val style = remember(fontSize, lineHeight, fontFamily) {
+        CodeEditorTokens.editorTextStyle(fontSize, lineHeight).copy(fontFamily = fontFamily)
     }
     val minimumHeight = with(density) { CodeEditorTokens.GutterLineHeightDp.roundToPx() }
     var heights by remember(snapshot, geometryMap, textWidth, wordWrap, style, density, layoutDirection) {

@@ -1,5 +1,7 @@
 package com.devuloopers.knet.application.contract.traffic
 
+import kotlinx.serialization.Serializable
+
 import com.devuloopers.knet.traffic.id.ExchangeId
 import com.devuloopers.knet.traffic.model.message.ProtocolMessageSnapshot
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +49,7 @@ public class ProtocolMessageContextEntry(
 
 /** Opaque keyset cursor for framed child-message pages. */
 @JvmInline
+@Serializable
 public value class ProtocolMessagePageCursor(public val value: String) {
     init {
         require(value.isNotBlank()) { "Protocol message cursor must not be blank." }
@@ -54,6 +57,7 @@ public value class ProtocolMessagePageCursor(public val value: String) {
 }
 
 /** Bounded query for the framed messages owned by one canonical exchange. */
+@Serializable
 public data class ProtocolMessagePageQuery(
     public val exchangeId: ExchangeId,
     public val cursor: ProtocolMessagePageCursor? = null,
@@ -65,6 +69,7 @@ public data class ProtocolMessagePageQuery(
 }
 
 /** One bounded child-message page with an exact stable first-page count. */
+@Serializable
 public data class ProtocolMessagePage(
     public val items: List<ProtocolMessageSnapshot>,
     public val nextCursor: ProtocolMessagePageCursor?,
@@ -86,6 +91,9 @@ public interface ProtocolMessageQuery : BodyAccess {
 
     /** Executes one indexed keyset query. */
     public suspend fun queryMessages(query: ProtocolMessagePageQuery): ProtocolMessagePage
+
+    /** Retrieves one selected message under its owning exchange. */
+    public suspend fun getMessage(exchangeId: ExchangeId, messageId: ProtocolMessageId): ProtocolMessageSnapshot? = null
 
     /** Reads only earlier scoped metadata; providers without context support safely omit optional operation names. */
     public suspend fun queryContext(query: ProtocolMessageContextQuery): List<ProtocolMessageSnapshot> = emptyList()

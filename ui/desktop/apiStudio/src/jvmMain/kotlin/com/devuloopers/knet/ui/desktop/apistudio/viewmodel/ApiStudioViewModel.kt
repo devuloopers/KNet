@@ -1,6 +1,6 @@
 package com.devuloopers.knet.ui.desktop.apistudio.viewmodel
 
-import com.devuloopers.knet.application.usecase.graphql.ImportGraphQLPersistedQueriesUseCase
+import com.devuloopers.knet.application.usecase.graphql.GraphQLManifestImport
 import com.devuloopers.knet.application.usecase.graphql.ObserveGraphQLPersistedQueriesUseCase
 import com.devuloopers.knet.application.contract.graphql.GraphQLManifestImportResult
 import com.devuloopers.knet.application.contract.graphql.GraphQLManifestFailure
@@ -13,7 +13,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devuloopers.knet.application.contract.networkconditions.NetworkConditionsRepository
 import com.devuloopers.knet.application.contract.networkconditions.resolveApiStudioProxyPort
-import com.devuloopers.knet.application.usecase.apistudio.ExecuteApiStudioRequestUseCase
+import com.devuloopers.knet.application.usecase.apistudio.ApiStudioHttpExecution
 import com.devuloopers.knet.application.usecase.apistudio.ApiStudioHttpExecutionEvent
 import com.devuloopers.knet.application.contract.apistudio.HttpLiveResponseUpdate
 import com.devuloopers.knet.application.contract.apistudio.HttpResponseStreamInterpreterRegistry
@@ -82,7 +82,7 @@ import kotlin.uuid.Uuid
  * @param ioDispatcher Dispatcher used for persistence and network-related coordination.
  */
 class ApiStudioViewModel(
-    private val executeApiStudioRequestUseCase: ExecuteApiStudioRequestUseCase,
+    private val executeApiStudioRequestUseCase: ApiStudioHttpExecution,
     observeProxyRuntimeStateUseCase: ObserveProxyRuntimeStateUseCase,
     observeTrafficCaptureStateUseCase: ObserveTrafficCaptureStateUseCase,
     private val getWorkspaceLayoutUseCase: GetWorkspaceLayoutUseCase,
@@ -96,7 +96,7 @@ class ApiStudioViewModel(
     private val autoSaveApiSessionUseCase: AutoSaveApiSessionUseCase,
     private val getSavedRequestUseCase: GetSavedRequestUseCase,
     private val saveRequestToCollectionUseCase: SaveRequestToCollectionUseCase,
-    private val importGraphQLPersistedQueriesUseCase: ImportGraphQLPersistedQueriesUseCase,
+    private val importGraphQLPersistedQueriesUseCase: GraphQLManifestImport,
     observeGraphQLPersistedQueriesUseCase: ObserveGraphQLPersistedQueriesUseCase,
     private val ioDispatcher: CoroutineDispatcher,
     private val responseStreamInterpreters: HttpResponseStreamInterpreterRegistry =
@@ -413,7 +413,7 @@ class ApiStudioViewModel(
         val submittedNameOrigin = sourceState.submittedNameOrigin(submittedName)
         if (submittedNameOrigin == RequestNameOrigin.USER_DEFINED) {
             requestNameRevision++
-            requestNameJob?.cancel()
+            requestNameJob?.cancel(null)
         }
         if (sourceContext is SessionContext.SavedRequest) {
             _uiState.update {
@@ -490,7 +490,7 @@ class ApiStudioViewModel(
     fun renameActiveDocument(requestId: String, newName: String) {
         if (_uiState.value.selectedRequestId != requestId) return
         requestNameRevision++
-        requestNameJob?.cancel()
+        requestNameJob?.cancel(null)
         _uiState.update { state ->
             state.copy(
                 activeDocumentTitle = newName.trim(),
@@ -564,7 +564,7 @@ class ApiStudioViewModel(
         flushSnapshot(snapshot())
         _uiState.value.exportSession?.release()
         val requestExecutionRevision = ++executionRevision
-        executionJob?.cancel()
+        executionJob?.cancel(null)
         _uiState.update { it.copy(executionState = ExecutionState.EXECUTING, exportSession = null, errorMessage = null) }
         val executionTimer = TimeSource.Monotonic.markNow()
 
@@ -727,7 +727,7 @@ class ApiStudioViewModel(
     fun cancelExecution() {
         val currentEditor = _uiState.value.editorState
         executionRevision++
-        executionJob?.cancel()
+        executionJob?.cancel(null)
         executionJob = null
         _uiState.update { state ->
             state.copy(
@@ -761,7 +761,7 @@ class ApiStudioViewModel(
     // Parsing stays off the UI thread. Both document identity and exact method/URL fence late results,
     // including a switch to another saved request with an identical target.
     private fun scheduleGraphQLParameters(preserveBuffers: Boolean = false) {
-        graphQLParametersJob?.cancel()
+        graphQLParametersJob?.cancel(null)
         val source = _uiState.value
         val editor = source.editorState
         // URL/parameter edits clear the previous projection; other edits keep the active buffers.
@@ -817,7 +817,7 @@ class ApiStudioViewModel(
     ) {
         _uiState.value.exportSession?.release()
         requestNameRevision++
-        requestNameJob?.cancel()
+        requestNameJob?.cancel(null)
         val documentId = when (context) {
             is SessionContext.UnsavedDraft -> context.sessionId
             is SessionContext.SavedRequest -> context.requestId
@@ -852,7 +852,7 @@ class ApiStudioViewModel(
         val sourceEditor = sourceState.editorState
         val sourceTitle = sourceState.activeDocumentTitle
 
-        requestNameJob?.cancel()
+        requestNameJob?.cancel(null)
         requestNameJob = viewModelScope.launch {
             if (!immediate) delay(REQUEST_NAME_DEBOUNCE_MS.milliseconds)
             val suggestion = withContext(ioDispatcher) {
@@ -1036,7 +1036,7 @@ class ApiStudioViewModel(
     }
     override fun onCleared() {
         _uiState.value.exportSession?.release()
-        executionJob?.cancel()
+        executionJob?.cancel(null)
         super.onCleared()
     }
 

@@ -231,7 +231,7 @@ abstract class VerifyModuleBoundariesTask : DefaultTask() {
     @TaskAction
     fun verify() {
         val repositoryRoot = repositoryDirectory.get().asFile
-        val projectDependencyPattern = Regex("project\\(\"(:[^\"]+)\"\\)")
+        val projectDependencyPattern = Regex("project\\(\\s*(?:path\\s*=\\s*)?\"(:[^\"]+)\"")
         val buildScriptsByModule: Map<String, String> = guardedBuildScriptPaths.get()
         val approvedDependenciesByModule: Map<String, String> = allowedDependencies.get()
         val violations: List<String> = buildScriptsByModule.entries.flatMap { entry ->
@@ -601,6 +601,26 @@ subprojects {
 }
 
 val allowedArchitectureDependencies = mapOf(
+    ":products:idePlugin" to setOf(
+        ":application:desktop", ":core:traffic", ":products:desktopPresentation", ":products:desktopRuntime",
+        ":ui:core", ":ui:desktop:httpPanel", ":ui:desktop:codeEditor", ":ui:desktop:traffic",
+        ":ui:desktop:workspace", ":ui:desktop:connectivity", ":ui:desktop:apiStudio", ":ui:desktop:certificate",
+        ":ui:desktop:settings", ":ui:desktop:protectedTraffic", ":ui:desktop:networkConditions",
+        ":ui:desktop:breakpointManager", ":engine:formatter", ":engine:sse", ":engine:protocol",
+        ":engine:grpc", ":engine:websocket", ":engine:graphqlWebSocket",
+    ),
+    ":products:desktopRuntime" to setOf(
+        ":application:desktop", ":core:domain", ":core:http", ":core:logger", ":core:serialization",
+        ":core:traffic", ":data:desktop", ":connectivity:desktop", ":engine:certificate", ":engine:formatter",
+        ":engine:grpc", ":engine:graphqlWebSocket", ":engine:websocket", ":engine:protocol", ":engine:proxy",
+        ":engine:session", ":engine:simulator", ":engine:sse", ":engine:sse:transport", ":storage",
+    ),
+    ":products:desktopPresentation" to setOf(
+        ":application:desktop", ":core:domain", ":ui:desktop:apiStudio", ":ui:desktop:apiStudio:grpc",
+        ":ui:desktop:apiStudio:websocket", ":ui:desktop:apiStudio:graphqlWebSocket", ":ui:desktop:httpPanel",
+    ),
+    ":engine:sse" to setOf(":application:desktop", ":core:domain", ":core:traffic"),
+    ":engine:sse:transport" to setOf(":application:desktop", ":core:domain", ":engine:sse", ":engine:proxy"),
     ":application:desktop" to setOf(
         ":core:traffic",
         ":core:scripting",
@@ -691,7 +711,8 @@ val moduleDocumentationPaths = subprojects.associate { module ->
 }
 
 val guardedBuildScriptFilesByModule = allowedArchitectureDependencies.keys.associateWith { modulePath ->
-    project(modulePath).buildFile.relativeTo(rootDir).invariantSeparatorsPath
+    findProject(modulePath)?.buildFile?.relativeTo(rootDir)?.invariantSeparatorsPath
+        ?: "${modulePath.trimStart(':').replace(':', '/')}/build.gradle.kts"
 }
 
 val verifyModuleDocumentation by tasks.registering(VerifyModuleDocumentationTask::class) {
@@ -1001,6 +1022,7 @@ tasks.register("sseQualification") {
         ":core:traffic:jvmTest",
         ":engine:proxy:test",
         ":engine:sse:test",
+        ":engine:sse:transport:test",
         ":data:desktop:jvmTest",
         ":storage:jvmTest",
         ":testingServer:test",
@@ -1037,6 +1059,7 @@ tasks.register("networkConditionsQualification") {
         ":engine:simulator:test",
         ":engine:graphqlWebSocket:test",
         ":engine:sse:test",
+        ":engine:sse:transport:test",
         ":ui:desktop:networkConditions:jvmTest",
         ":ui:desktop:apiStudio:jvmTest",
         ":ui:desktop:apiStudio:websocket:jvmTest",
@@ -1265,6 +1288,7 @@ val devicePolicyLibraryTestTasks = linkedMapOf(
     ":connectivity:desktop" to "multiDeviceControlQualification", ":connectivity:companion" to "testAndroidHostTest",
     ":data:desktop" to "jvmTest", ":storage" to "jvmTest", ":engine:proxy" to "test", ":engine:protocol" to "test",
     ":engine:interceptor" to "test", ":engine:simulator" to "test", ":engine:grpc" to "test", ":engine:sse" to "test",
+    ":engine:sse:transport" to "test",
     ":engine:websocket" to "test", ":engine:graphqlWebSocket" to "test", ":testingServer" to "test",
     ":ui:core" to "jvmTest", ":ui:desktop:app" to "jvmTest", ":ui:desktop:traffic" to "jvmTest",
     ":ui:desktop:httpPanel" to "jvmTest", ":ui:desktop:networkConditions" to "jvmTest",

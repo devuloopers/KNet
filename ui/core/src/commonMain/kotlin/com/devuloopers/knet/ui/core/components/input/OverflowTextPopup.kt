@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
+import com.devuloopers.knet.ui.core.components.popup.knetPopupProperties
 import com.devuloopers.knet.ui.core.foundation.pointer.platformHoverEvents
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 import kotlinx.coroutines.Job
@@ -66,7 +66,7 @@ private class OverflowHoverDelayController {
     var job: Job? = null
 
     fun cancel() {
-        job?.cancel()
+        job?.cancel(cause = null)
         job = null
     }
 }
@@ -157,7 +157,7 @@ internal fun OverflowTextPopupHost(
                 popupPositionProvider = remember(density) {
                     OverflowPopupPositionProvider(with(density) { 4.dp.roundToPx() })
                 },
-                properties = PopupProperties(
+                properties = knetPopupProperties(
                     focusable = false,
                     dismissOnBackPress = false,
                     dismissOnClickOutside = false

@@ -1,10 +1,12 @@
 package com.devuloopers.knet.domain.request.descriptor
 
+import kotlinx.serialization.Serializable
 import com.devuloopers.knet.traffic.model.http.HttpMethod
 import com.devuloopers.knet.traffic.model.http.HeaderField
 
 /** Open identifier for a semantic request kind shared by authored and captured workflows. */
 @JvmInline
+@Serializable
 value class RequestKindId(val value: String) {
     init {
         require(value.isNotBlank()) { "Request kind ID must not be blank." }

@@ -23,16 +23,17 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.TextUnit
+import com.devuloopers.knet.ui.core.components.inspection.TextPreview
+import com.devuloopers.knet.ui.core.components.inspection.inspectionHover
 import com.devuloopers.knet.ui.desktop.codeeditor.modifier.selectionHighlight
 import com.devuloopers.knet.ui.desktop.codeeditor.shortcut.LineKeyNavigationHandler
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorTokens
-import com.devuloopers.knet.ui.desktop.codeeditor.theme.EditorColors
+import com.devuloopers.knet.ui.desktop.codeeditor.theme.LocalCodeEditorPalette
 
 /**
  * Editable single-line content composable for [com.devuloopers.knet.ui.desktop.codeeditor.component.LazyCodeBody].
@@ -69,6 +70,7 @@ internal fun EditableLineContent(
     onUndo: (() -> Unit)? = null,
     onRedo: (() -> Unit)? = null,
     textLayoutResult: TextLayoutResult? = null,
+    previews: List<TextPreview> = emptyList(),
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -124,11 +126,12 @@ internal fun EditableLineContent(
         )
     }
 
-    val activeCursorBrush = remember(isViewportSelecting, lineSelectionBounds) {
+    val caretColor = LocalCodeEditorPalette.current.caret
+    val activeCursorBrush = remember(isViewportSelecting, lineSelectionBounds, caretColor) {
         if (isViewportSelecting || lineSelectionBounds != null) {
             SolidColor(Color.Transparent)
         } else {
-            SolidColor(EditorColors.ActiveBlue)
+            SolidColor(caretColor)
         }
     }
 
@@ -195,11 +198,12 @@ internal fun EditableLineContent(
                     fontSize = fontSize,
                     lineHeight = lineHeight
                 ).copy(
-                    color = Color.White,
-                    fontFamily = FontFamily.Monospace
+                    color = LocalCodeEditorPalette.current.text,
+                    fontFamily = LocalCodeEditorPalette.current.fontFamily
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .inspectionHover(previews) { textLayoutResult }
                     .focusRequester(focusRequester)
                     .onFocusChanged { state ->
                         if (state.isFocused) onInputFocused()

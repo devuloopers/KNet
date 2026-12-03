@@ -21,8 +21,8 @@ class WebSocketStudioViewModel(
     private val getWorkspaceDocument: GetApiStudioWorkspaceDocumentUseCase,
     private val createWorkspaceDocument: CreateApiStudioWorkspaceDocumentUseCase,
     private val updateWorkspaceContent: UpdateApiStudioWorkspaceContentUseCase,
-    private val createProtocolDocument: CreateApiStudioProtocolDocumentUseCase,
-    private val openSession: OpenApiStudioProtocolSessionUseCase,
+    private val createProtocolDocument: StudioDocumentCreation,
+    private val openSession: StudioSessionOpen,
     observeProxyRuntimeState: ObserveProxyRuntimeStateUseCase,
     observeTrafficCaptureState: ObserveTrafficCaptureStateUseCase,
     private val draftCodec: WebSocketWorkspaceDraftCodec,
@@ -45,6 +45,7 @@ class WebSocketStudioViewModel(
     private var sessionJob: Job? = null
     private var documentLoadJob: Job? = null
     private var materializationJob: Job? = null
+    private var preparationJob: Job? = null
     private var autoSaveJob: Job? = null
     private var draftRevision: Long = 0L
 
@@ -54,8 +55,8 @@ class WebSocketStudioViewModel(
         if (documentId != null && documentId == current.documentId) return
         mutableState.value.exportSession?.release()
         cancelSession()
-        autoSaveJob?.cancel()
-        documentLoadJob?.cancel()
+        autoSaveJob?.cancel(null)
+        documentLoadJob?.cancel(null)
         draftRevision++
         documentLoadJob = viewModelScope.launch {
             try {
@@ -128,18 +129,23 @@ class WebSocketStudioViewModel(
 
     /** Validates the current draft and opens a capture-aware interactive WebSocket session. */
     fun connect() {
+        if (preparationJob?.isActive == true) return
+        preparationJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { prepareConnection() }
+    }
+
+    private suspend fun prepareConnection() {
         mutableState.value.exportSession?.release()
         val snapshot = mutableState.value
         val document = createExecutionDocument(snapshot).getOrElse { error ->
             mutableState.update { it.copy(errorMessage = error.message ?: "The WebSocket draft is invalid.") }
             return
         }
-        cancelSession()
+        closeActiveSession()
         val route = runCatching(::activeRoute).getOrElse { error ->
             mutableState.update { it.copy(errorMessage = error.message ?: "Unable to resolve the WebSocket route.") }
             return
         }
-        val session = openSession.execute(
+        val session = openSession.open(
             ApiStudioProtocolExecutionCommand(document, route),
         ).getOrElse { error ->
             mutableState.update { it.copy(errorMessage = error.message ?: "Unable to open the WebSocket session.") }
@@ -209,9 +215,14 @@ class WebSocketStudioViewModel(
 
     /** Aborts the active session and resets transient connection state. */
     fun cancelSession() {
+        preparationJob?.cancel(null)
+        closeActiveSession()
+    }
+
+    private fun closeActiveSession() {
         activeSession?.cancel()
         activeSession = null
-        sessionJob?.cancel()
+        sessionJob?.cancel(null)
         sessionJob = null
         mutableState.update { it.copy(isConnecting = false, isConnected = false) }
     }
@@ -255,11 +266,11 @@ class WebSocketStudioViewModel(
         return ApiStudioProtocolRoute.LocalProxy(port = port)
     }
 
-    private fun createExecutionDocument(state: WebSocketStudioState) = runCatching {
+    private suspend fun createExecutionDocument(state: WebSocketStudioState) = runCatching {
         val timeout = requireNotNull(
             state.connectTimeoutMillis.toLongOrDefaultIfBlank(DEFAULT_CONNECT_TIMEOUT_MILLIS),
         ) { "Enter a valid connect timeout." }
-        createProtocolDocument.execute(
+        createProtocolDocument.create(
             RequestKindId.WEBSOCKET,
             ApiStudioProtocolDraft(
                 id = state.documentId.ifBlank { "transient-websocket" },
@@ -294,7 +305,7 @@ class WebSocketStudioViewModel(
     }
 
     private fun materializeTransientDraft(initialState: WebSocketStudioState, initialRevision: Long) {
-        materializationJob?.cancel()
+        materializationJob?.cancel(null)
         materializationJob = viewModelScope.launch {
             val documentId = initialState.documentId
             var persistedRevision = initialRevision
@@ -338,7 +349,7 @@ class WebSocketStudioViewModel(
         val documentId = mutableState.value.documentId
         if (documentId.isBlank()) return
         val revision = draftRevision
-        autoSaveJob?.cancel()
+        autoSaveJob?.cancel(null)
         autoSaveJob = viewModelScope.launch {
             delay(AUTO_SAVE_DEBOUNCE_MILLIS)
             materializationJob?.join()

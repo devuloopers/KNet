@@ -1,6 +1,6 @@
 package com.devuloopers.knet.application.usecase.breakpoint
 
-import com.devuloopers.knet.application.contract.breakpoint.BreakpointControl
+import com.devuloopers.knet.application.contract.breakpoint.BreakpointInteraction
 import com.devuloopers.knet.application.contract.breakpoint.BreakpointDecision
 import com.devuloopers.knet.application.contract.breakpoint.BreakpointRequestEdit
 import com.devuloopers.knet.application.contract.breakpoint.BreakpointResponseEdit
@@ -13,14 +13,14 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Observes immutable pending breakpoint candidates. */
 public class ObservePendingBreakpointsUseCase(
-    private val control: BreakpointControl,
+    private val control: BreakpointInteraction,
 ) {
     public fun execute(): StateFlow<List<PendingBreakpoint>> = control.pendingBreakpoints
 }
 
 /** Resolves one pending breakpoint using canonical request/response edits. */
 public class ResolveBreakpointUseCase(
-    private val control: BreakpointControl,
+    private val control: BreakpointInteraction,
 ) {
     public suspend fun resumeRequest(pendingId: String, edit: BreakpointRequestEdit): Boolean =
         control.resolve(pendingId, BreakpointDecision.ResumeRequest(edit))
@@ -37,14 +37,18 @@ public class ResolveBreakpointUseCase(
 
 /** Drops pending breakpoints matching one logical request. */
 public class DropMatchingBreakpointsUseCase(
-    private val control: BreakpointControl,
+    private val drop: suspend (String, String) -> Int,
 ) {
-    public suspend fun execute(url: String, method: String): Int = control.dropMatching(url, method)
+    /** Uses the breakpoint controller in the current runtime. */
+    public constructor(control: BreakpointInteraction) : this(control::dropMatching)
+
+    /** Releases pending requests matching the authored target. */
+    public suspend fun execute(url: String, method: String): Int = drop(url, method)
 }
 
 /** Drops every pending breakpoint and returns the number resolved. */
 public class ClearPendingBreakpointsUseCase(
-    private val control: BreakpointControl,
+    private val control: BreakpointInteraction,
 ) {
     public suspend fun execute(): Int = control.clear()
 

@@ -7,7 +7,6 @@ plugins {
 
 dependencies {
     api(project(":core:traffic"))
-    api(project(":engine:proxy"))
 
     implementation(project(":application:desktop"))
     implementation(project(":core:domain"))

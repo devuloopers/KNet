@@ -12,8 +12,8 @@ import com.devuloopers.knet.application.usecase.traffic.ObserveProtocolMessageCh
 import com.devuloopers.knet.application.usecase.traffic.QueryProtocolMessagesUseCase
 import com.devuloopers.knet.application.usecase.traffic.LoadProtocolMessageBodyUseCase
 import com.devuloopers.knet.application.usecase.traffic.LoadProtocolMessageBodyResult
-import com.devuloopers.knet.application.usecase.traffic.PrepareCapturedNetworkRequestResult
 import com.devuloopers.knet.application.usecase.traffic.PrepareCapturedNetworkRequestUseCase
+import com.devuloopers.knet.application.usecase.traffic.prepareApiStudioRequest
 import com.devuloopers.knet.application.usecase.traffic.QueryTrafficPageUseCase
 import com.devuloopers.knet.application.usecase.traffic.QueryTrafficFacetsUseCase
 import com.devuloopers.knet.application.usecase.traffic.TrafficBodyPreview
@@ -32,7 +32,6 @@ import com.devuloopers.knet.application.contract.traffic.TrafficSource
 import com.devuloopers.knet.application.contract.traffic.captureWorkspace
 import com.devuloopers.knet.domain.policy.PolicyWorkspace
 import com.devuloopers.knet.application.contract.traffic.TrafficPageQuery
-import com.devuloopers.knet.application.contract.traffic.TrafficRecordFilter
 import com.devuloopers.knet.application.contract.traffic.TrafficFacetQuery
 import com.devuloopers.knet.application.contract.traffic.TrafficFacetCounts
 import com.devuloopers.knet.application.contract.traffic.ProtocolMessagePageQuery
@@ -59,7 +58,6 @@ import com.devuloopers.knet.domain.workspace.model.TrafficTableColumnWidths
 import com.devuloopers.knet.domain.workspace.usecase.GetWorkspaceLayoutUseCase
 import com.devuloopers.knet.domain.workspace.usecase.UpdateWorkspaceLayoutUseCase
 import com.devuloopers.knet.application.contract.apistudio.CapturedApiStudioRequest
-import com.devuloopers.knet.application.contract.apistudio.CapturedApiStudioMessage
 import com.devuloopers.knet.traffic.model.http.HeaderField
 import com.devuloopers.knet.traffic.model.http.HeaderName
 
@@ -71,7 +69,6 @@ import com.devuloopers.knet.domain.rules.usecase.ObserveRulesUseCase
 import com.devuloopers.knet.application.usecase.graphql.ObserveGraphQLPersistedQueriesUseCase
 import com.devuloopers.knet.traffic.id.ExchangeId
 import com.devuloopers.knet.traffic.model.http.HttpMethod as CanonicalHttpMethod
-import com.devuloopers.knet.traffic.model.http.HttpStatus as CanonicalHttpStatus
 import com.devuloopers.knet.traffic.model.http.HttpScheme
 import com.devuloopers.knet.traffic.model.http.StandardHttpScheme
 import com.devuloopers.knet.traffic.model.http.ApplicationProtocol
@@ -378,78 +375,17 @@ class TrafficViewModel(
     ) {
         val ownerGeneration = sourceGeneration
         viewModelScope.launch(backgroundDispatcher) {
-            val spec = when (val result = prepareCapturedNetworkRequestUseCase.execute(ExchangeId(transactionId))) {
-                is PrepareCapturedNetworkRequestResult.Found -> result.spec
-                PrepareCapturedNetworkRequestResult.Missing,
-                PrepareCapturedNetworkRequestResult.BodyUnavailable,
-                PrepareCapturedNetworkRequestResult.IncompleteTarget,
-                is PrepareCapturedNetworkRequestResult.BodyTooLarge -> null
-            }
-            if (spec != null) {
-                val descriptor = describeRequestUseCase.execute(
-                    RequestDescriptorInput(
-                        transportMethod = spec.method,
-                        absoluteUrl = spec.url,
-                        headers = spec.headers.mapNotNull { (name, value) ->
-                            name.trim().takeIf(String::isNotEmpty)?.let { HeaderField(HeaderName(it), value) }
-                        },
-                        body = spec.bodyPayload.encodeToByteArray()
-                            .takeIf(ByteArray::isNotEmpty)
-                            ?.copyOf(minOf(spec.bodyPayload.encodeToByteArray().size, RequestDescriptorBody.MAXIMUM_BYTES))
-                            ?.let(::RequestDescriptorBody),
-                        bodyComplete = spec.bodyPayload.encodeToByteArray().size <= RequestDescriptorBody.MAXIMUM_BYTES,
-                    ),
-                )
-                KNetLogger.info("TrafficViewModel") {
-                    "[EXPORT TO STUDIO] Successfully built spec for transactionId=$transactionId " +
-                        "method=${spec.method} kind=${descriptor.kind.value}"
-                }
-                val capturedMessages = if (
-                    descriptor.kind == RequestKindId.WEBSOCKET ||
-                    descriptor.kind == RequestKindId.GRAPHQL_WEBSOCKET
-                ) {
-                    recoverStudioMessages(ExchangeId(transactionId))
-                } else {
-                    emptyList()
-                }
+            val captured = prepareCapturedNetworkRequestUseCase.prepareApiStudioRequest(
+                ExchangeId(transactionId), describeRequestUseCase, queryProtocolMessagesUseCase, loadProtocolMessageBodyUseCase,
+            )
+            if (captured != null) {
                 withContext(Dispatchers.Main) {
-                    if (ownerGeneration != sourceGeneration) return@withContext
-                    onSpecReady(
-                        CapturedApiStudioRequest(
-                            sourceExchangeId = transactionId,
-                            kind = descriptor.kind,
-                            spec = spec,
-                            messages = capturedMessages,
-                        ),
-                    )
+                    if (ownerGeneration == sourceGeneration) onSpecReady(captured)
                 }
             } else {
                 KNetLogger.warn("TrafficViewModel") {
-                    "[EXPORT TO STUDIO FAILED] Spec could not be resolved for transactionId=$transactionId"
+                    "API Studio could not load the captured request for transactionId=$transactionId"
                 }
-            }
-        }
-    }
-
-    /** Recovers a small complete message prefix without making API Studio depend on Traffic storage. */
-    private suspend fun recoverStudioMessages(exchangeId: ExchangeId): List<CapturedApiStudioMessage> {
-        val page = runCatching {
-            queryProtocolMessagesUseCase.execute(
-                ProtocolMessagePageQuery(exchangeId = exchangeId, limit = CapturedApiStudioRequest.MAXIMUM_MESSAGES),
-            )
-        }.getOrNull() ?: return emptyList()
-        return page.items.mapNotNull { message ->
-            when (val body = runCatching { loadProtocolMessageBodyUseCase.execute(message) }.getOrNull()) {
-                is LoadProtocolMessageBodyResult.Available -> body
-                    .takeUnless { it.truncated }
-                    ?.let {
-                        CapturedApiStudioMessage(
-                            kind = message.kind,
-                            direction = message.direction,
-                            payload = it.bytes,
-                        )
-                    }
-                else -> null
             }
         }
     }
@@ -1609,38 +1545,6 @@ class TrafficViewModel(
 
 private fun String.toRequestKindIdOrNull(): RequestKindId? =
     runCatching { RequestKindId(trim().lowercase()) }.getOrNull()
-
-private fun MethodFilter.toCanonicalMethods(): Set<CanonicalHttpMethod> = when (this) {
-    MethodFilter.ALL -> emptySet()
-    else -> setOf(CanonicalHttpMethod.fromToken(name))
-}
-
-private fun StatusFilter.toCanonicalStatuses(): Set<CanonicalHttpStatus> =
-    range?.map(::CanonicalHttpStatus)?.toSet().orEmpty()
-
-private fun TrafficTypeFilter.toCanonicalRecordFilter(): TrafficRecordFilter = when (this) {
-    TrafficTypeFilter.ALL -> TrafficRecordFilter.ALL
-    TrafficTypeFilter.DECRYPTED -> TrafficRecordFilter.DECRYPTED
-    TrafficTypeFilter.TLS_TUNNEL -> TrafficRecordFilter.TLS_TUNNEL
-    TrafficTypeFilter.OPAQUE_TCP -> TrafficRecordFilter.OPAQUE_TCP
-    TrafficTypeFilter.UDP_QUIC -> TrafficRecordFilter.UDP_OR_QUIC
-    TrafficTypeFilter.PROTECTED -> TrafficRecordFilter.PROTECTED
-    TrafficTypeFilter.FAILED -> TrafficRecordFilter.FAILED
-}
-
-private fun SchemeFilter.toCanonicalSchemes(): Set<HttpScheme> = when (this) {
-    SchemeFilter.HTTP -> setOf(HttpScheme.Standard(StandardHttpScheme.HTTP))
-    SchemeFilter.HTTPS -> setOf(HttpScheme.Standard(StandardHttpScheme.HTTPS))
-    SchemeFilter.ALL -> emptySet()
-}
-
-private fun HttpVersionFilter.toCanonicalProtocols(): Set<ApplicationProtocol> = when (this) {
-    HttpVersionFilter.HTTP_1_0 -> setOf(ApplicationProtocol.Standard(StandardApplicationProtocol.HTTP_1_0))
-    HttpVersionFilter.HTTP_1_1 -> setOf(ApplicationProtocol.Standard(StandardApplicationProtocol.HTTP_1_1))
-    HttpVersionFilter.HTTP_2 -> setOf(ApplicationProtocol.Standard(StandardApplicationProtocol.HTTP_2))
-    HttpVersionFilter.HTTP_3 -> setOf(ApplicationProtocol.Standard(StandardApplicationProtocol.HTTP_3))
-    HttpVersionFilter.ALL -> emptySet()
-}
 
 private fun SchemeFilter.matches(row: TrafficRowUiState): Boolean = when (this) {
     SchemeFilter.ALL -> true

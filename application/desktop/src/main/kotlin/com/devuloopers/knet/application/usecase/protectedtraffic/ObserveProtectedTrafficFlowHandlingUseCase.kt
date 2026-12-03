@@ -15,8 +15,10 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.distinctUntilChanged
 import com.devuloopers.knet.application.contract.traffic.TrafficSource
 import com.devuloopers.knet.application.contract.traffic.captureWorkspace
+import kotlinx.serialization.Serializable
 
 /** Live future-connection policy, kept separate from a selected flow's immutable captured outcome. */
+@Serializable
 public data class ProtectedTrafficFlowHandling(
     /** Selected retained flow; used to fence presentation updates after selection changes. */
     public val flowId: OpaqueFlowId,

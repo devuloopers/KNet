@@ -1,11 +1,19 @@
 package com.devuloopers.knet.domain.policy
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+
 import com.devuloopers.knet.identity.RegisteredDeviceId
 import com.devuloopers.knet.traffic.model.IngressContext
 import com.devuloopers.knet.traffic.model.IngressKind
 import com.devuloopers.knet.traffic.model.TlsFallbackClientScope
 
 /** Execution identity for saved policy; selection and online presence never authenticate a request. */
+@Serializable(with = PolicyWorkspaceSerializer::class)
 sealed interface PolicyWorkspace {
     /** Desktop, manual proxy and unattributed traffic. */
     data object Other : PolicyWorkspace
@@ -38,11 +46,21 @@ sealed interface PolicyWorkspace {
     }
 }
 
+/** Uses the stable workspace key for both values and map keys in serialized policy snapshots. */
+internal object PolicyWorkspaceSerializer : KSerializer<PolicyWorkspace> {
+    override val descriptor = PrimitiveSerialDescriptor("KNetPolicyWorkspace", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: PolicyWorkspace) = encoder.encodeString(value.key)
+    override fun deserialize(decoder: Decoder): PolicyWorkspace = PolicyWorkspace.decode(decoder.decodeString())
+}
+
 /** Availability controls discovery; it never enables a rule for another workspace. */
+@Serializable
 sealed interface RuleAvailability {
     /** Reusable definition visible in every workspace. */
+    @Serializable
     data object Shared : RuleAvailability
     /** Definition belongs exclusively to [owner]. */
+    @Serializable
     data class Private(val owner: PolicyWorkspace) : RuleAvailability
 }
 
@@ -57,6 +75,7 @@ enum class PolicyRuleKind { BREAKPOINT, NETWORK_CONDITION, PROTECTED_TRAFFIC }
  * @property enabledOn Full workspace identities that currently execute this definition.
  * @throws IllegalArgumentException For an invalid revision or a foreign private activation.
  */
+@Serializable
 data class PolicyDefinition<Rule>(
     val rule: Rule,
     val availability: RuleAvailability,
@@ -78,6 +97,7 @@ data class PolicyDefinition<Rule>(
  * Result acknowledged only after the definition and activation transaction is committed and published.
  * @property replacedRuleIds Previous exact matching activations disabled only in the command workspace.
  */
+@Serializable
 data class RuleSaveResult(val replacedRuleIds: Set<String> = emptySet()) {
     /** Whether this committed save replaced an existing active choice for its device. */
     val replacedExistingRule: Boolean get() = replacedRuleIds.isNotEmpty()
@@ -89,6 +109,7 @@ data class RuleSaveResult(val replacedRuleIds: Set<String> = emptySet()) {
  * @property availability Requested saved library location.
  * @property expectedRevision Opened authored revision, or null for creation.
  */
+@Serializable
 data class RuleEditContext(
     val workspace: PolicyWorkspace = PolicyWorkspace.Other,
     val availability: RuleAvailability = RuleAvailability.Private(workspace),

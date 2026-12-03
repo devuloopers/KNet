@@ -1,7 +1,10 @@
 package com.devuloopers.knet.domain.networkconditions
 
+import kotlinx.serialization.Serializable
+
 /** Stable normalized identity for a user or built-in condition profile. */
 @JvmInline
+@Serializable
 value class NetworkConditionProfileId(val value: String) {
     init {
         require(value.matches(Regex("[a-z0-9]+(?:[._-][a-z0-9]+)*"))) {
@@ -12,6 +15,7 @@ value class NetworkConditionProfileId(val value: String) {
 
 /** Stable rule identity independent from its target or selected profile. */
 @JvmInline
+@Serializable
 value class NetworkConditionRuleId(val value: String) {
     init {
         require(value.isNotBlank()) { "Network condition rule ID must not be blank." }
@@ -20,6 +24,7 @@ value class NetworkConditionRuleId(val value: String) {
 
 /** Stable identity of a semantic protocol understood by a Network Conditions extension. */
 @JvmInline
+@Serializable
 value class NetworkConditionProtocolId(val value: String) {
     init {
         require(value.isNotBlank()) { "Network condition protocol ID must not be blank." }
@@ -58,6 +63,7 @@ value class NetworkConditionProtocolId(val value: String) {
  * The payload is opaque outside the extension identified by [protocolId]. Unknown or invalid semantic criteria
  * fail closed and therefore cannot accidentally broaden a rule to every request on its destination.
  */
+@Serializable
 data class NetworkConditionProtocolCriteria(
     val protocolId: NetworkConditionProtocolId = NetworkConditionProtocolId.TRANSPORT,
     val encodedPayload: String = "",
@@ -82,6 +88,7 @@ data class NetworkConditionProtocolCriteria(
 }
 
 /** One directional application/proxy-layer traffic budget. */
+@Serializable
 data class NetworkDirectionCondition(
     val bitsPerSecond: Long? = null,
     val utilizationPercent: Int = 100,
@@ -103,12 +110,18 @@ data class NetworkDirectionCondition(
 }
 
 /** Explicit proxy-layer failure behaviour; no option claims to be IP packet loss. */
+@Serializable
 sealed interface NetworkFailureBehavior {
+    @Serializable
     data object None : NetworkFailureBehavior
+    @Serializable
     data object Offline : NetworkFailureBehavior
+    @Serializable
     data object Timeout : NetworkFailureBehavior
+    @Serializable
     data object ResetFlow : NetworkFailureBehavior
 
+    @Serializable
     data class SeededReset(
         val probabilityPercent: Int,
         val seed: Long,
@@ -120,6 +133,7 @@ sealed interface NetworkFailureBehavior {
 }
 
 /** Immutable concrete values behind one Network Conditions profile. */
+@Serializable
 data class NetworkConditionProfile(
     val id: NetworkConditionProfileId,
     val name: String,
@@ -164,6 +178,7 @@ data class NetworkConditionProfile(
 
 /** Validated exact host or wildcard subdomain target, optionally restricted to one port. */
 @ConsistentCopyVisibility
+@Serializable
 data class NetworkConditionTarget private constructor(
     val normalizedHost: String,
     val wildcard: Boolean,
@@ -200,6 +215,7 @@ data class NetworkConditionTarget private constructor(
     }
 }
 
+@Serializable
 data class NetworkConditionRule(
     val id: NetworkConditionRuleId,
     val target: NetworkConditionTarget,
@@ -228,6 +244,7 @@ data class NetworkConditionRule(
     }
 }
 
+@Serializable
 data class NetworkConditionConfiguration(
     val enabled: Boolean = false,
     val globalProfileId: NetworkConditionProfileId? = null,

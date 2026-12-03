@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ExperimentalComposeApi
 import androidx.compose.runtime.collectAsState
@@ -43,9 +45,16 @@ fun ConnectDeviceScreen(
     )
 }
 
+/**
+ * Renders the shared setup cards and right-side drawers under the current host theme.
+ *
+ * @param state Proxy, Wi-Fi, and invitation presentation supplied by the host.
+ * @param onIntent Receives the setup actions dispatched by either card or drawer.
+ * @param modifier Bounds the workspace in a desktop window or a docked tool window.
+ */
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalComposeApi::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun ConnectDeviceScreenContent(
+fun ConnectDeviceScreenContent(
     state: ConnectDeviceUiState,
     onIntent: (ConnectDeviceIntent) -> Unit,
     modifier: Modifier = Modifier,
@@ -62,6 +71,7 @@ internal fun ConnectDeviceScreenContent(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(32.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),

@@ -1,5 +1,6 @@
 package com.devuloopers.knet.ui.desktop.codeeditor.modifier
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -7,7 +8,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import com.devuloopers.knet.ui.desktop.codeeditor.component.viewport.LineSelectionBounds
-import com.devuloopers.knet.ui.desktop.codeeditor.theme.EditorColors
+import com.devuloopers.knet.ui.desktop.codeeditor.theme.LocalCodeEditorPalette
 
 /**
  * Custom layout modifier that draws selection highlight overlays behind code text.
@@ -20,12 +21,14 @@ import com.devuloopers.knet.ui.desktop.codeeditor.theme.EditorColors
  * @param fontSize Monospace font size for calculating character column widths in fallback mode.
  * @return Receiver [Modifier] appended with the selection drawing behavior.
  */
+@Composable
 internal fun Modifier.selectionHighlight(
     bounds: LineSelectionBounds?,
     textLayoutResult: TextLayoutResult?,
     fontSize: TextUnit
-): Modifier = this.then(
-    Modifier.drawBehind {
+): Modifier {
+    val selectionColor = LocalCodeEditorPalette.current.selection
+    return drawBehind {
         bounds?.let { selectionBounds ->
             if (textLayoutResult != null) {
                 val textLen = textLayoutResult.layoutInput.text.length
@@ -48,7 +51,7 @@ internal fun Modifier.selectionHighlight(
                                 size.height
                             )
                             drawRect(
-                                color = EditorColors.SelectionBackground,
+                                color = selectionColor,
                                 topLeft = Offset(horizontalBounds.left, verticalBounds.top),
                                 size = Size(horizontalBounds.width, verticalBounds.height)
                             )
@@ -60,7 +63,7 @@ internal fun Modifier.selectionHighlight(
                     val lineRight = textLayoutResult.getLineRight(lastVisualLine)
                     val verticalBounds = textLayoutResult.selectionVerticalBounds(lastVisualLine, size.height)
                     drawRect(
-                        color = EditorColors.SelectionBackground,
+                        color = selectionColor,
                         topLeft = Offset(lineRight, verticalBounds.top),
                         size = Size(charWidthPx, verticalBounds.height)
                     )
@@ -76,14 +79,14 @@ internal fun Modifier.selectionHighlight(
                 }
                 val rectWidth = (xEnd - xStart).coerceAtLeast(0f) + trailingLineBreakWidth
                 drawRect(
-                    color = EditorColors.SelectionBackground,
+                    color = selectionColor,
                     topLeft = Offset(xStart, 0f),
                     size = Size(rectWidth, size.height)
                 )
             }
         }
     }
-)
+}
 
 /** Vertical paint bounds for one selected visual line inside its complete layout slot. */
 internal data class SelectionVerticalBounds(

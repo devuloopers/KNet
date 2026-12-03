@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.text.TextContextMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.devuloopers.knet.ui.core.components.inspection.LocalTextInspector
 import com.devuloopers.knet.ui.core.components.menu.ContextMenuItem
 import com.devuloopers.knet.ui.desktop.codeeditor.api.CodeEditorStrings
 import com.devuloopers.knet.ui.desktop.codeeditor.document.EditorDocumentSnapshot
@@ -37,46 +38,51 @@ internal fun rememberEditorContextMenuItems(
     onDeleteSelection: () -> Unit,
     onPaste: (String) -> Unit,
     onSelectAll: () -> Unit
-): List<ContextMenuItem> = remember(
-    snapshot,
-    selection,
-    mode,
-    strings,
-    copyAction,
-    pasteAction,
-    onDeleteSelection,
-    onPaste,
-    onSelectAll
-) {
-    val selectedText = selection
-        ?.takeUnless(EditorSelection::isEmpty)
-        ?.let { snapshot.text(it.range) }
-        .orEmpty()
-    buildList {
-        if (selectedText.isNotEmpty()) {
-            add(ContextMenuItem(label = strings.copy, shortcut = "Ctrl/Cmd+C", onClick = { copyAction(selectedText) }))
+): List<ContextMenuItem> {
+    val inspector = LocalTextInspector.current
+    return remember(
+        inspector,
+        snapshot,
+        selection,
+        mode,
+        strings,
+        copyAction,
+        pasteAction,
+        onDeleteSelection,
+        onPaste,
+        onSelectAll
+    ) {
+        val selectedText = selection
+            ?.takeUnless(EditorSelection::isEmpty)
+            ?.let { snapshot.text(it.range) }
+            .orEmpty()
+        buildList {
+            if (selectedText.isNotEmpty()) {
+                add(ContextMenuItem(label = strings.copy, shortcut = "Ctrl/Cmd+C", onClick = { copyAction(selectedText) }))
+                if (inspector != null) add(ContextMenuItem(label = inspector.selectionLabel, onClick = { inspector.openSelection(selectedText) }))
+                if (mode == LazyCodeBodyMode.Editable) {
+                    add(
+                        ContextMenuItem(
+                            label = strings.cut,
+                            shortcut = "Ctrl/Cmd+X",
+                            onClick = {
+                                copyAction(selectedText)
+                                onDeleteSelection()
+                            }
+                        )
+                    )
+                }
+            }
             if (mode == LazyCodeBodyMode.Editable) {
                 add(
                     ContextMenuItem(
-                        label = strings.cut,
-                        shortcut = "Ctrl/Cmd+X",
-                        onClick = {
-                            copyAction(selectedText)
-                            onDeleteSelection()
-                        }
+                        label = strings.paste,
+                        shortcut = "Ctrl/Cmd+V",
+                        onClick = { pasteAction(onPaste) }
                     )
                 )
             }
+            add(ContextMenuItem(label = strings.selectAll, shortcut = "Ctrl/Cmd+A", onClick = onSelectAll))
         }
-        if (mode == LazyCodeBodyMode.Editable) {
-            add(
-                ContextMenuItem(
-                    label = strings.paste,
-                    shortcut = "Ctrl/Cmd+V",
-                    onClick = { pasteAction(onPaste) }
-                )
-            )
-        }
-        add(ContextMenuItem(label = strings.selectAll, shortcut = "Ctrl/Cmd+A", onClick = onSelectAll))
     }
 }

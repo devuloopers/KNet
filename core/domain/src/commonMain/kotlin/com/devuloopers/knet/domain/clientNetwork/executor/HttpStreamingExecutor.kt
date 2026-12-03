@@ -1,5 +1,13 @@
 package com.devuloopers.knet.domain.clientNetwork.executor
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlin.io.encoding.Base64
 import com.devuloopers.knet.domain.clientNetwork.model.ExecutionResult
 import com.devuloopers.knet.domain.clientNetwork.model.HttpVersionPreference
 import com.devuloopers.knet.domain.clientNetwork.model.OutboundRequestBody
@@ -10,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 
 
 /** Owned original bytes for archival consumers; decoding/pretty-printing never replaces this representation. */
+@Serializable(with = HttpExecutionBytesSerializer::class)
 class HttpExecutionBytes(bytes: ByteArray) {
     private val content = bytes.copyOf()
     /** Independent bytes owned by the caller. */
@@ -19,7 +28,19 @@ class HttpExecutionBytes(bytes: ByteArray) {
     override fun toString(): String = "HttpExecutionBytes(size=${content.size})"
 }
 
+private object HttpExecutionBytesSerializer : KSerializer<HttpExecutionBytes> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("HttpExecutionBytes", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: HttpExecutionBytes) {
+        encoder.encodeString(Base64.encode(value.copyBytes()))
+    }
+
+    override fun deserialize(decoder: Decoder): HttpExecutionBytes =
+        HttpExecutionBytes(Base64.decode(decoder.decodeString()))
+}
+
 /** Transport-observed sent request paired with the received response, including redirects and encoded entity. */
+@Serializable
 data class HttpSentRequest(
     val url: String,
     val method: String,
@@ -36,6 +57,7 @@ data class HttpSentRequest(
  * @property cookies Parsed response cookies.
  * @property protocol Actual negotiated application protocol when observable.
  */
+@Serializable
 data class HttpExecutionResponseHead(
     val statusCode: Int,
     val statusText: String,

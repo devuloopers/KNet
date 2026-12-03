@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
+import com.devuloopers.knet.ui.core.components.popup.knetPopupProperties
 import com.devuloopers.knet.ui.core.foundation.icons.KNetIcons
 import com.devuloopers.knet.ui.core.foundation.pointer.handCursor
 import com.devuloopers.knet.ui.core.foundation.pointer.platformContextMenuGesture
@@ -93,7 +93,7 @@ internal fun KNetMenuPopup(snapshot: List<ContextMenuEntry>, position: androidx.
             else -> Unit
         }
     }
-    Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+    Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = knetPopupProperties(focusable = true)) {
         ContextMenuPanel(snapshot, emptyList(), navigation, { navigation = it }, ::invoke,
             Modifier.onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) false else when (event.key) {
@@ -152,7 +152,7 @@ private fun ContextMenuPanel(items: List<ContextMenuEntry>, prefix: List<Int>, n
                     if (submenu != null && enabled && navigation.opened.take(path.size) == path) {
                         Popup(popupPositionProvider = remember { ContextMenuPositionProvider() },
                             onDismissRequest = { onNavigate(navigation.copy(opened = prefix, active = path)) },
-                            properties = PopupProperties(focusable = false)) {
+                            properties = knetPopupProperties(focusable = false)) {
                             ContextMenuPanel(submenu.items, path, navigation, onNavigate, onInvoke, root = root)
                         }
                     }

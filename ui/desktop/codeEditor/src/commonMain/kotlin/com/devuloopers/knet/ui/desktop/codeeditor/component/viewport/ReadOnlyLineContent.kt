@@ -8,13 +8,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.TextUnit
+import com.devuloopers.knet.ui.core.components.inspection.TextPreview
+import com.devuloopers.knet.ui.core.components.inspection.inspectionHover
 import com.devuloopers.knet.ui.desktop.codeeditor.modifier.selectionHighlight
 import com.devuloopers.knet.ui.desktop.codeeditor.theme.CodeEditorTokens
+import com.devuloopers.knet.ui.desktop.codeeditor.theme.LocalCodeEditorPalette
 
 /** Renders one non-editing line using the viewport's shared horizontal scroll state. */
 @Composable
@@ -26,6 +27,7 @@ internal fun ReadOnlyLineContent(
     horizontalScrollState: ScrollState,
     lineSelectionBounds: LineSelectionBounds? = null,
     textLayoutResult: TextLayoutResult? = null,
+    previews: List<TextPreview> = emptyList(),
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -39,10 +41,11 @@ internal fun ReadOnlyLineContent(
     ) {
         Text(
             text = highlightedText,
+            modifier = Modifier.inspectionHover(previews) { textLayoutResult },
             onTextLayout = { onTextLayout?.invoke(it) },
             style = CodeEditorTokens.editorTextStyle(fontSize = fontSize, lineHeight = lineHeight).copy(
-                color = Color.White,
-                fontFamily = FontFamily.Monospace
+                color = LocalCodeEditorPalette.current.text,
+                fontFamily = LocalCodeEditorPalette.current.fontFamily
             ),
             softWrap = isWordWrapEnabled,
             maxLines = if (isWordWrapEnabled) Int.MAX_VALUE else 1

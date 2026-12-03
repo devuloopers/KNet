@@ -1,5 +1,7 @@
 package com.devuloopers.knet.application.contract.traffic
 
+import kotlinx.serialization.Serializable
+
 import com.devuloopers.knet.traffic.model.HttpExchangeSnapshot
 import com.devuloopers.knet.traffic.model.message.MessageProtocolId
 import com.devuloopers.knet.traffic.model.message.ProtocolMessageSnapshot
@@ -49,6 +51,7 @@ public data class ProtocolMessagePayloadInput(
 }
 
 /** Small protocol-owned presentation document consumed by generic Traffic and breakpoint UIs. */
+@Serializable
 public data class ProtocolMessagePresentation(
     public val title: String,
     public val contentType: String,
