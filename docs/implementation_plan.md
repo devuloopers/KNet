@@ -1,14 +1,22 @@
 # KNet Implementation Plan
 
-## Desktop 0.2.3 release [IN PROGRESS]
+## Desktop 0.2.3 release [COMPLETED]
 
-Use `desktop-v0.2.3` to qualify the Windows memory changes and shared Traffic workspace in CI.
-Build the native Desktop packages, verify their digests, and publish the draft as Latest.
-The first hosted run found stale references to tests moved into Desktop Runtime. The release gate
-now runs the owning test suite and checks its reports.
-The Windows capacity fixture now sizes the origin listen queue for the simultaneous 100-client
-burst. The test still checks every response and enforces the original resource limits.
+The `devuloopers` account pushed and published Desktop 0.2.3 as Latest from `87ca94ea`.
+[Desktop 0.2.3](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.3) ·
 [Release notes](releases/desktop-0.2.3.md)
+
+The network protection gate now runs the moved Desktop Runtime tests and verifies their reports.
+The Windows capacity fixture sizes its origin listen queue for the 100-client burst and retains
+the exact-byte and resource-limit assertions. The tagged revision passed all 10 CI jobs and all
+8 release jobs. The network protection report recorded 1,706 passing tests.
+[CI](https://github.com/devuloopers/KNet/actions/runs/47250732217) ·
+[Desktop packaging](https://github.com/devuloopers/KNet/actions/runs/47250737810)
+
+All 13 package digests matched the attested checksum manifest. The Windows ZIP contains version
+0.2.3, JetBrains Runtime 21.0.11, and the new memory settings. All 14 public download URLs
+returned HTTP 200 without credentials. The manifest SHA-256 is
+`6383cf76d82373ca3bb5d4e0cba0a295350e9a85803cbf2f96c2ee6f3921c69e`.
 
 ## Sustained Windows memory recovery [TESTED]
 
