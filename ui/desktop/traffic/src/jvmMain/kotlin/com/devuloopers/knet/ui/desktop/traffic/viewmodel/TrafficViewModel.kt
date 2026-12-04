@@ -232,6 +232,7 @@ class TrafficViewModel(
                             selectedTransactionId = null,
                             selection = com.devuloopers.knet.ui.desktop.traffic.model.TrafficRowSelection(),
                             preparedState = InspectorPreparedState(),
+                            protocolMessages = ProtocolMessagesUiState(),
                             nextPageCursor = null,
                             olderPageAnchor = null,
                             pageGeneration = 0L,

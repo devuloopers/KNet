@@ -1,5 +1,48 @@
 # KNet Implementation Plan
 
+## Desktop 0.2.3 release [IN PROGRESS]
+
+Use `desktop-v0.2.3` to qualify the Windows memory changes and shared Traffic workspace in CI.
+Build the native Desktop packages, verify their digests, and publish the draft as Latest.
+[Release notes](releases/desktop-0.2.3.md)
+
+## Sustained Windows memory recovery [TESTED]
+
+Clear now releases the selected protocol payload in the same update that clears the inspector
+selection. A socket regression exercises scoped deletion while WebSocket and SSE forwarding remain
+active, including a second Clear while capture is paused. Windows standalone uses software
+rendering, a 64 MiB initial and minimum JVM heap, a ten-second G1 idle interval, a smaller
+compiled-code footprint, and unpooled network buffers. OpenGL remains available through
+`-Dskiko.renderApi=OPENGL`.
+
+Both builds captured 25,000 live loopback HTTP and HTTPS requests across three cycles on the same
+Windows machine. Each Clear yielded zero workload rows, kept an SSE stream forwarding, and was
+followed by three fresh HTTPS captures in the same process. The workload included 1 MiB bodies.
+Measurements used the standalone UI and packaged JVM settings without a forced collection.
+
+| Rows per cycle | Original private commit 60 s after Clear | Optimized private commit 60 s after Clear |
+| ---: | ---: | ---: |
+| 3,000 | 666.0 MiB | 353.7 MiB |
+| 7,000 | 672.0 MiB | 355.7 MiB |
+| 15,000 | 724.0 MiB | 358.3 MiB |
+
+The optimized Java heap returned to its 64 MiB startup capacity each time. Private commit recovered
+94.7 and 90.2 percent of the growth from the previous post-Clear reading in the last two cycles.
+The 90 percent startup-baseline target remains unmet. The optimized process started at 287.8 MiB
+of private commit and 222.5 MiB of private resident memory. It ended at 358.3 MiB committed and
+295.0 MiB resident. Loaded class metadata and compiled code account for part of the difference.
+Private resident memory varied with Windows paging during the original run.
+
+At 15,000 rows, ordinary request p95 fell from 24.63 to 11.72 ms. The largest Clear took 17.90 s
+on the optimized build and 14.61 s on the original build. Both also captured all 1,800 requests
+in a burst at approximately 68 requests per second.
+
+Architecture, Windows packaging, IDE plugin structure and runtime isolation, and 470 distinct
+regression tests passed. JaCoCo covered all five changed Kotlin lines and all four changed
+branches. The installed Android Studio test plugin cleared 600 live captures and recorded
+three fresh HTTPS requests. Windows UI verification covered scrolling, the response inspector,
+maximize, restore, and live resize.
+
 ## Windows memory recovery after Clear [COMPLETED]
 
 Measure retained private memory in the same standalone process before capture and after Clear.

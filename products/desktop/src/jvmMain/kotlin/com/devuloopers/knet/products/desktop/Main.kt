@@ -43,18 +43,17 @@ fun enableSynchronousMetalWindowResize(osName: String = System.getProperty("os.n
 }
 
 /**
- * Configures hardware acceleration and Java2D pipeline settings on Windows
- * to minimize swapchain presentation latency and eliminate visual stretching artifacts during live window resizing.
+ * Configures the Skiko renderer and matching Java2D pipeline before creating a Windows window.
  *
- * Defaults to the OpenGL rendering backend with FrameBuffer Object acceleration and unconstrained VSync presentation,
- * preventing AWT background erasure and eliminating resize debounce stalls.
+ * The software renderer avoids device-context allocations that remain committed after traffic is cleared.
+ * OpenGL and DirectX remain available through the Skiko system property.
  *
  * @param osName Operating system name string.
- * @param preferredRenderApi Preferred Skiko rendering backend name, defaulting to existing `skiko.renderApi` system property or "OPENGL".
+ * @param preferredRenderApi Skiko backend to use. An existing `skiko.renderApi` property overrides the software default.
  */
 fun configureWindowsRenderingPipeline(
     osName: String = System.getProperty("os.name").orEmpty(),
-    preferredRenderApi: String = System.getProperty("skiko.renderApi") ?: "OPENGL"
+    preferredRenderApi: String = System.getProperty("skiko.renderApi") ?: "SOFTWARE"
 ) {
     if (osName.contains("windows", ignoreCase = true)) {
         System.setProperty("skiko.renderApi", preferredRenderApi)
@@ -69,6 +68,9 @@ fun configureWindowsRenderingPipeline(
             System.setProperty("sun.java2d.d3d", "false")
         } else if (preferredRenderApi.equals("DIRECTX", ignoreCase = true)) {
             System.setProperty("sun.java2d.d3d", "true")
+            System.setProperty("sun.java2d.opengl", "false")
+        } else if (preferredRenderApi.equals("SOFTWARE", ignoreCase = true)) {
+            System.setProperty("sun.java2d.d3d", "false")
             System.setProperty("sun.java2d.opengl", "false")
         }
     }

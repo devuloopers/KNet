@@ -6,12 +6,14 @@ import com.devuloopers.knet.application.contract.traffic.*
 import com.devuloopers.knet.application.coordinator.breakpoint.BreakpointCoordinator
 import com.devuloopers.knet.application.coordinator.pairing.PairingCoordinator
 import com.devuloopers.knet.application.contract.breakpoint.BreakpointDecision
+import com.devuloopers.knet.application.usecase.traffic.ClearTrafficHistoryUseCase
 import com.devuloopers.knet.connectivity.desktop.gateway.*
 import com.devuloopers.knet.connectivity.desktop.pairing.JvmPairingCrypto
 import com.devuloopers.knet.connectivity.model.*
 import com.devuloopers.knet.data.desktop.capture.CanonicalCaptureSessionFactory
 import com.devuloopers.knet.data.desktop.proxy.repository.DesktopProxyRuntimeAdapter
 import com.devuloopers.knet.data.desktop.runtime.ProxyRuntimeRepository
+import com.devuloopers.knet.data.desktop.traffic.repository.DesktopTrafficMaintenanceAdapter
 import com.devuloopers.knet.data.desktop.traffic.repository.DesktopTrafficQueryAdapter
 import com.devuloopers.knet.domain.policy.PolicyWorkspace
 import com.devuloopers.knet.domain.networkconditions.*
@@ -166,6 +168,51 @@ class DeviceCaptureSocketEndToEndTest {
                     fixture.runtime.resume(owner)
                     fixture.websocket("owner", subprotocol).use { reconnected -> echo(reconnected, opening) }
                 } }
+            }
+        }
+    }
+
+    /** Source-scoped deletion releases old capture history while established transports keep forwarding. */
+    @Test fun clearKeepsDeviceWebSocketsAndSseForwarding(): Unit = runBlocking {
+        Fixture().use { fixture ->
+            val runtime = fixture.runtime
+            val runtimeId = assertIs<ProxyRuntimeState.Running>(runtime.state.value).handle.runtimeId
+            val clear = ClearTrafficHistoryUseCase(runtime, DesktopTrafficMaintenanceAdapter(fixture.database))
+            runtime.resume(sibling)
+            fixture.websocket("owner", null).use { ownerSocket ->
+                fixture.websocket("sibling", null).use { siblingSocket ->
+                    fixture.connect("owner").use { eventStream ->
+                        echo(ownerSocket, "before-clear")
+                        echo(siblingSocket, "before-clear")
+                        val path = "/hold/sse"
+                        fixture.send(eventStream, path)
+                        assertTrue(readHeader(eventStream.inputStream).startsWith("HTTP/1.1 200"))
+                        val firstEvent = "data: x\n\n"
+                        assertEquals(firstEvent, eventStream.inputStream.readNBytes(firstEvent.length).decodeToString())
+                        fixture.awaitCount("owner", 2)
+                        fixture.awaitCount("sibling", 1)
+
+                        clear.execute(source("owner"))
+                        echo(ownerSocket, "after-clear")
+                        echo(siblingSocket, "after-clear")
+                        fixture.releases.getValue(path).complete(Unit)
+                        val lastEvent = "data: y\n\n"
+                        assertEquals(lastEvent, eventStream.inputStream.readNBytes(lastEvent.length).decodeToString())
+                        fixture.awaitCount("owner", 0)
+                        fixture.awaitCount("sibling", 1)
+                        fixture.http("owner", "/fresh-after-clear", secure = true)
+                        fixture.awaitCount("owner", 1)
+
+                        runtime.pause(owner)
+                        clear.execute(source("owner"))
+                        echo(ownerSocket, "while-paused-after-clear")
+                        fixture.http("owner", "/forwarded-only")
+                        fixture.awaitCount("owner", 0)
+                        fixture.awaitCount("sibling", 1)
+                        assertEquals(CaptureSessionState.Paused, runtime.workspaceCaptureState.value.stateFor(owner))
+                        assertEquals(runtimeId, assertIs<ProxyRuntimeState.Running>(runtime.state.value).handle.runtimeId)
+                    }
+                }
             }
         }
     }

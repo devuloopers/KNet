@@ -6,6 +6,7 @@ import com.devuloopers.knet.traffic.model.*
 import com.devuloopers.knet.traffic.model.body.*
 import com.devuloopers.knet.traffic.model.http.*
 import com.devuloopers.knet.traffic.model.message.*
+import com.devuloopers.knet.ui.desktop.traffic.model.ProtocolMessagesUiState
 import com.devuloopers.knet.ui.desktop.traffic.model.TrafficIntent
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -76,5 +77,31 @@ class ProtocolMessageSelectionViewModelTest {
         advanceUntilIdle()
         assertEquals(ProtocolMessageId("two"), viewModel.uiState.value.protocolMessages.selectedMessageId)
         assertContentEquals("two".encodeToByteArray(), viewModel.uiState.value.protocolMessages.selectedBodyBytes)
+    }
+
+    /** The first cleared projection must release the payload even if the async message observer has not run. */
+    @Test fun `clear drops the protocol payload with the owning selection`() = runTest(dispatcher) {
+        var deleted = false
+        val viewModel = FakeTrafficViewModelFactory.create(
+            customTrafficQueryPort = object : TrafficQuery by traffic {
+                override suspend fun query(query: TrafficPageQuery): TrafficPage = if (deleted) {
+                    TrafficPage(emptyList(), nextCursor = null, totalCount = 0, generation = 2)
+                } else traffic.query(query)
+            },
+            customProtocolMessageQuery = Messages(),
+            customTrafficMaintenance = object : TrafficMaintenance {
+                override suspend fun clearTerminalTraffic() { deleted = true }
+            },
+        )
+        advanceUntilIdle()
+        assertContentEquals("one".encodeToByteArray(), viewModel.uiState.value.protocolMessages.selectedBodyBytes)
+
+        val firstClearedState = async(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.first { it.isClearingHistory && it.selectedTransactionId == null }
+        }
+        viewModel.processIntent(TrafficIntent.ClearFeed)
+        assertEquals(ProtocolMessagesUiState(), firstClearedState.await().protocolMessages)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.transactions.isEmpty())
     }
 }

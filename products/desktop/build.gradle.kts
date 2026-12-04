@@ -75,7 +75,7 @@ dependencies {
 }
 
 val appName: String = providers.gradleProperty("knet.app.name").getOrElse("KNet")
-val appVersion: String = providers.gradleProperty("knet.desktop.version").getOrElse("0.2.2")
+val appVersion: String = providers.gradleProperty("knet.desktop.version").getOrElse("0.2.3")
 val appDescription: String = providers.gradleProperty("knet.app.description").getOrElse("Network Inspector & API Studio")
 val appPackageId: String = providers.gradleProperty("knet.app.packageId").getOrElse("com.devuloopers.knet")
 val nativePackageVersion: String = providers.gradleProperty("knet.desktop.packageVersion").getOrElse(
@@ -103,8 +103,18 @@ compose.desktop {
             "-Dsun.java2d.opengl=false"
         )
         if (desktopOs.startsWith("Windows", ignoreCase = true)) {
-            // Let G1 return unused heap after capture subsides on Windows.
-            jvmArgs += listOf("-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=40", "-XX:G1PeriodicGCInterval=30000")
+            jvmArgs += listOf(
+                // Let G1 return unused capacity promptly after traffic is cleared.
+                "-Xms64m",
+                "-XX:MinHeapFreeRatio=10",
+                "-XX:MaxHeapFreeRatio=25",
+                "-XX:G1PeriodicGCInterval=10000",
+                // Keep the compiled-code footprint bounded for the standalone workspace.
+                "-XX:TieredStopAtLevel=1",
+                "-XX:CICompilerCount=2",
+                // Release direct network buffers with their owners instead of keeping allocator slabs.
+                "-Dio.netty.allocator.type=unpooled"
+            )
         }
 
         nativeDistributions {

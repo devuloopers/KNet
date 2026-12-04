@@ -6,6 +6,7 @@ import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
@@ -37,13 +38,47 @@ class DesktopBootstrapTest {
     }
 
     @Test
-    fun testConfigureWindowsRenderingPipelineSetsDefaultOpenGLProperties() {
+    fun testConfigureWindowsRenderingPipelineSetsOpenGLPropertiesWhenSpecified() {
         configureWindowsRenderingPipeline(osName = "Windows 11", preferredRenderApi = "OPENGL")
         kotlin.test.assertEquals("OPENGL", System.getProperty("skiko.renderApi"))
         kotlin.test.assertEquals("false", System.getProperty("skiko.vsync.enabled"))
         kotlin.test.assertEquals("true", System.getProperty("sun.java2d.opengl"))
         kotlin.test.assertEquals("false", System.getProperty("sun.java2d.d3d"))
         kotlin.test.assertEquals("true", System.getProperty("sun.java2d.noddraw"))
+    }
+
+    /** A normal Windows launch uses software rendering for both Skiko and Java2D. */
+    @Test
+    fun testConfigureWindowsRenderingPipelineDefaultsToSoftware() {
+        val previous = System.getProperties().clone() as java.util.Properties
+        try {
+            System.clearProperty("skiko.renderApi")
+            System.setProperty("sun.java2d.d3d", "true")
+            System.setProperty("sun.java2d.opengl", "true")
+
+            configureWindowsRenderingPipeline(osName = "Windows 11")
+
+            assertEquals("SOFTWARE", System.getProperty("skiko.renderApi"))
+            assertEquals("false", System.getProperty("sun.java2d.d3d"))
+            assertEquals("false", System.getProperty("sun.java2d.opengl"))
+        } finally {
+            System.setProperties(previous)
+        }
+    }
+
+    /** A renderer selected by the launcher still takes precedence over the software default. */
+    @Test
+    fun testConfigureWindowsRenderingPipelineHonorsAnExistingOverride() {
+        val previous = System.getProperties().clone() as java.util.Properties
+        try {
+            System.setProperty("skiko.renderApi", "ANGLE")
+
+            configureWindowsRenderingPipeline(osName = "Windows 11")
+
+            assertEquals("ANGLE", System.getProperty("skiko.renderApi"))
+        } finally {
+            System.setProperties(previous)
+        }
     }
 
     @Test
