@@ -4,6 +4,8 @@
 
 Use `desktop-v0.2.3` to qualify the Windows memory changes and shared Traffic workspace in CI.
 Build the native Desktop packages, verify their digests, and publish the draft as Latest.
+The first hosted run found stale references to tests moved into Desktop Runtime. The release gate
+now runs the owning test suite and checks its reports.
 [Release notes](releases/desktop-0.2.3.md)
 
 ## Sustained Windows memory recovery [TESTED]

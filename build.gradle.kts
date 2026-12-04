@@ -1071,6 +1071,7 @@ tasks.register("networkConditionsQualification") {
         ":application:companion:jvmTest",
         ":connectivity:companion:testAndroidHostTest",
         ":products:desktop:test",
+        ":products:desktopRuntime:test",
     )
 }
 
@@ -1096,6 +1097,7 @@ tasks.register("protectedTrafficQualification") {
         ":application:companion:jvmTest",
         ":connectivity:companion:testAndroidHostTest",
         ":products:desktop:test",
+        ":products:desktopRuntime:test",
     )
 }
 
@@ -1119,6 +1121,7 @@ tasks.register<VerifyNetworkProtectionReportsTask>("networkProtectionQualificati
         "ui/desktop/apiStudio/build/test-results/jvmTest", "ui/desktop/apiStudio/websocket/build/test-results/jvmTest",
         "ui/desktop/apiStudio/graphqlWebSocket/build/test-results/jvmTest", "ui/desktop/apiStudio/grpc/build/test-results/jvmTest",
         "ui/desktop/app/build/test-results/jvmTest", "products/desktop/build/test-results/test",
+        "products/desktopRuntime/build/test-results/test",
         "connectivity/companion/build/test-results/testAndroidHostTest",
     ))
     reports.from(reportDirectories.map { directories -> directories.map { relative -> layout.projectDirectory.dir(relative).asFileTree.matching { include("TEST-*.xml") } } })
@@ -1155,6 +1158,7 @@ tasks.register<VerifyNetworkProtectionReportsTask>("networkProtectionQualificati
         "com.devuloopers.knet.engine.simulator.SseNetworkConditionIntegrationTest",
         "com.devuloopers.knet.data.desktop.capture.CanonicalTrafficScaleBaselineTest",
         "com.devuloopers.knet.products.desktop.CoroutineScopeShutdownResourceTest",
+        "com.devuloopers.knet.products.desktop.di.networkconditions.NetworkConditionPacketMapperTest",
     ))
     summaryFile.set(layout.buildDirectory.file("reports/network-protection/qualification-summary.json"))
     ledger.set(layout.projectDirectory.file("docs/qualification/network_protection_cases.tsv"))
