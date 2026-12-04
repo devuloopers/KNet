@@ -492,7 +492,8 @@ class ProxyCapacityBaselineTest {
         )
         client.getOutputStream().flush()
         val input = BufferedInputStream(client.getInputStream(), STREAMING_CHUNK_BYTES)
-        require(readAsciiLine(input).startsWith("HTTP/1.1 200"))
+        val statusLine = readAsciiLine(input)
+        require(statusLine.startsWith("HTTP/1.1 200")) { "Expected a successful streaming response, got '$statusLine'." }
         var contentLength = -1L
         while (true) {
             val header = readAsciiLine(input)
@@ -760,7 +761,8 @@ class ProxyCapacityBaselineTest {
         val port: Int get() = server.localPort
 
         fun start() {
-            server.bind(InetSocketAddress(KNetProxyServer.DEFAULT_BIND_HOST, 0))
+            // The accept loop and worker startup can lag the simultaneous connection burst.
+            server.bind(InetSocketAddress(KNetProxyServer.DEFAULT_BIND_HOST, 0), expectedConnections)
             acceptThread = thread(name = "knet-concurrent-stream-origin", isDaemon = true) {
                 try {
                     repeat(expectedConnections) {
