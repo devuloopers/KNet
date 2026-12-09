@@ -1,10 +1,13 @@
 # KNet Implementation Plan
 
-## Website dependency audit [IN PROGRESS]
+## Website dependency audit [COMPLETED]
 
 The website lint dependency tree now uses TypeScript ESLint 8.75.0, cross-spawn 7.1.2, and
 minimatch 11.0.12. A clean Linux install, production build, lint, typecheck, 80 tests, and
-the moderate-level npm audit passed. Production deployment remains in progress.
+the moderate-level npm audit passed. The [deployment workflow](https://github.com/devuloopers/KNet/actions/runs/48230447222)
+reported zero vulnerabilities and passed all 147 browser tests and its container checks.
+The public homepage and health endpoint returned HTTP 200, and the site's artwork manifest
+identified the deployed source as `c4dce1ff`.
 
 ## Desktop and IDE plugin 0.2.4 release [COMPLETED]
 
