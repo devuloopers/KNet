@@ -1,8 +1,11 @@
 # Product release preparation
 
-[Desktop 0.2.3](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.3) is Latest. See the
-[release notes](desktop-0.2.3.md) and the [validation record](../implementation_plan.md#desktop-023-release-completed).
+[Desktop 0.2.4](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.4) is Latest. See the
+[release notes](desktop-0.2.4.md) and the [validation record](../implementation_plan.md#desktop-and-ide-plugin-024-release-completed).
 Companion remains compatible at 0.2.0.
+
+[Desktop 0.2.3](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.3) remains available with its
+[release notes](desktop-0.2.3.md) and the [validation record](../implementation_plan.md#desktop-023-release-completed).
 
 [Desktop 0.2.2](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.2) remains available with
 its [release notes](desktop-0.2.2.md) and [validation record](../implementation_plan.md#desktop-022-release-completed).

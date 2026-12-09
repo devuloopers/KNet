@@ -102,7 +102,7 @@ $idea = 'C:/Program Files/JetBrains/IntelliJ IDEA 2026.3.1'
   :products:idePlugin:verifyPlugin
 ```
 
-The upload artifact is `products/idePlugin/build/distributions/idePlugin-0.2.2.zip`. The package
+The default build writes the upload artifact to `products/idePlugin/build/distributions/idePlugin-<version>.zip`. The package
 uses plugin ID `com.devuloopers.knet.androidstudio`. Review the declared Studio build range with
 the tested IDE build before uploading a release.
 

@@ -1,9 +1,16 @@
 # KNet Implementation Plan
 
-## Desktop and IDE plugin 0.2.4 release [IN PROGRESS]
+## Desktop and IDE plugin 0.2.4 release [COMPLETED]
 
-Desktop packaging and the IDE plugin ZIP are built from the same 0.2.4 source.
+Devuloopers published [Desktop 0.2.4](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.4)
+as Latest from `f58e3077`. [CI](https://github.com/devuloopers/KNet/actions/runs/48224742237)
+and [Desktop packaging](https://github.com/devuloopers/KNet/actions/runs/48224742246) passed.
+All 13 packages matched the attested manifest, and all public download URLs returned HTTP 200.
 [Release notes](releases/desktop-0.2.4.md)
+
+The version 0.2.4 IDE ZIP passed package structure and runtime isolation checks. Plugin Verifier
+reported compatibility with Android Studio Quail 4 Patch 1 and IntelliJ IDEA 2026.3.1. The
+Windows Desktop copy is named `KNet-Android-Studio-0.2.4.zip` and matches the verified archive.
 
 ## Inline Traffic intercepts switch [COMPLETED]
 
