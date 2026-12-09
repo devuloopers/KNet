@@ -28,10 +28,16 @@ import com.devuloopers.knet.ui.desktop.traffic.model.TrafficInspectorProtocol
 
 /** One shared scrolling body; parser diagnostics never occupy a separate fixed footer or alter HTTP results. */
 @Composable
-internal fun TrafficOverviewPanel(identity: String, presentation: TrafficInspectorPresentation, modifier: Modifier = Modifier,
-    onViewQuery: (() -> Unit)? = null) {
+internal fun TrafficOverviewPanel(
+    identity: String,
+    presentation: TrafficInspectorPresentation,
+    modifier: Modifier = Modifier,
+    showSummary: Boolean = false,
+    onViewQuery: (() -> Unit)? = null,
+) {
     var expanded by remember(identity) { mutableStateOf(false) }
     KNetInspectorContent(modifier, contentIdentity = identity) {
+        if (showSummary) KNetInspectorSummaryHeader(presentation.summary)
         presentation.failure?.let {
             KNetInspectorSectionTitle("Request failed")
             KNetInspectorParagraph(it)

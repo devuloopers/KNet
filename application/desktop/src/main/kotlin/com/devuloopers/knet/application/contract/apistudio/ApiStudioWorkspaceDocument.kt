@@ -99,6 +99,8 @@ public class ApiStudioWorkspaceDocument(
     public val payloadVersion: Int,
     payload: ByteArray,
     public val location: ApiStudioDocumentLocation,
+    /** Assigned by storage when the document enters its current list. */
+    public val addedOrder: Long = 0L,
 ) {
     private val encodedPayload: ByteArray = payload.copyOf()
 

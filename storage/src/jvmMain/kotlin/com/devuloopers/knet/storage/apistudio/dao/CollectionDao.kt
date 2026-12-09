@@ -10,6 +10,14 @@ import com.devuloopers.knet.storage.apistudio.entity.CollectionFolderEntity
 import com.devuloopers.knet.storage.apistudio.entity.SavedRequestEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Allocated inside a SQLite write transaction and shared by both API Studio document tables. */
+internal const val NEXT_API_STUDIO_ADDED_ORDER = """
+    SELECT MAX(
+        COALESCE((SELECT MAX(addedOrder) FROM saved_requests), 0),
+        COALESCE((SELECT MAX(addedOrder) FROM api_studio_workspace_documents), 0)
+    ) + 1
+"""
+
 /**
  * Room Data Access Object (DAO) for API collections, folders, and saved requests.
  */
@@ -48,7 +56,7 @@ interface CollectionDao {
     @Query("SELECT * FROM collection_folders ORDER BY orderIndex ASC")
     fun getAllFoldersFlow(): Flow<List<CollectionFolderEntity>>
 
-    @Query("SELECT * FROM saved_requests")
+    @Query("SELECT * FROM saved_requests ORDER BY addedOrder DESC, id DESC")
     fun getAllRequestsFlow(): Flow<List<SavedRequestEntity>>
 
     @Query("SELECT * FROM collection_folders WHERE collectionId = :collectionId ORDER BY orderIndex ASC")
@@ -78,14 +86,28 @@ interface CollectionDao {
     @Query("SELECT * FROM saved_requests WHERE collectionId = :collectionId ORDER BY id ASC")
     suspend fun getRequestsForCollection(collectionId: String): List<SavedRequestEntity>
 
-    @Query("SELECT * FROM saved_requests WHERE collectionId = :collectionId ORDER BY id ASC")
+    @Query("SELECT * FROM saved_requests WHERE collectionId = :collectionId ORDER BY addedOrder DESC, id DESC")
     fun getRequestsForCollectionFlow(collectionId: String): Flow<List<SavedRequestEntity>>
 
     @Query("SELECT * FROM saved_requests WHERE id = :id LIMIT 1")
     suspend fun getRequestById(id: String): SavedRequestEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertRequest(request: SavedRequestEntity)
+    suspend fun writeRequest(request: SavedRequestEntity)
+
+    @Query(NEXT_API_STUDIO_ADDED_ORDER)
+    suspend fun nextRequestAddedOrder(): Long
+
+    /** Allocate a position on add or move. Autosaves retain the position of an existing request. */
+    @Transaction
+    suspend fun insertRequest(request: SavedRequestEntity) {
+        val current = getRequestById(request.id)
+        val addedOrder = current
+            ?.takeIf { it.collectionId == request.collectionId && it.folderId == request.folderId }
+            ?.addedOrder ?: nextRequestAddedOrder()
+        val updated = request.copy(addedOrder = addedOrder)
+        if (updated != current) writeRequest(updated)
+    }
 
     @Query("DELETE FROM saved_requests WHERE id = :id")
     suspend fun deleteRequest(id: String)
@@ -100,7 +122,9 @@ interface CollectionDao {
         insertCollection(collection)
         insertFolder(folder)
         insertRequest(request)
-        deleteRequest(unsavedRequestIdToDelete)
+        if (unsavedRequestIdToDelete != request.id) {
+            deleteRequest(unsavedRequestIdToDelete)
+        }
     }
 
     /**

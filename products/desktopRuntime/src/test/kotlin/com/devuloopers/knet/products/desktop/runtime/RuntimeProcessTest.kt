@@ -329,18 +329,30 @@ class RuntimeProcessTest {
             url = "http://127.0.0.1:${origin.address.port}/studio", headers = emptyList(),
         )
         val savedRequest = request.copy(id = "studio-saved")
+        val newerDraft = request.copy(id = "newer-draft", name = "Second Studio draft")
+        val newerSaved = newerDraft.copy(id = "newer-saved")
         var testFailure: Throwable? = null
         try {
             ChildRuntime(profile, proxyPort).use { child ->
                 fun studio(command: RuntimeStudioCommand) =
                     assertIs<RuntimeReply.Studio>(child.request(RuntimeRequest.Studio(command))).value
-                assertEquals(emptyList(), assertIs<RuntimeStudioResult.Snapshot>(studio(RuntimeStudioCommand.Snapshot)).drafts)
+                fun snapshot() = assertIs<RuntimeStudioResult.Snapshot>(studio(RuntimeStudioCommand.Snapshot))
+                assertEquals(emptyList(), snapshot().drafts)
                 assertIs<RuntimeStudioResult.Accepted>(studio(RuntimeStudioCommand.SaveUnsaved(request)))
-                assertEquals(request, assertIs<RuntimeStudioResult.Snapshot>(studio(RuntimeStudioCommand.Snapshot)).drafts.single())
+                assertIs<RuntimeStudioResult.Accepted>(studio(RuntimeStudioCommand.SaveUnsaved(newerDraft)))
+                val editedDraft = request.copy(name = "Edited first draft")
+                assertIs<RuntimeStudioResult.Accepted>(studio(RuntimeStudioCommand.SaveUnsaved(editedDraft)))
+                assertEquals(listOf(newerDraft.copy(addedOrder = 2), editedDraft.copy(addedOrder = 1)), snapshot().drafts)
                 assertIs<RuntimeStudioResult.Accepted>(studio(RuntimeStudioCommand.PromoteToNew(
                     ApiCollection("test-collection", "Local tests"),
                     CollectionFolder("test-folder", "Requests"),
                     savedRequest, request.id,
+                )))
+                assertIs<RuntimeStudioResult.Accepted>(studio(RuntimeStudioCommand.PromoteToExisting(
+                    "test-collection", "test-folder", newerSaved, newerDraft.id,
+                )))
+                assertIs<RuntimeStudioResult.Accepted>(studio(RuntimeStudioCommand.SaveRequest(
+                    "test-collection", "test-folder", savedRequest,
                 )))
 
                 val events = mutableListOf<RuntimeStudioHttpEvent>()
@@ -396,7 +408,10 @@ class RuntimeProcessTest {
                 val reply = assertIs<RuntimeReply.Studio>(restarted.request(RuntimeRequest.Studio(RuntimeStudioCommand.Snapshot)))
                 val snapshot = assertIs<RuntimeStudioResult.Snapshot>(reply.value)
                 assertEquals(emptyList(), snapshot.drafts)
-                assertEquals(savedRequest, snapshot.collections.single().folders.single().requests.single())
+                assertEquals(
+                    listOf(newerSaved.copy(addedOrder = 4), savedRequest.copy(addedOrder = 3)),
+                    snapshot.collections.single().folders.single().requests,
+                )
                 assertEquals(0, restarted.shutdown())
             }
         } catch (failure: Throwable) {

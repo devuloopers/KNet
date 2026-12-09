@@ -224,3 +224,36 @@ internal object Migration38To39 : Migration(38, 39) {
         connection.execSQL("INSERT INTO policy_protection_activations (ruleId, workspaceKey, enabled) SELECT rules.id, workspace.`key`, rules.enabled FROM protected_traffic_rules rules CROSS JOIN policy_workspaces workspace")
     }
 }
+
+/** Preserve the old sidebar order before assigning stable positions to new requests. */
+internal object Migration39To40 : Migration(39, 40) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE saved_requests ADD COLUMN addedOrder INTEGER NOT NULL DEFAULT 0")
+        connection.execSQL("ALTER TABLE api_studio_workspace_documents ADD COLUMN addedOrder INTEGER NOT NULL DEFAULT 0")
+        connection.execSQL(
+            """
+            WITH positions AS (
+                SELECT id, ROW_NUMBER() OVER (ORDER BY updatedAtEpochMillis, id) AS addedOrder
+                FROM api_studio_workspace_documents
+            )
+            UPDATE api_studio_workspace_documents AS document
+            SET addedOrder = positions.addedOrder FROM positions WHERE positions.id = document.id
+            """.trimIndent(),
+        )
+        // The old sidebar placed HTTP first. Drafts used ID order and saved HTTP requests used table order.
+        connection.execSQL(
+            """
+            WITH positions AS (
+                SELECT id, (SELECT COUNT(*) FROM api_studio_workspace_documents) + ROW_NUMBER() OVER (
+                    ORDER BY CASE WHEN collectionId = 'c-unsaved' THEN id END DESC, rowid DESC
+                ) AS addedOrder
+                FROM saved_requests
+            )
+            UPDATE saved_requests AS request
+            SET addedOrder = positions.addedOrder FROM positions WHERE positions.id = request.id
+            """.trimIndent(),
+        )
+        connection.execSQL("CREATE INDEX index_saved_requests_addedOrder ON saved_requests(addedOrder)")
+        connection.execSQL("CREATE INDEX index_api_studio_workspace_documents_addedOrder ON api_studio_workspace_documents(addedOrder)")
+    }
+}

@@ -1,5 +1,6 @@
 package com.devuloopers.knet.storage.apistudio.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -10,6 +11,7 @@ import androidx.room.PrimaryKey
     indices = [
         Index(value = ["editorId", "updatedAtEpochMillis"]),
         Index(value = ["collectionId", "folderId"]),
+        Index("addedOrder"),
     ],
 )
 data class ApiStudioWorkspaceDocumentEntity(
@@ -25,6 +27,8 @@ data class ApiStudioWorkspaceDocumentEntity(
     val folderId: String?,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
+    @ColumnInfo(defaultValue = "0")
+    val addedOrder: Long = 0L,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -35,6 +39,7 @@ data class ApiStudioWorkspaceDocumentEntity(
         if (payloadVersion != other.payloadVersion) return false
         if (createdAtEpochMillis != other.createdAtEpochMillis) return false
         if (updatedAtEpochMillis != other.updatedAtEpochMillis) return false
+        if (addedOrder != other.addedOrder) return false
         if (id != other.id) return false
         if (editorId != other.editorId) return false
         if (requestKind != other.requestKind) return false
@@ -52,6 +57,7 @@ data class ApiStudioWorkspaceDocumentEntity(
         var result = payloadVersion
         result = 31 * result + createdAtEpochMillis.hashCode()
         result = 31 * result + updatedAtEpochMillis.hashCode()
+        result = 31 * result + addedOrder.hashCode()
         result = 31 * result + id.hashCode()
         result = 31 * result + editorId.hashCode()
         result = 31 * result + requestKind.hashCode()

@@ -33,6 +33,7 @@ import com.devuloopers.knet.ui.desktop.traffic.model.*
 
 /**
  * Right-docked inspection panel using shared :ui:core design tokens and primitives.
+ * @param summaryInOverview Show the summary in the scrollable Overview, keeping navigation at the top.
  */
 @Composable
 fun TrafficInspectorPanel(
@@ -51,6 +52,7 @@ fun TrafficInspectorPanel(
     modifier: Modifier = Modifier,
     protectionState: TrafficProtectionState = TrafficProtectionState(),
     protectionActions: TrafficProtectionActions? = null,
+    summaryInOverview: Boolean = false,
 ) {
     val themeColors = KNetTheme.colors
     val typography = KNetTheme.typography
@@ -73,7 +75,7 @@ fun TrafficInspectorPanel(
         color = themeColors.surface
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            presentation?.let { KNetInspectorSummaryHeader(it.summary) }
+            if (!summaryInOverview) presentation?.let { KNetInspectorSummaryHeader(it.summary) }
             // Top Inspector Navigation Header
             if (selectedTransaction?.rowKind != TrafficRowKind.OPAQUE_FLOW) {
                 KNetTabRow(
@@ -139,7 +141,7 @@ fun TrafficInspectorPanel(
                     ?: InspectorPreparedState.loading(selectedTransaction.transactionId)
                 when (shownTab) {
                     InspectorTab.OVERVIEW -> presentation?.let {
-                        TrafficOverviewPanel(selectedTransaction.transactionId, it, Modifier.fillMaxSize(), onViewQuery = {
+                        TrafficOverviewPanel(selectedTransaction.transactionId, it, Modifier.fillMaxSize(), showSummary = summaryInOverview, onViewQuery = {
                             if (it.graphQLQueryAvailability == GraphQLQueryAvailability.AVAILABLE) {
                                 graphQLRequestSubTab = GraphQLBodySubTab.QUERY
                                 onRequestSubTabSelected(if (selectedPrepared.exchange?.request?.head?.method?.token.equals("GET", true))

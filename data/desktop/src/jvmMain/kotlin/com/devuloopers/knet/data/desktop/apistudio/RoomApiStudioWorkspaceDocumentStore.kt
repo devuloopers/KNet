@@ -147,6 +147,7 @@ private fun ApiStudioWorkspaceDocumentEntity.toDomain(): ApiStudioWorkspaceDocum
         badgeLabel = badgeLabel,
         payloadVersion = payloadVersion,
         payload = payload,
+        addedOrder = addedOrder,
         location = if (persistedCollectionId == null) {
             ApiStudioDocumentLocation.Unsaved
         } else {

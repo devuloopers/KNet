@@ -50,6 +50,9 @@ interface TextInspector {
 val LocalTextInspector = staticCompositionLocalOf<TextInspector?> { null }
 private val LocalHover = staticCompositionLocalOf<PreviewHover?> { null }
 
+/** Exposes the owning preview to interactive content inside the popup only. */
+internal val LocalPreviewHover = staticCompositionLocalOf<PreviewHover?> { null }
+
 /** A token and the visible text location that triggered its hover preview. */
 internal data class PreviewHit(val preview: TextPreview, val anchor: InspectionAnchor)
 
@@ -59,6 +62,7 @@ internal class PreviewHover(private val scope: CoroutineScope) {
         private set
     private var pending: PreviewHit? = null
     private var insidePopup = false
+    private var dismissMenu: (() -> Unit)? = null
     private var timer: Job? = null
 
     fun enter(hit: PreviewHit) {
@@ -69,6 +73,7 @@ internal class PreviewHover(private val scope: CoroutineScope) {
         if (visible?.preview === hit.preview) return
         visible = null
         insidePopup = false
+        dismissMenu = null
         // Follow the pointer during the hover delay, then freeze the anchor while the card is open.
         timer = scope.launch { delay(300); visible = pending }
     }
@@ -88,9 +93,20 @@ internal class PreviewHover(private val scope: CoroutineScope) {
         if (inside) timer?.cancel(cause = null) else if (pending == null) scheduleClose()
     }
 
+    // The menu is a separate popup and can receive the pointer outside the preview's bounds.
+    fun menu(preview: PreviewHit, onDismiss: (() -> Unit)?) {
+        if (visible !== preview) return
+        dismissMenu = onDismiss
+        if (onDismiss != null) timer?.cancel(cause = null) else if (pending == null) scheduleClose()
+    }
+
+    fun escape() {
+        dismissMenu?.invoke() ?: dismiss()
+    }
+
     private fun scheduleClose() {
         timer?.cancel(cause = null)
-        if (!insidePopup) timer = scope.launch { delay(200); dismiss() }
+        if (!insidePopup && dismissMenu == null) timer = scope.launch { delay(200); dismiss() }
     }
 
     fun detach(previews: List<TextPreview>) {
@@ -101,6 +117,7 @@ internal class PreviewHover(private val scope: CoroutineScope) {
         timer?.cancel(cause = null)
         pending = null
         insidePopup = false
+        dismissMenu = null
         visible = null
     }
 }
@@ -109,11 +126,11 @@ internal class PreviewHover(private val scope: CoroutineScope) {
 class InspectionWindowKeys {
     internal var hover: PreviewHover? = null
 
-    /** Consumes [event] only when Escape dismisses a visible inspection popup. */
+    /** Consumes Escape for the active inspection menu or its containing preview. */
     fun handle(event: KeyEvent): Boolean {
         val current = hover ?: return false
         if (event.key != Key.Escape || event.type != KeyEventType.KeyDown || current.visible == null) return false
-        current.dismiss()
+        current.escape()
         return true
     }
 }
@@ -145,7 +162,7 @@ fun TextInspectionHost(inspector: TextInspector?, modifier: Modifier = Modifier,
     }
     Box(modifier.onGloballyPositioned { workspace = it.boundsInWindow().roundToIntRect() }.onPreviewKeyEvent {
         if (it.key == Key.Escape && it.type == KeyEventType.KeyDown && hover.visible != null) {
-            hover.dismiss()
+            hover.escape()
             true
         } else false
     }) {
@@ -169,7 +186,9 @@ fun TextInspectionHost(inspector: TextInspector?, modifier: Modifier = Modifier,
                 Box(Modifier.widthIn(max = with(density) { position.maxWidth.toDp() })
                     .heightIn(max = with(density) { position.maxHeight.toDp() })
                     .platformHoverEvents({ hover.popup(true) }, {}, { hover.popup(false) })) {
-                    CompositionLocalProvider(LocalClipboard provides clipboard) { preview.preview.content() }
+                    CompositionLocalProvider(LocalClipboard provides clipboard, LocalPreviewHover provides hover) {
+                        preview.preview.content()
+                    }
                 }
             }
         }

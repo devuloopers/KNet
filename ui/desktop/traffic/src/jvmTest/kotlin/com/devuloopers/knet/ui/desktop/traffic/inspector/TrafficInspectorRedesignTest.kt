@@ -2,6 +2,8 @@ package com.devuloopers.knet.ui.desktop.traffic.inspector
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.layout.onSizeChanged
@@ -451,6 +453,40 @@ class TrafficInspectorRedesignTest {
                     }
                 }
             }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun `docked inspector pins tabs while overview scrolls in a short pane`() = EventQueue.invokeAndWait {
+        val exchange = exchange(headers = listOf(header("content-type", "text/event-stream")))
+        val tab = mutableStateOf(InspectorTab.OVERVIEW)
+        ImageComposeScene(520, 210, coroutineContext = UnconfinedTestDispatcher(), content = { KNetTheme {
+            TrafficInspectorPanel(exchange.toTrafficRowUiState(), tab.value,
+                preparedState = prepared(exchange), summaryInOverview = true, onTabSelected = { tab.value = it })
+        }}).use { scene ->
+            scene.frame()
+            val labels = listOf("Overview", "Request", "Response", "Events", "Timeline")
+            fun tabs() = labels.map { label -> scene.nodes().first { it.text() == label }.boundsInRoot }
+            val pinned = tabs()
+            assertTrue(pinned.all { it.top >= 0f && it.bottom <= 45f && it.width > 0f })
+            fun endpoint() = scene.nodes().first { it.text().startsWith("https://api.example.test") }
+            val initialEndpoint = endpoint().boundsInRoot
+            assertTrue(initialEndpoint.top > pinned.first().bottom)
+            assertTrue(scene.nodes().any {
+                "Copy to clipboard" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() &&
+                    it.boundsInRoot.top > pinned.first().bottom
+            })
+            scene.sendPointerEvent(PointerEventType.Scroll, Offset(260f, 125f), scrollDelta = Offset(0f, 6f))
+            scene.frame()
+            assertEquals(pinned, tabs())
+            assertTrue(endpoint().boundsInRoot.top < initialEndpoint.top)
+            assertTrue(scene.nodes().any { it.text() == "Connection" && it.boundsInRoot.height > 0f })
+
+            tab.value = InspectorTab.RESPONSE
+            scene.frame()
+            assertEquals(pinned, tabs())
+            assertFalse(scene.texts().any { it.startsWith("https://api.example.test") })
+            assertTrue(scene.nodes().any { it.text() == "Body" && it.boundsInRoot.height > 0f })
         }
     }
 

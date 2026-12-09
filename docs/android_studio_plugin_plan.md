@@ -48,7 +48,7 @@ $studio = 'C:/Program Files/Android/Android Studio1'
 .\gradlew.bat "-Pknet.androidStudioPath=$studio" :products:idePlugin:buildPlugin
 ```
 
-Open **KNet** from Android Studio’s tool-window bar. Opening the live workspace launches the bundled
+Open **KNet** from the Android Studio or IntelliJ IDEA tool-window bar. Opening the live workspace launches the bundled
 KNet process and loads its saved traffic. **Connect Device** opens the shared Desktop workspace
 with **Wi-Fi Proxy Setup** and **Connect Companion App** cards. Each card opens its setup drawer
 on the right. **Pair Companion** in the Traffic toolbar goes directly to the Companion drawer.
@@ -78,7 +78,7 @@ the workspace, and Close uses the clicked tab's registration identity.
 **API Studio** opens the shared Desktop Collections sidebar and HTTP, WebSocket, GraphQL WS, and
 gRPC editors inside the docked workspace. **Send to API Studio** opens a captured request from
 Traffic. The IDE profile's runtime stores collections and drafts and executes requests, native
-sessions, scripts, and exports. Android Studio supplies the theme and renderer.
+sessions, scripts, and exports. The host IDE supplies the theme and renderer.
 The packaged editor check covered all four tabs, scrolling, and navigation. Loopback checks covered
 HTTP execution and Traffic handoff, response copy and HAR export, WebSocket messages, a GraphQL WS
 subscription, and gRPC descriptor import and invocation. The IDE host uses the Lifecycle Compose
@@ -86,14 +86,18 @@ adapter compatible with Studio 261 and the IDE's coroutine library.
 
 ## Marketplace package
 
-The plugin descriptor targets Android Studio on platform branch 261. The ZIP contains the IDE
-workspace in `lib/` and the separate runtime in `runtime/lib/`. The package check verifies that the
-proxy engine and Netty are absent from the IDE classpath. Run JetBrains Plugin Verifier against each
-Android Studio build included in the release qualification.
+The KNet plugin uses the shared IntelliJ Platform and Compose modules on branches 261 through 263.
+The Marketplace plugin ID remains `com.devuloopers.knet.androidstudio` for updates to existing installations.
+The ZIP contains the IDE workspace in `lib/` and the separate runtime in `runtime/lib/`. The package
+check verifies that the proxy engine and Netty are absent from the IDE classpath.
+
+Set both SDK paths to verify the same ZIP on Android Studio and IntelliJ IDEA. When both paths are
+set, Gradle compiles against Android Studio and includes both SDKs in Plugin Verifier.
 
 ```powershell
 $studio = 'C:/Program Files/Android/Android Studio1'
-.\gradlew.bat "-Pknet.androidStudioPath=$studio" verifyArchitectureFoundation `
+$idea = 'C:/Program Files/JetBrains/IntelliJ IDEA 2026.3.1'
+.\gradlew.bat "-Pknet.androidStudioPath=$studio" "-Pknet.intellijIdeaPath=$idea" verifyArchitectureFoundation `
   :products:idePlugin:verifyKNetRuntimeIsolation :products:idePlugin:verifyPluginStructure `
   :products:idePlugin:verifyPlugin
 ```

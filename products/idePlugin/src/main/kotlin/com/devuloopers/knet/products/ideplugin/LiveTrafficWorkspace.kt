@@ -375,6 +375,7 @@ internal fun LiveTrafficWorkspace(
                         activeRequestSubTab = requestTab,
                         activeResponseSubTab = responseTab,
                         preparedState = preparedState,
+                        summaryInOverview = true,
                         protocolMessages = messages,
                         onProtocolMessageSelected = selectMessage,
                         onLoadMoreProtocolMessages = loadMessages,

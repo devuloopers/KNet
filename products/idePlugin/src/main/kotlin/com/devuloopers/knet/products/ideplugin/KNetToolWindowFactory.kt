@@ -23,6 +23,7 @@ import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.ui.content.ContentFactory
 
 /** Hosts the KNet workspace in a project-scoped IDE tool window, including during indexing. */
+@JvmDefaultWithoutCompatibility
 class KNetToolWindowFactory : ToolWindowFactory, DumbAware {
     /** Creates workspace content and binds its renderer and theme listener to the content lifetime. */
     @OptIn(ExperimentalComposeUiApi::class)
@@ -46,7 +47,7 @@ class KNetToolWindowFactory : ToolWindowFactory, DumbAware {
             subscribe(EditorColorsManager.TOPIC, EditorColorsListener { theme = readIdeKNetTheme() })
         }
         toolWindow.contentManager.addContent(content)
-        val toolbar = installDockedIdeToolbar(toolWindow, lifetime)
+        val toolbar = installDockedIdeToolbar(toolWindow, panel, lifetime)
         val pluginVersion = knetPluginDescriptor()?.version?.takeIf(String::isNotBlank)
         val dimensions = KNetDimensions.copy(workspaceTabGap = KNetSpacing.sm)
         panel.setContent {

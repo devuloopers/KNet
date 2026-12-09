@@ -98,11 +98,14 @@ object SidebarTreeMapper {
             .filterNot(SidebarRequestItem::isUnsaved)
             .groupBy { requireNotNull(it.folderId) }
         val mergedFolders = folders.map { folder ->
-            folder.copy(requests = folder.requests + savedByFolderId[folder.id].orEmpty())
+            folder.copy(requests = (folder.requests + savedByFolderId[folder.id].orEmpty()).newestFirst())
         }
-        return mergedFolders to (httpDrafts + workspaceDrafts)
+        return mergedFolders to (httpDrafts + workspaceDrafts).newestFirst()
     }
 }
+
+private fun List<SidebarRequestItem>.newestFirst(): List<SidebarRequestItem> =
+    sortedByDescending { it.document?.addedOrder ?: requireNotNull(it.workspaceDocument).addedOrder }
 
 private fun RequestDescriptor.toSidebarDescriptor(): SidebarRequestDescriptor = SidebarRequestDescriptor(
     kind = kind,

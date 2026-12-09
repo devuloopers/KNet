@@ -5,6 +5,10 @@ header owns protocol/method identity, the complete copyable URL or destination, 
 metrics. Request, Response, Timeline and API Studio export remain available for HTTP exchanges. Technical
 identifiers are collapsed by default. All overview sections scroll together; there is no fixed semantic footer.
 
+In the IDE plugin, the inspector tabs stay at the top of the docked pane. The endpoint header,
+copyable URL, and summary metrics scroll with Overview, leaving more room for Request, Response,
+Timeline, and protocol message content.
+
 ## Inspecting a JWT
 
 In Traffic or API Studio, hover over an underlined token in a header, cookie, query parameter, form field,
@@ -22,9 +26,9 @@ time, including the offset in effect at each timestamp. When the local offset is
 row covers both. The JSON retains the original numeric claims.
 
 For a token embedded in a text body, select the value and choose **Decode selected text as JWT** from the
-editor context menu. For a token copied from another application, open **JWT decoder** in the navigation rail.
-Both accept a raw token or an HTTP Bearer value. Decoder input lives in memory and is discarded when the
-dialog or screen closes. Copy actions write to the system clipboard only when invoked.
+editor context menu. The decoder dialog accepts a raw token or an HTTP Bearer value. Decoder input lives
+in memory and is discarded when the dialog closes. Copy actions write to the system clipboard only when
+invoked.
 
 The formatter inspects compact signed JWTs locally, with a maximum token length of 65,536 characters and
 a JSON nesting limit of 64. The signature and issuer are unverified. Explicit decoding explains encrypted

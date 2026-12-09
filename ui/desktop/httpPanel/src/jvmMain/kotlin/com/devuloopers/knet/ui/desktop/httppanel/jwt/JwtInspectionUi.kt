@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.text.selection.DisableSelection
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material3.HorizontalDivider
@@ -25,6 +24,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -41,6 +41,7 @@ import com.devuloopers.knet.ui.core.components.button.KNetIconButton
 import com.devuloopers.knet.ui.core.components.dialog.KNetDialog
 import com.devuloopers.knet.ui.core.components.input.InputFieldConfig
 import com.devuloopers.knet.ui.core.components.input.KNetTextField
+import com.devuloopers.knet.ui.core.components.inspection.InspectionSelectionContainer
 import com.devuloopers.knet.ui.core.components.inspection.TextInspectionHost
 import com.devuloopers.knet.ui.core.components.inspection.TextInspector
 import com.devuloopers.knet.ui.core.components.inspection.TextPreview
@@ -76,6 +77,7 @@ fun JwtInspectionHost(modifier: Modifier = Modifier, content: @Composable () -> 
 @Composable
 fun JwtDecoderDialog(initial: String = "", onDismissRequest: () -> Unit) {
     val maxHeight = inspectionPreviewMaxHeight()
+    val clipboard = LocalClipboard.current
     KNetDialog(onDismissRequest = onDismissRequest) {
         val inputFocus = remember { FocusRequester() }
         LaunchedEffect(inputFocus) { inputFocus.requestFocus() }
@@ -99,7 +101,9 @@ fun JwtDecoderDialog(initial: String = "", onDismissRequest: () -> Unit) {
                 )
                 KNetIconButton(onDismissRequest, KNetIcons.Close, "Close JWT decoder")
             }
-            JwtDecoderForm(initial, maxHeight, Modifier.focusRequester(inputFocus))
+            CompositionLocalProvider(LocalClipboard provides clipboard) {
+                JwtDecoderForm(initial, maxHeight, Modifier.focusRequester(inputFocus))
+            }
         }
     }
 }
@@ -142,17 +146,8 @@ internal class JwtTextInspector(private val select: (String) -> Unit) : TextInsp
     }
 }
 
-/** Standalone local paste surface. Input and results live only while this screen is composed. */
 @Composable
-fun JwtDecoderScreen(modifier: Modifier = Modifier) {
-    Column(modifier.padding(KNetTheme.spacing.lg), verticalArrangement = Arrangement.spacedBy(KNetTheme.spacing.md)) {
-        Text("JWT decoder", style = KNetTheme.typography.heading, color = KNetTheme.colors.textPrimary)
-        JwtDecoderForm("", inspectionPreviewMaxHeight())
-    }
-}
-
-@Composable
-private fun JwtDecoderForm(initial: String, maxPreviewHeight: Dp, inputModifier: Modifier = Modifier) {
+private fun JwtDecoderForm(initial: String, maxPreviewHeight: Dp, inputModifier: Modifier) {
     var text by remember(initial) { mutableStateOf(initial) }
     val result = remember(text) { JwtDecoder.inspect(text) }
     Column(Modifier.widthIn(max = KNetTheme.dimensions.dialogWidthLarge).fillMaxWidth(),
@@ -196,7 +191,7 @@ private fun JwtCard(result: JwtInspection.Signed, modifier: Modifier = Modifier)
     ) {
         JwtPreviewTitle()
         Box {
-            SelectionContainer {
+            InspectionSelectionContainer {
                 LazyColumn(state = listState, contentPadding = PaddingValues(
                     start = spacing.md, end = maxOf(spacing.md, scrollbarGutter), bottom = spacing.md)) {
                     item(key = "dates") { JwtExpirySummary(result.dates) }

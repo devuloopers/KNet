@@ -258,6 +258,38 @@ class CollectionsViewModelTest {
         assertEquals("Lab/UnaryEcho", viewModel.uiState.value.collections.single().requests.single().name)
     }
 
+    @Test
+    fun `sidebar interleaves HTTP and contributed editors by when each joined its list`() = runTest {
+        val location = ApiStudioDocumentLocation.Collection("collection-1", "folder-1")
+        val olderSaved = request("saved-http").copy(addedOrder = 2)
+        val newestSaved = request("new-saved-http").copy(addedOrder = 8)
+        val olderDraft = request("draft-http").copy(addedOrder = 1)
+        val newestDraft = request("new-draft-http").copy(addedOrder = 7)
+        val repository = SidebarRepository().apply {
+            collections.value = listOf(ApiCollection(location.collectionId, "Lab", listOf(
+                CollectionFolder(location.folderId, "Requests", requests = listOf(olderSaved, newestSaved)),
+            )))
+            drafts.value = listOf(olderDraft, newestDraft)
+        }
+        val workspaceStore = WorkspaceStore(
+            workspaceDocument("grpc-saved", location, addedOrder = 6),
+            workspaceDocument("grpc-draft", ApiStudioDocumentLocation.Unsaved, addedOrder = 5),
+        )
+        val viewModel = createViewModel(repository, workspaceStore = workspaceStore)
+        testDispatcher.scheduler.advanceUntilIdle()
+        fun assertOrder() {
+            val state = viewModel.uiState.value
+            assertEquals(listOf(newestSaved.id, "grpc-saved", olderSaved.id), state.collections.single().requests.map { it.id })
+            assertEquals(listOf(newestDraft.id, "grpc-draft", olderDraft.id), state.unsavedRequests.map { it.id })
+        }
+        assertOrder()
+        workspaceStore.renameDocument("grpc-draft", "Renamed draft")
+        workspaceStore.renameDocument("grpc-saved", "Renamed saved request")
+        repository.drafts.value = listOf(newestDraft, olderDraft.copy(name = "Edited HTTP request"))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertOrder()
+    }
+
     private fun createViewModel(
         repository: SidebarRepository,
         describeRequestUseCase: DescribeRequestUseCase = DescribeRequestUseCase(
@@ -392,7 +424,7 @@ class CollectionsViewModelTest {
     }
 }
 
-private fun workspaceDocument(id: String, location: ApiStudioDocumentLocation): ApiStudioWorkspaceDocument =
+private fun workspaceDocument(id: String, location: ApiStudioDocumentLocation, addedOrder: Long = 0L): ApiStudioWorkspaceDocument =
     ApiStudioWorkspaceDocument(
         id = id,
         editorId = ApiStudioEditorId.GRPC,
@@ -403,6 +435,7 @@ private fun workspaceDocument(id: String, location: ApiStudioDocumentLocation): 
         payloadVersion = 1,
         payload = byteArrayOf(),
         location = location,
+        addedOrder = addedOrder,
     )
 
 private fun ApiStudioWorkspaceDocument.rebuild(
@@ -423,4 +456,5 @@ private fun ApiStudioWorkspaceDocument.rebuild(
     payloadVersion = payloadVersion,
     payload = payload,
     location = location,
+    addedOrder = addedOrder,
 )

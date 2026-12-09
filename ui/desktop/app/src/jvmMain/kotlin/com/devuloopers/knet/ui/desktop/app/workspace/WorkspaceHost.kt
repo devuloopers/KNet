@@ -43,7 +43,6 @@ import com.devuloopers.knet.ui.desktop.certificate.view.CertificateManagerScreen
 import com.devuloopers.knet.ui.desktop.certificate.viewmodel.CertificateViewModel
 import com.devuloopers.knet.ui.desktop.connectivity.view.ConnectDeviceScreen
 import com.devuloopers.knet.ui.desktop.connectivity.viewmodel.ConnectDeviceViewModel
-import com.devuloopers.knet.ui.desktop.httppanel.jwt.JwtDecoderScreen
 import com.devuloopers.knet.ui.desktop.httppanel.jwt.JwtInspectionHost
 import com.devuloopers.knet.ui.desktop.traffic.view.TrafficScreen
 import com.devuloopers.knet.ui.desktop.traffic.model.TrafficInterceptionUiState
@@ -211,7 +210,6 @@ fun KNetWorkspaceHost(
                 )
             }
 
-            DesktopDestination.JwtDecoder -> JwtDecoderScreen(Modifier.fillMaxSize())
 
             DesktopDestination.ApiStudio -> JwtInspectionHost(Modifier.fillMaxSize()) {
                 ApiStudioScreen(

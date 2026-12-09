@@ -24,13 +24,16 @@ repositories {
 
 kotlin { jvmToolchain(21) }
 
+val androidStudioPath = providers.gradleProperty("knet.androidStudioPath")
+val intellijIdeaPath = providers.gradleProperty("knet.intellijIdeaPath")
+
 val knetRuntimeDistribution by configurations.creating {
     isCanBeConsumed = false
 }
 
 dependencies {
     intellijPlatform {
-        local(providers.gradleProperty("knet.androidStudioPath"))
+        local(androidStudioPath.orElse(intellijIdeaPath))
         composeUI()
     }
     implementation(project(":application:desktop"))
@@ -111,12 +114,13 @@ intellijPlatform {
     pluginConfiguration {
         ideaVersion {
             sinceBuild = "261"
-            untilBuild = "261.*"
+            untilBuild = "263.*"
         }
     }
     pluginVerification {
         ides {
-            local(providers.gradleProperty("knet.androidStudioPath"))
+            androidStudioPath.orNull?.let { local(it) }
+            intellijIdeaPath.orNull?.let { local(it) }
         }
     }
 }

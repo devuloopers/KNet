@@ -67,6 +67,7 @@ fun KNetDialog(
  * Confirmation dialog with explicit confirm and dismiss actions.
  *
  * [onConfirm] owns the post-confirm state transition, including dismissal when appropriate.
+ * @param confirmVariant Style of the confirm action, including [ButtonVariant.Danger] for destructive actions.
  */
 @Composable
 fun ConfirmDialog(
@@ -76,7 +77,8 @@ fun ConfirmDialog(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     confirmText: String = "Confirm",
-    dismissText: String = "Cancel"
+    dismissText: String = "Cancel",
+    confirmVariant: ButtonVariant = ButtonVariant.Primary,
 ) {
     val themeColors = KNetTheme.colors
     val typography = KNetTheme.typography
@@ -105,7 +107,7 @@ fun ConfirmDialog(
                 }
                 KNetButton(
                     onClick = onConfirm,
-                    variant = ButtonVariant.Primary,
+                    variant = confirmVariant,
                     modifier = Modifier.weight(1f).padding(start = 4.dp)
                 ) {
                     Text(confirmText)

@@ -15,9 +15,22 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ProtocolDocumentDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertWorkspaceDocument(document: ApiStudioWorkspaceDocumentEntity)
+    suspend fun writeWorkspaceDocument(document: ApiStudioWorkspaceDocumentEntity)
 
-    @Query("SELECT * FROM api_studio_workspace_documents ORDER BY updatedAtEpochMillis DESC, id DESC")
+    @Query(NEXT_API_STUDIO_ADDED_ORDER)
+    suspend fun nextDocumentAddedOrder(): Long
+
+    /** Allocate from the same order as HTTP requests so the sidebar can interleave editors. */
+    @Transaction
+    suspend fun insertWorkspaceDocument(document: ApiStudioWorkspaceDocumentEntity) {
+        val current = workspaceDocument(document.id)
+        val addedOrder = current
+            ?.takeIf { it.collectionId == document.collectionId && it.folderId == document.folderId }
+            ?.addedOrder ?: nextDocumentAddedOrder()
+        writeWorkspaceDocument(document.copy(addedOrder = addedOrder))
+    }
+
+    @Query("SELECT * FROM api_studio_workspace_documents ORDER BY addedOrder DESC, id DESC")
     fun observeWorkspaceDocuments(): Flow<List<ApiStudioWorkspaceDocumentEntity>>
 
     @Query("SELECT * FROM api_studio_workspace_documents WHERE id = :id LIMIT 1")
@@ -65,6 +78,8 @@ interface ProtocolDocumentDao {
         UPDATE api_studio_workspace_documents
         SET name = :name,
             nameOrigin = :nameOrigin,
+            addedOrder = CASE WHEN collectionId IS :collectionId AND folderId IS :folderId
+                              THEN addedOrder ELSE ($NEXT_API_STUDIO_ADDED_ORDER) END,
             collectionId = :collectionId,
             folderId = :folderId,
             updatedAtEpochMillis = :updatedAtEpochMillis

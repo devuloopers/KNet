@@ -5,6 +5,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -13,6 +14,54 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class KNetDatabaseMigrationTest {
+    @Test fun `version 39 preserves saved and draft sidebar order when adding stable positions`() = runBlocking {
+        val root = Files.createTempDirectory("knet-v39-request-order-").toFile()
+        val file = root.resolve("traffic.db")
+        try {
+            createDatabaseFromExportedSchema(file, 39)
+            BundledSQLiteDriver().open(file.absolutePath).use { connection ->
+                for ((id, collection) in listOf("saved-z" to "saved", "saved-a" to "saved", "draft-z" to "c-unsaved", "draft-a" to "c-unsaved")) {
+                    connection.execSQL(
+                        """
+                        INSERT INTO saved_requests (
+                            id, folderId, collectionId, name, method, url, headersJson, bodyType, bodyContent,
+                            authType, authToken, expectedStatus, authUsername, authPassword, apiKeyName, apiKeyValue,
+                            apiKeyLocation, oauthHeaderPrefix, awsAccessKey, awsSecretKey, awsRegion, awsService,
+                            preRequestScript, testScript, scriptLanguage
+                        ) VALUES (
+                            '$id', 'folder', '$collection', '$id', 'GET', 'https://example.test', '[]', 'NONE', '',
+                            'NONE', '', 200, '', '', '', '', '', '', '', '', '', '', '', '', 'JAVASCRIPT'
+                        )
+                        """.trimIndent(),
+                    )
+                }
+                connection.execSQL(
+                    """
+                    INSERT INTO api_studio_workspace_documents VALUES
+                        ('w-a','websocket','websocket','a','GENERATED','WS',1,X'01',NULL,NULL,1,5),
+                        ('w-z','websocket','websocket','z','GENERATED','WS',1,X'02',NULL,NULL,2,5),
+                        ('g-a','grpc','grpc','grpc','GENERATED','gRPC',1,X'03','saved','folder',2,6)
+                    """.trimIndent(),
+                )
+            }
+            val database = DatabaseFactory.create(file)
+            try {
+                val requests = database.collectionDao().getAllRequestsFlow().first()
+                val protocols = database.protocolDocumentDao().observeWorkspaceDocuments().first()
+                assertEquals(listOf("saved-z", "saved-a"), requests.filter { it.collectionId == "saved" }.map { it.id })
+                assertEquals(listOf("draft-a", "draft-z"), requests.filter { it.collectionId == "c-unsaved" }.map { it.id })
+                assertEquals(listOf("g-a", "w-z", "w-a"), protocols.map { it.id })
+                val orders = requests.map { it.addedOrder } + protocols.map { it.addedOrder }
+                assertEquals((7L downTo 1L).toList(), orders)
+                val legacy = requests.first { it.id == "saved-z" }
+                database.collectionDao().insertRequest(legacy.copy(name = "Edited", addedOrder = 0))
+                assertEquals(legacy.addedOrder, database.collectionDao().getRequestById(legacy.id)?.addedOrder)
+            } finally {
+                database.close()
+            }
+        } finally { root.deleteRecursively() }
+    }
+
     @Test fun `version 38 separates libraries without changing any existing device behavior`() = runBlocking {
         for (deviceCount in listOf(0, 2)) {
             val root = Files.createTempDirectory("knet-v38-library-").toFile()
@@ -73,7 +122,7 @@ class KNetDatabaseMigrationTest {
 
     @Test
     fun `every retained schema generation migrates without deleting canonical sessions`() {
-        listOf(13, 18, 22, 24, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38).forEach { version ->
+        listOf(13, 18, 22, 24, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39).forEach { version ->
             val root = Files.createTempDirectory("knet-v$version-migration-").toFile()
             val databaseFile = root.resolve("traffic.db")
             try {

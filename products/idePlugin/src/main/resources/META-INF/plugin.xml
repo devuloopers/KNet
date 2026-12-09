@@ -3,7 +3,7 @@
     <name>KNet</name>
     <vendor url="https://github.com/devuloopers">Devuloopers</vendor>
     <description><![CDATA[
-        <p>KNet is an open-source network inspector and API Studio for Android Studio. Open the KNet tool window to start a local proxy and inspect requests from an emulator, a test client, or the KNet Companion app.</p>
+        <p>KNet is an open-source network inspector and API Studio for Android Studio and IntelliJ IDEA. Open the KNet tool window to start a local proxy and inspect requests from an emulator, a test client, or the KNet Companion app.</p>
         <ul>
             <li>Inspect HTTP, HTTPS, GraphQL, WebSocket, gRPC, and Server-Sent Events traffic.</li>
             <li>Replay requests in API Studio, work with breakpoints, and apply network conditions.</li>
@@ -11,9 +11,8 @@
         </ul>
         <p>KNet runs its proxy in a separate local process and stores captures and API Studio workspaces on your machine. HTTPS inspection requires trusting the KNet certificate on the client used for testing.</p>
     ]]></description>
-    <change-notes><![CDATA[<p>Initial Android Studio release of the KNet network inspector and API Studio.</p>]]></change-notes>
+    <change-notes><![CDATA[<p>Supports Android Studio and IntelliJ IDEA.</p>]]></change-notes>
     <depends>com.intellij.modules.platform</depends>
-    <depends>com.intellij.modules.androidstudio</depends>
     <dependencies>
         <module name="intellij.libraries.skiko"/>
         <module name="intellij.platform.compose"/>
@@ -21,6 +20,7 @@
         <module name="intellij.libraries.compose.runtime.desktop"/>
     </dependencies>
     <extensions defaultExtensionNs="com.intellij">
-        <toolWindow id="KNet" anchor="bottom" factoryClass="com.devuloopers.knet.products.ideplugin.KNetToolWindowFactory"/>
+        <toolWindow id="KNet" anchor="bottom" icon="/icons/knetToolWindow.svg"
+                    factoryClass="com.devuloopers.knet.products.ideplugin.KNetToolWindowFactory"/>
     </extensions>
 </idea-plugin>

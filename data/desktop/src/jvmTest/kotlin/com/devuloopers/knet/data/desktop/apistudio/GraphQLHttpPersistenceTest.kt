@@ -29,9 +29,9 @@ class GraphQLHttpPersistenceTest {
             val first = DatabaseFactory.create(file)
             try {
                 val repository = CollectionsRepositoryImpl(first.collectionDao())
-                for (request in requests) {
+                for ((index, request) in requests.withIndex()) {
                     repository.saveUnsavedRequest(request)
-                    assertEquals(request, repository.getRequestById(request.id))
+                    assertEquals(request.copy(addedOrder = index * 2L + 1), repository.getRequestById(request.id))
                     repository.saveUnsavedToNewCollectionTx(ApiCollection("collection-${request.id}", "GraphQL"),
                         CollectionFolder("folder-${request.id}", "Requests"), request.copy(id = "saved-${request.id}"), request.id)
                     assertNull(repository.getRequestById(request.id))
@@ -40,9 +40,9 @@ class GraphQLHttpPersistenceTest {
             val restarted = DatabaseFactory.create(file)
             try {
                 val repository = CollectionsRepositoryImpl(restarted.collectionDao())
-                for (request in requests) {
+                for ((index, request) in requests.withIndex()) {
                     val restored = assertNotNull(repository.getRequestById("saved-${request.id}"))
-                    assertEquals(request.copy(id = "saved-${request.id}"), restored)
+                    assertEquals(request.copy(id = "saved-${request.id}", addedOrder = index * 2L + 2), restored)
                     val facts = GraphQLHttpRequestFormatter.inspect(restored.method.token, restored.url, body = restored.body.content.encodeToByteArray())!!
                     assertEquals("Read", facts.selectedOperation?.name)
                     if (restored.method == HttpMethod.GET) assertEquals("", restored.body.content)

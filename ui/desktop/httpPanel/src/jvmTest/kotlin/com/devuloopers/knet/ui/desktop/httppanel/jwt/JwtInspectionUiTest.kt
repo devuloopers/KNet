@@ -101,10 +101,59 @@ class JwtInspectionUiTest {
         }
     }
 
+    @Test fun `the selection menu copies only the selected claim text and keeps the hover preview open`() {
+        val prefix = "a".repeat(40)
+        val selected = "selection"
+        val claimValue = prefix + selected
+        val value = encoder.encode("""{"alg":"HS256","kid":"$claimValue"}""".encodeToByteArray()) +
+            "." + token.substringAfter('.')
+        scene(1000, 620, content = {
+            AuthEditor(AuthState(authType = AuthType.BEARER_TOKEN, bearerToken = value), {})
+        }) {
+            val input = nodes().first { it.config.getOrNull(SemanticsProperties.EditableText)?.text == value }
+            move(input.boundsInWindow.center)
+            advance(350)
+            val claim = nodes().first { it.text().contains(claimValue) }
+            val layouts = mutableListOf<TextLayoutResult>()
+            assertTrue(claim.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+            val layout = layouts.single()
+            val start = layout.layoutInput.text.text.indexOf(selected)
+            val from = layout.getBoundingBox(start)
+            val to = layout.getBoundingBox(start + selected.lastIndex)
+            val startPoint = claim.boundsInWindow.topLeft + Offset(from.left + 0.5f, from.center.y)
+            val endPoint = claim.boundsInWindow.topLeft + Offset(to.right - 0.5f, to.center.y)
+            drag(startPoint, endPoint)
+            val clickPoint = (startPoint + endPoint) / 2f
+            click(clickPoint, PointerButton.Secondary)
+            val pointOutsidePreview = label("Ctrl/Cmd+C").boundsInWindow.center
+            val previewRight = nodes().first { it.config.contains(SemanticsActions.ScrollToIndex) }.boundsInWindow.right
+            assertTrue(pointOutsidePreview.x > previewRight,
+                "Copy menu at $pointOutsidePreview should extend past preview right $previewRight, claim at ${claim.boundsInWindow}")
+            move(pointOutsidePreview)
+            advance(600)
+            assertTrue(hasPreview(), "Moving into the Copy menu must keep the preview open")
+            val pointInsidePreview = Offset(clickPoint.x + 20f, pointOutsidePreview.y)
+            click(pointInsidePreview)
+            assertEquals(selected, runBlocking { clipboard.readPlainText() })
+            assertFalse(nodes().any { it.text() == "Ctrl/Cmd+C" })
+            advance(250)
+            assertTrue(hasPreview(), "Copy should keep the card open while the pointer is over it")
+            click(clickPoint, PointerButton.Secondary)
+            label("Ctrl/Cmd+C")
+            escape()
+            frame()
+            assertFalse(nodes().any { it.text() == "Ctrl/Cmd+C" })
+            assertTrue(hasPreview(), "Escape should dismiss the menu first")
+            move(Offset(2f, 618f))
+            advance(250)
+            assertFalse(hasPreview())
+        }
+    }
+
     @Test fun `new tokens start with all header fields and payload expanded independently`() {
         val header = """{"alg":"HS256","typ":"JWT","kid":"key-one"}"""
         val value = encoder.encode(header.encodeToByteArray()) + "." + token.substringAfter('.')
-        scene(650, 600, content = { JwtDecoderScreen(Modifier.fillMaxSize()) }) {
+        scene(650, 600, content = { JwtDecoderDialog(onDismissRequest = {}) }) {
             fun paste(value: String) {
                 val field = nodes().first { it.config.contains(SemanticsActions.SetText) }
                 field.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(value))
@@ -171,7 +220,7 @@ class JwtInspectionUiTest {
     }
 
     @Test fun `paste and clear release the current preview and explain encrypted input`() {
-        scene(420, 460, content = { JwtDecoderScreen(Modifier.fillMaxSize()) }) {
+        scene(420, 460, content = { JwtDecoderDialog(onDismissRequest = {}) }) {
             fun input() = nodes().first { it.config.contains(SemanticsActions.SetText) }
             fun paste(value: String) {
                 input().config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(value))
@@ -304,7 +353,7 @@ class JwtInspectionUiTest {
         val times = listOf(1546387200L, 1546397200L, 1546407200L)
         val claims = """{"exp":${times[0]},"iat":${times[1]},"nbf":${times[2]}}"""
         val value = token.substringBefore('.') + "." + encoder.encode(claims.encodeToByteArray()) + "." + token.substringAfterLast('.')
-        scene(740, 900, content = { JwtDecoderScreen(Modifier.fillMaxSize()) }) {
+        scene(740, 900, content = { JwtDecoderDialog(onDismissRequest = {}) }) {
             nodes().first { it.config.contains(SemanticsActions.SetText) }.config[SemanticsActions.SetText].action!!
                 .invoke(androidx.compose.ui.text.AnnotatedString(value))
             frame()
@@ -374,6 +423,14 @@ class JwtInspectionUiTest {
             frame()
         }
         fun move(point: Offset) { scene.sendPointerEvent(PointerEventType.Move, point); frame() }
+        fun drag(from: Offset, to: Offset) {
+            move(from)
+            val buttons = PointerButtons(isPrimaryPressed = true)
+            scene.sendPointerEvent(PointerEventType.Press, from, buttons = buttons, button = PointerButton.Primary)
+            scene.sendPointerEvent(PointerEventType.Move, to, buttons = buttons)
+            scene.sendPointerEvent(PointerEventType.Release, to, button = PointerButton.Primary)
+            frame()
+        }
         fun nodes(): List<SemanticsNode> {
             fun descend(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::descend)
             return scene.semanticsOwners.flatMap { descend(it.rootSemanticsNode) }

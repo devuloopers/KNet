@@ -57,8 +57,10 @@ credential store, CA private key, registered-device trust record or active rule 
 Recorded policy/network-condition explanations are historical metadata only.
 
 Preparation copies an isolated private spool before selecting a destination. Switching source/document
-or clearing live traffic afterward cannot redirect the export. Saving uses a native file dialog with the
-chosen extension, background chunked I/O, progress, cancellation, fsync and atomic destination replacement.
+or clearing live traffic afterward cannot redirect the export. The native file dialog accepts custom
+names and adds the chosen format's extension when omitted. If the resulting filename already exists,
+the dialog asks for overwrite confirmation on that filename. Saving uses background chunked I/O,
+progress, cancellation, fsync and atomic destination replacement.
 An unavailable atomic move fails instead of exposing a partially copied final file. Temporary destination
 files are removed on failure/cancellation; an existing destination remains intact until publication.
 

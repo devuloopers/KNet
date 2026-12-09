@@ -45,6 +45,7 @@ object RequestMapper {
         id = entity.id,
         name = entity.name,
         nameOrigin = RequestNameOrigin.fromToken(entity.nameOrigin),
+        addedOrder = entity.addedOrder,
         method = HttpMethod.fromToken(entity.method),
         httpVersionPreference = HttpVersionPreference.fromToken(entity.httpVersionPreference),
         url = entity.url,

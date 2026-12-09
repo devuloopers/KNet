@@ -49,8 +49,8 @@ include(":products:desktop")
 project(":products:desktop").projectDir = file("products/desktop")
 include(":products:desktopRuntime")
 include(":products:desktopPresentation")
-// Plugin builds target a specific local Android Studio SDK.
-if (providers.gradleProperty("knet.androidStudioPath").isPresent) {
+// Plugin builds use a local IntelliJ Platform SDK.
+if (providers.gradleProperty("knet.androidStudioPath").orElse(providers.gradleProperty("knet.intellijIdeaPath")).isPresent) {
     include(":products:idePlugin")
 }
 include(":products:companion:di")

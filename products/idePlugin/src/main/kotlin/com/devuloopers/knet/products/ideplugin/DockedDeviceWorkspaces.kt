@@ -1,9 +1,6 @@
 package com.devuloopers.knet.products.ideplugin
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,9 +17,8 @@ import com.devuloopers.knet.application.contract.traffic.TrafficSource
 import com.devuloopers.knet.domain.policy.PolicyWorkspace
 import com.devuloopers.knet.identity.RegisteredDeviceId
 import com.devuloopers.knet.ui.core.components.button.ButtonVariant
-import com.devuloopers.knet.ui.core.components.button.KNetButton
+import com.devuloopers.knet.ui.core.components.dialog.ConfirmDialog
 import com.devuloopers.knet.ui.core.components.dialog.KNetDialog
-import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 import com.devuloopers.knet.ui.desktop.app.workspace.DeviceWorkspaceTabStrip
 import com.devuloopers.knet.ui.desktop.app.workspace.WorkspaceDeviceTab
 import com.devuloopers.knet.ui.desktop.app.workspace.workspaceDeviceTabLabels
@@ -122,23 +118,14 @@ internal fun DockedDeviceCloseDialog(
 ) {
     val scope = rememberCoroutineScope()
     workspaces.confirmation?.let { target ->
-        KNetDialog(
+        ConfirmDialog(
             onDismissRequest = workspaces::dismissConfirmation,
             title = if (target.reconnected) "Clear this device’s traffic?" else "Clear traffic and close this tab?",
-        ) {
-            Text(
-                "Remove the saved traffic for ${target.label}. Its pairing will remain saved.",
-                color = KNetTheme.colors.textPrimary,
-                modifier = Modifier.padding(bottom = KNetTheme.spacing.md),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(KNetTheme.spacing.sm)) {
-                KNetButton(onClick = workspaces::dismissConfirmation, variant = ButtonVariant.Secondary) { Text("Cancel") }
-                KNetButton(
-                    onClick = { scope.launch { workspaces.confirmClose(runtime, onTrafficCleared) } },
-                    variant = ButtonVariant.Danger,
-                ) { Text(if (target.reconnected) "Clear traffic" else "Clear and close") }
-            }
-        }
+            message = "Remove the saved traffic for ${target.label}. Its pairing will remain saved.",
+            confirmText = if (target.reconnected) "Clear traffic" else "Clear and close",
+            confirmVariant = ButtonVariant.Danger,
+            onConfirm = { scope.launch { workspaces.confirmClose(runtime, onTrafficCleared) } },
+        )
     }
     if (workspaces.closeFailed) {
         KNetDialog(onDismissRequest = workspaces::dismissError, title = "Could not close workspace") {

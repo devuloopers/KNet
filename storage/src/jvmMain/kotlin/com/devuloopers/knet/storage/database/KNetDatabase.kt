@@ -76,7 +76,7 @@ import com.devuloopers.knet.storage.policy.dao.DevicePolicyDao
         ProtectedTrafficRuleEntity::class,
         ProtectedServiceGroupEntity::class,
     ],
-    version = 39,
+    version = 40,
     autoMigrations = [
         AutoMigration(from = 13, to = 14, spec = Migration13To14::class),
         AutoMigration(from = 14, to = 15),

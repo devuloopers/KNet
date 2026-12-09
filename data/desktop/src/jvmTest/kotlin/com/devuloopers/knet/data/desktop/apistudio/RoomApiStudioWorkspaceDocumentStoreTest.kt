@@ -5,12 +5,17 @@ import com.devuloopers.knet.application.contract.apistudio.ApiStudioEditorId
 import com.devuloopers.knet.application.contract.apistudio.ApiStudioProtocolSchemaSource
 import com.devuloopers.knet.application.contract.apistudio.ApiStudioWorkspaceContent
 import com.devuloopers.knet.application.contract.apistudio.ApiStudioWorkspaceDocument
+import com.devuloopers.knet.application.contract.desktopruntime.RuntimeStudioDocument
+import com.devuloopers.knet.data.desktop.apistudio.repository.CollectionsRepositoryImpl
 import com.devuloopers.knet.domain.apistudio.naming.RequestNameOrigin
 import com.devuloopers.knet.domain.collection.model.ApiCollection
 import com.devuloopers.knet.domain.collection.model.CollectionFolder
+import com.devuloopers.knet.domain.collection.model.SavedApiRequest
 import com.devuloopers.knet.domain.request.descriptor.RequestKindId
 import com.devuloopers.knet.storage.database.DatabaseFactory
+import com.devuloopers.knet.traffic.model.http.HttpMethod
 import java.nio.file.Files
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -20,6 +25,65 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
 class RoomApiStudioWorkspaceDocumentStoreTest {
+    @Test
+    fun `mixed saved and unsaved positions survive edits promotion and restart`() = runTest {
+        val root = Files.createTempDirectory("knet-workspace-order-").toFile()
+        val file = root.resolve("knet.db")
+        val older = SavedApiRequest(id = "z-first", name = "First", method = HttpMethod.GET, url = "https://example.test/first")
+        val newer = older.copy(id = "a-last", name = "Last", url = "https://example.test/last")
+        val folder = CollectionFolder("requests", "Requests")
+        val collection = ApiCollection("saved", "Saved")
+        try {
+            val database = DatabaseFactory.create(file)
+            try {
+                val repository = CollectionsRepositoryImpl(database.collectionDao())
+                var now = 10L
+                val store = RoomApiStudioWorkspaceDocumentStore(database.protocolDocumentDao()) { now-- }
+                repository.saveCollection(collection)
+                repository.saveFolder(collection.id, folder)
+                repository.saveRequest(collection.id, folder.id, older.copy(id = "saved-first"))
+                repository.saveUnsavedRequest(older)
+                store.createDocument(workspaceDocument())
+                repository.saveUnsavedRequest(newer)
+                repository.saveUnsavedRequest(older)
+                repository.saveUnsavedRequest(older.copy(name = "Renamed first"))
+                store.renameDocument("grpc-1", "Renamed protocol")
+                store.updateContent("grpc-1", workspaceContent("Edited protocol"))
+
+                val drafts = repository.observeUnsavedRequests().first()
+                assertEquals(listOf(newer.id, older.id), drafts.map { it.id })
+                assertEquals(listOf(4L, 2L), drafts.map { it.addedOrder })
+                val protocolDraft = assertNotNull(store.document("grpc-1"))
+                assertEquals(3L, protocolDraft.addedOrder)
+                assertEquals(3L, RuntimeStudioDocument.from(protocolDraft).toDocument().addedOrder)
+
+                repository.saveUnsavedToExistingCollectionTx(collection.id, folder.id, older.copy(name = "Renamed first"), older.id)
+                store.promoteToExistingCollection("grpc-1", "Renamed protocol", RequestNameOrigin.USER_DEFINED, collection.id, folder.id)
+                store.promoteToExistingCollection("grpc-1", "Renamed protocol", RequestNameOrigin.USER_DEFINED, collection.id, folder.id)
+                repository.saveRequest(collection.id, folder.id, older.copy(id = "saved-first", name = "Edited saved"))
+            } finally {
+                database.close()
+            }
+            val restarted = DatabaseFactory.create(file)
+            try {
+                val repository = CollectionsRepositoryImpl(restarted.collectionDao())
+                val store = RoomApiStudioWorkspaceDocumentStore(restarted.protocolDocumentDao())
+                val saved = repository.observeCollections().first().single().folders.single().requests
+                assertEquals(listOf(older.id, "saved-first"), saved.map { it.id })
+                assertEquals(listOf(5L, 1L), saved.map { it.addedOrder })
+                assertEquals(listOf(newer.id), repository.observeUnsavedRequests().first().map { it.id })
+                val protocol = assertNotNull(store.document("grpc-1"))
+                assertEquals(6L, protocol.addedOrder)
+                assertEquals("Renamed protocol", protocol.name)
+                assertEquals(ApiStudioDocumentLocation.Collection(collection.id, folder.id), protocol.location)
+            } finally {
+                restarted.close()
+            }
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     fun `incomplete workspace document and schema survive database restart`() = runTest {
         val root = Files.createTempDirectory("knet-workspace-document-").toFile()

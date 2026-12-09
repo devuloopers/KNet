@@ -39,7 +39,6 @@ fun Toolbar(
             DesktopDestination.ProtectedTraffic -> "Protected Traffic"
             DesktopDestination.Certificate -> "Certificates Manager"
             DesktopDestination.Breakpoints -> "Intercepts"
-            DesktopDestination.JwtDecoder -> "JWT decoder"
             DesktopDestination.Settings -> "Settings"
         }
 

@@ -153,7 +153,9 @@ data class SavedApiRequest(
     val auth: ApiRequestAuth = ApiRequestAuth.None,
     val scripts: ApiRequestScripts = ApiRequestScripts(),
     val expectedStatus: Int = 200,
-    val testResults: List<ScriptAssertion> = emptyList()
+    val testResults: List<ScriptAssertion> = emptyList(),
+    /** Assigned by storage when the request enters its current list. */
+    val addedOrder: Long = 0L,
 ) {
     val methodString: String
         get() = method.token

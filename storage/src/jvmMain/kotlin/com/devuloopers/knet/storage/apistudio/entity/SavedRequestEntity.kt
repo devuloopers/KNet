@@ -2,12 +2,13 @@ package com.devuloopers.knet.storage.apistudio.entity
 
 import androidx.room.Entity
 import androidx.room.ColumnInfo
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
  * Room SQLite database entity representing a saved API request within a collection folder.
  */
-@Entity(tableName = "saved_requests")
+@Entity(tableName = "saved_requests", indices = [Index("addedOrder")])
 data class SavedRequestEntity(
     @PrimaryKey val id: String,
     val folderId: String,
@@ -47,5 +48,7 @@ data class SavedRequestEntity(
     val awsService: String = "s3",
     val preRequestScript: String = "",
     val testScript: String = "",
-    val scriptLanguage: String = "JAVASCRIPT"
+    val scriptLanguage: String = "JAVASCRIPT",
+    @ColumnInfo(defaultValue = "0")
+    val addedOrder: Long = 0L,
 )

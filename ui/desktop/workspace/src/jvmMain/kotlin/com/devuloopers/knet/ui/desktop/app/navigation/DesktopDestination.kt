@@ -45,7 +45,4 @@ sealed interface DesktopDestination {
      * General application proxy defaults configuration screen.
      */
     data object Settings : DesktopDestination
-
-    /** Local, transient JWT decoding for pasted credentials. */
-    data object JwtDecoder : DesktopDestination
 }

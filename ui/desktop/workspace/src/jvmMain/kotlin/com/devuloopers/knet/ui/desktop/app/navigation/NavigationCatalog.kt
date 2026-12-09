@@ -1,7 +1,6 @@
 package com.devuloopers.knet.ui.desktop.app.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Navigation
@@ -46,8 +45,7 @@ val setupNavigationItems = listOf(
     NavigationDestinationInfo(DesktopDestination.Certificate, "Certificates", Icons.Default.Lock),
 )
 
-/** Local tools and settings. */
+/** Settings at the bottom of the navigation rail. */
 val utilityNavigationItems = listOf(
-    NavigationDestinationInfo(DesktopDestination.JwtDecoder, "JWT decoder", Icons.Default.DataObject),
     NavigationDestinationInfo(DesktopDestination.Settings, "Settings", Icons.Default.Settings),
 )

@@ -1,5 +1,74 @@
 # KNet Implementation Plan
 
+## IDE tool window icon [COMPLETED]
+
+The IDE stripe uses KNet's K, rounded outline, and dot. The plugin ships light and dark
+SVGs at 16 and 20 pixels. Android Studio Quail 4 Patch 1 displayed the icon on its selected
+tool window button in Islands Dark. The plugin build and runtime isolation check passed.
+
+## Custom export filenames [COMPLETED]
+
+The shared Traffic and API Studio save picker adds the selected extension (`.knetcapture` or
+`.har`) to custom names and preserves matching suffixes. If adding the extension produces an
+existing destination, the picker reopens on that filename for native overwrite confirmation.
+Tests cover both formats, matching suffixes with different casing, and existing destinations.
+
+## IDE device tab confirmation layout [COMPLETED]
+
+The IDE plugin uses the shared confirmation layout. Its destructive action sits below the
+wrapped device message. A rendered UI test checks spacing for both action labels. The plugin
+test verifies that confirming closes an offline tab and clears traffic for a tab that reconnected.
+
+## Pinned inspector tabs in the IDE plugin [COMPLETED]
+
+Overview, Request, Response, Timeline, and available protocol tabs stay at the top of the docked
+Traffic inspector. The endpoint, copy action, and metrics scroll inside Overview. A rendered
+short-pane test checks tab position during scrolling and on switching to Response.
+
+## Stable API Studio request order [COMPLETED]
+
+Saved Collections and Unsaved Sessions list the newest additions first across HTTP and protocol
+editors. Opening, editing, renaming, and autosaving preserve position. Promoting a draft puts
+it at the top of its destination. Room migration 39 to 40 preserves the existing sidebar
+order. Room, sidebar, and packaged runtime tests cover ordering, promotion, and restart.
+
+The rebuilt plugin passed JetBrains Plugin Verifier on Android Studio Quail 4 Patch 1 and
+IntelliJ IDEA 2026.3.1. Across the affected suites, 973 tests passed. Desktop compilation,
+architecture checks, and the plugin runtime isolation check passed. UI layout checks used
+rendered Compose tests.
+
+## Android Studio and IntelliJ IDEA plugin compatibility [COMPLETED]
+
+Removed the Android Studio-only dependency and set the plugin build range to 261–263.
+The factory inherits the platform's JVM defaults. The plugin reads its own descriptor and
+places the native toolbar in a Swing layer over its reserved Compose slot.
+
+The same package passed Plugin Verifier on Android Studio Quail 4 Patch 1
+(`AI-261.26222.65.2614.16379836`), IntelliJ IDEA 2026.2.2 (`IU-262.10315.125`),
+and IntelliJ IDEA 2026.3.1 (`IU-263.8311.190`). The Android Studio Quail and IntelliJ IDEA
+2026.3.1 sandbox workspaces opened, displayed the native toolbar menu, captured a
+local HTTP 200 exchange, and received a local HTTP 200 response in API Studio.
+Compilation against both SDKs, 74 tests, the runtime isolation check, and architecture
+checks passed.
+
+## Desktop JWT sidebar shortcut removal [COMPLETED]
+
+Removed the standalone JWT decoder route above Settings. Traffic and API Studio
+offer hover previews and the editor's selected-text decoder. The decoder dialog uses
+the originating window's clipboard. Desktop app and HTTP panel tests, Desktop and IDE
+compilation, and architecture checks passed.
+
+## JWT preview selection menu [COMPLETED]
+
+Selected JWT claims use the shared KNet context menu in Desktop and the IDE plugin.
+The preview stays open across the menu boundary and resumes hover dismissal when the
+menu closes. The Copy action uses the selection captured when the menu opened.
+
+The rendered regression covers moving past the card edge into the menu, copying the
+exact selection, dismissing the menu with Escape, and closing the preview on exit.
+All 228 tests passed across UI Core, HTTP Panel, Code Editor, and the IDE plugin.
+Desktop compilation and the architecture checks passed.
+
 ## Desktop 0.2.3 release [COMPLETED]
 
 The `devuloopers` account pushed and published Desktop 0.2.3 as Latest from `87ca94ea`.

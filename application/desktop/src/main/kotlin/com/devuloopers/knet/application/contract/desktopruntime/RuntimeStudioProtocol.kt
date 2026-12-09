@@ -282,17 +282,18 @@ public data class RuntimeStudioDocument(
     val id: String, val editor: ApiStudioEditorId, val kind: RequestKindId, val name: String,
     val origin: RequestNameOrigin, val badge: String, val version: Int,
     val payload: HttpExecutionBytes, val location: ApiStudioDocumentLocation,
+    val addedOrder: Long = 0L,
 ) {
     /** Reconstructs the validated application document in the receiving process. */
     public fun toDocument(): ApiStudioWorkspaceDocument = ApiStudioWorkspaceDocument(
-        id, editor, kind, name, origin, badge, version, payload.copyBytes(), location,
+        id, editor, kind, name, origin, badge, version, payload.copyBytes(), location, addedOrder,
     )
 
     public companion object {
         /** Copies an existing document without exposing its mutable byte array. */
         public fun from(document: ApiStudioWorkspaceDocument): RuntimeStudioDocument = with(document) {
             RuntimeStudioDocument(
-                id, editorId, requestKind, name, nameOrigin, badgeLabel, payloadVersion, HttpExecutionBytes(copyPayload()), location,
+                id, editorId, requestKind, name, nameOrigin, badgeLabel, payloadVersion, HttpExecutionBytes(copyPayload()), location, addedOrder,
             )
         }
     }
