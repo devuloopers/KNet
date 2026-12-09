@@ -1,5 +1,11 @@
 # KNet Implementation Plan
 
+## Website dependency audit [IN PROGRESS]
+
+The website lint dependency tree now uses TypeScript ESLint 8.75.0, cross-spawn 7.1.2, and
+minimatch 11.0.12. A clean Linux install, production build, lint, typecheck, 80 tests, and
+the moderate-level npm audit passed. Production deployment remains in progress.
+
 ## Desktop and IDE plugin 0.2.4 release [COMPLETED]
 
 Devuloopers published [Desktop 0.2.4](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.4)
