@@ -3,13 +3,10 @@ package com.devuloopers.knet.ui.desktop.app.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.PauseCircle
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.devuloopers.knet.ui.core.foundation.icons.KNetIcons
 
 /**
  * Metadata for a destination in a KNet navigation rail.
@@ -29,14 +26,14 @@ data class NavigationDestinationInfo(
 /** Traffic inspection and API authoring destinations. */
 val primaryNavigationItems = listOf(
     NavigationDestinationInfo(DesktopDestination.Traffic, "Traffic", Icons.Default.WifiTethering),
-    NavigationDestinationInfo(DesktopDestination.ApiStudio, "API Studio", Icons.Default.Navigation),
+    NavigationDestinationInfo(DesktopDestination.ApiStudio, "API Studio", KNetIcons.Navigation),
 )
 
 /** Destinations for interception, network simulation, and traffic handling. */
 val trafficControlNavigationItems = listOf(
-    NavigationDestinationInfo(DesktopDestination.Breakpoints, "Intercepts", Icons.Default.PauseCircle),
-    NavigationDestinationInfo(DesktopDestination.NetworkConditions, "Network Conditions", Icons.Default.Speed),
-    NavigationDestinationInfo(DesktopDestination.ProtectedTraffic, "Protected Traffic", Icons.Default.Security),
+    NavigationDestinationInfo(DesktopDestination.Breakpoints, "Intercepts", KNetIcons.PauseCircle),
+    NavigationDestinationInfo(DesktopDestination.NetworkConditions, "Network Conditions", KNetIcons.Speed),
+    NavigationDestinationInfo(DesktopDestination.ProtectedTraffic, "Protected Traffic", KNetIcons.Security),
 )
 
 /** Device onboarding and certificate setup destinations. */

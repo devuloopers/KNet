@@ -37,6 +37,7 @@ import com.devuloopers.knet.ui.core.foundation.clipboard.setPlainText
  * @param throughputIndicator Shell-composed actual throughput display; Traffic owns placement, not measurements.
  * @param onClearFeed Optional shell routing to retain the selected workspace during traffic deletion.
  * @param onImportCapture Opens the app-wide intake dialog without replacing this workspace.
+ * @param interceptsControl Toolbar control for the current workspace's interception setting.
  */
 @Composable
 fun TrafficScreen(
@@ -49,6 +50,7 @@ fun TrafficScreen(
     throughputIndicator: (@Composable () -> Unit)? = null,
     onClearFeed: (() -> Unit)? = null,
     onImportCapture: () -> Unit = {},
+    interceptsControl: @Composable () -> Unit = {},
 ) {
     val exportViewModel: com.devuloopers.knet.ui.desktop.httppanel.export.CaptureExportViewModel = org.koin.compose.viewmodel.koinViewModel(key = "traffic-export")
     com.devuloopers.knet.ui.desktop.httppanel.export.CaptureExportDialog(exportViewModel)
@@ -201,6 +203,7 @@ fun TrafficScreen(
             TrafficToolbar(
                 state = toolbarState,
                 actions = toolbarActions,
+                interceptsControl = interceptsControl,
                 networkConditionsControl = networkConditionsControl,
             )
 

@@ -14,7 +14,9 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextLayoutResult
@@ -26,10 +28,14 @@ import com.devuloopers.knet.domain.networkconditions.NetworkConditionProfileId
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionRule
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionRuleId
 import com.devuloopers.knet.domain.networkconditions.NetworkConditionTarget
+import com.devuloopers.knet.domain.policy.PolicyWorkspace
 import com.devuloopers.knet.domain.workspace.model.TrafficAutoScrollMode
 import com.devuloopers.knet.domain.workspace.model.TrafficAutoScrollSettings
+import com.devuloopers.knet.identity.RegisteredDeviceId
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 import com.devuloopers.knet.ui.core.foundation.motion.Motion
+import com.devuloopers.knet.ui.desktop.breakpointmanager.model.BreakpointManagerState
+import com.devuloopers.knet.ui.desktop.breakpointmanager.view.InterceptsQuickControl
 import com.devuloopers.knet.ui.desktop.networkconditions.view.NetworkConditionsQuickControl
 import com.devuloopers.knet.ui.desktop.traffic.model.CaptureState
 import com.devuloopers.knet.ui.desktop.traffic.toolbar.TrafficToolbar
@@ -37,6 +43,8 @@ import com.devuloopers.knet.ui.desktop.traffic.toolbar.TrafficToolbarActions
 import com.devuloopers.knet.ui.desktop.traffic.toolbar.TrafficToolbarState
 import java.awt.EventQueue
 import java.io.File
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -312,6 +320,73 @@ class TrafficNetworkConditionsControlTest {
             scene.clickText("Open Network Conditions")
             scene.frame()
             assertTrue(opened)
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `boxed Intercepts switch aligns with Conditions and toggles without opening a popup`() = onUiThread {
+        val other = PolicyWorkspace.Other
+        val device = PolicyWorkspace.Device(RegisteredDeviceId("device-1"))
+        val selected = mutableStateOf<PolicyWorkspace>(other)
+        val state = mutableStateOf(BreakpointManagerState(
+            workspace = other, isGlobalInterceptionEnabled = false, isInterceptionStateLoaded = true,
+        ))
+        val changes = mutableListOf<Pair<PolicyWorkspace, Boolean>>()
+        ImageComposeScene(1050, 540, Density(1.25f, 1.15f),
+            coroutineContext = UnconfinedTestDispatcher(), content = {
+                KNetTheme {
+                    TrafficToolbar(TrafficToolbarState(), TrafficToolbarActions(),
+                        interceptsControl = {
+                            InterceptsQuickControl(state.value, selected.value, onEnabledChange = { enabled, workspace ->
+                                changes += workspace to enabled
+                                state.value = state.value.copy(isGlobalInterceptionEnabled = enabled)
+                            }, onDismissError = {})
+                        },
+                        networkConditionsControl = { NetworkConditionsQuickControl(NetworkConditionConfiguration(), {}, {}, {}) },
+                    )
+                }
+            },
+        ).use { scene ->
+            fun intercepts() = scene.nodes().single {
+                it.config.getOrNull(SemanticsProperties.Role) == Role.Switch && it.text() == "Intercepts"
+            }
+            scene.frame()
+            val off = intercepts()
+            assertEquals(ToggleableState.Off, off.config[SemanticsProperties.ToggleableState])
+            scene.assertLabelFits("Intercepts")
+            val offBounds = off.boundsInRoot
+            val conditionsBounds = scene.quickAnchor().boundsInRoot
+            assertTrue(offBounds.right < conditionsBounds.left)
+            assertEquals(conditionsBounds.top, offBounds.top)
+            assertEquals(conditionsBounds.bottom, offBounds.bottom)
+            val initialOwners = scene.semanticsOwners.size
+
+            scene.click(off)
+            scene.frame()
+            assertEquals(ToggleableState.On, intercepts().config[SemanticsProperties.ToggleableState])
+            assertEquals(offBounds, intercepts().boundsInRoot)
+            assertEquals(initialOwners, scene.semanticsOwners.size)
+            scene.click(intercepts())
+            scene.frame()
+            assertEquals(ToggleableState.Off, intercepts().config[SemanticsProperties.ToggleableState])
+
+            selected.value = device
+            scene.frame()
+            assertTrue(intercepts().config.contains(SemanticsProperties.Disabled))
+            state.value = state.value.copy(workspace = device, isInterceptionStateLoaded = false)
+            scene.frame()
+            assertTrue(intercepts().config.contains(SemanticsProperties.Disabled))
+
+            state.value = state.value.copy(isGlobalInterceptionEnabled = true, isInterceptionStateLoaded = true)
+            scene.frame()
+            assertEquals(ToggleableState.On, intercepts().config[SemanticsProperties.ToggleableState])
+            scene.click(intercepts())
+            scene.frame()
+            assertEquals(ToggleableState.Off, intercepts().config[SemanticsProperties.ToggleableState])
+            assertEquals(initialOwners, scene.semanticsOwners.size)
+            assertEquals(listOf(other to true, other to false, device to false), changes)
+            assertTrue(scene.nodes().any { it.text() == "Start Capture" })
         }
     }
 

@@ -35,6 +35,7 @@ import com.devuloopers.knet.ui.core.components.inspection.InspectionWindowKeys
 import com.devuloopers.knet.ui.core.components.inspection.LocalInspectionWindowKeys
 import com.devuloopers.knet.ui.core.components.layout.KNetWorkspaceScaffold
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
+import com.devuloopers.knet.ui.desktop.breakpointmanager.view.InterceptsQuickControl
 import com.devuloopers.knet.ui.core.components.policy.RuleReplacementNotice
 import androidx.compose.ui.Alignment
 import com.devuloopers.knet.ui.desktop.app.navigation.DesktopDestination
@@ -142,6 +143,12 @@ internal fun DockedKNetWorkspace(
                                         policies = policies,
                                         onOpenImport = policies?.let { host -> { host.imports.show(workspace, workspaceName) } },
                                         onOpenConditions = { destination = DesktopDestination.NetworkConditions },
+                                        interceptsControl = {
+                                            if (policies != null && breakpointState != null) {
+                                                InterceptsQuickControl(breakpointState, workspace,
+                                                    policies.breakpoints::toggleGlobalInterception, policies.breakpoints::clearError)
+                                            }
+                                        },
                                     )
                                 }
                                 if (runtime != null && studioOpened) {

@@ -44,7 +44,11 @@ object KNetIcons {
     val Save: ImageVector = Icons.Default.Save
     val Code: ImageVector = Icons.Default.Code
     val Send: ImageVector = Icons.AutoMirrored.Filled.Send
+    /** Pointer used for API Studio navigation and request handoff. */
+    val Navigation: ImageVector = Icons.Default.Navigation
     val Pause: ImageVector = Icons.Default.Pause
+    /** Circled pause used for Intercepts navigation and rule actions. */
+    val PauseCircle: ImageVector = Icons.Default.PauseCircle
     val Visibility: ImageVector = Icons.Default.Visibility
     val VisibilityOff: ImageVector = Icons.Default.VisibilityOff
     val Hub: ImageVector = Icons.Default.Hub
@@ -52,6 +56,8 @@ object KNetIcons {
     val Camera: ImageVector = Icons.Default.PhotoCamera
     val QrCodeScanner: ImageVector = Icons.Default.QrCodeScanner
     val Shield: ImageVector = Icons.Default.Shield
+    /** Segmented shield used for Protected Traffic navigation and handling actions. */
+    val Security: ImageVector = Icons.Default.Security
     val Lock: ImageVector = Icons.Default.Lock
     val Schedule: ImageVector = Icons.Default.Schedule
     val Wifi: ImageVector = Icons.Default.Wifi

@@ -456,6 +456,27 @@ class TrafficInspectorRedesignTest {
         }
     }
 
+    @Test fun `docked overview aligns its summary and connection details to one inset`() = EventQueue.invokeAndWait {
+        val exchange = exchange()
+        for (width in listOf(300, 680)) {
+            ImageComposeScene(width, 600, Density(1.25f), content = { KNetTheme {
+                TrafficInspectorPanel(exchange.toTrafficRowUiState(), InspectorTab.OVERVIEW,
+                    preparedState = prepared(exchange), summaryInOverview = true, onTabSelected = {})
+            }}).use { scene ->
+                scene.frame()
+                val nodes = scene.nodes()
+                val connection = nodes.first { it.text() == "Connection" }.boundsInRoot
+                val method = nodes.first { it.text() == "POST" }.boundsInRoot
+                val endpoint = nodes.first { it.text().startsWith("https://api.example.test") }.boundsInRoot
+                val status = nodes.first { it.text() == "200 Captured response" }.boundsInRoot
+                assertTrue(connection.width > 0f && status.width > 0f)
+                assertEquals(connection.left, method.left, 0.5f)
+                assertEquals(connection.left, endpoint.left, 0.5f)
+                assertEquals(connection.left, status.left, 0.5f)
+            }
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test fun `docked inspector pins tabs while overview scrolls in a short pane`() = EventQueue.invokeAndWait {
         val exchange = exchange(headers = listOf(header("content-type", "text/event-stream")))

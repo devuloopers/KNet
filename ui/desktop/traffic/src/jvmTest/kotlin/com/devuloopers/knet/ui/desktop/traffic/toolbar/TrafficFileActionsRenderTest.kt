@@ -20,6 +20,8 @@ import com.devuloopers.knet.connectivity.model.ProxyEndpoint
 import com.devuloopers.knet.connectivity.model.ProxyEndpointScope
 import com.devuloopers.knet.connectivity.model.ProxyEndpointSnapshot
 import com.devuloopers.knet.connectivity.model.ProxyEndpointVersion
+import com.devuloopers.knet.ui.core.components.switch.KNetToolbarSwitch
+import com.devuloopers.knet.ui.core.foundation.icons.KNetIcons
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 import com.devuloopers.knet.ui.desktop.traffic.model.CaptureState
 import java.awt.EventQueue
@@ -31,12 +33,15 @@ import kotlin.test.*
 /** Narrow windows retain file/capture actions in the theme's scroll lane without moving trailing controls. */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class, ExperimentalCoroutinesApi::class)
 class TrafficFileActionsRenderTest {
-    @Test fun `import and selected export remain reachable with fixed auto scroll controls`() = EventQueue.invokeAndWait {
-        for (width in listOf(900, 1440)) {
+    @Test fun `file actions stay reachable before the fixed interception and conditions controls`() = EventQueue.invokeAndWait {
+        for (width in listOf(620, 900, 1440)) {
             var exported = false; var imported = false
             ImageComposeScene(width, 100, coroutineContext = UnconfinedTestDispatcher(), content = { KNetTheme {
                 TrafficToolbar(TrafficToolbarState(exportAvailable = true, selectedCount = 3),
                     TrafficToolbarActions(onImport = { imported = true }, onExport = { exported = true }),
+                    interceptsControl = {
+                        KNetToolbarSwitch(checked = false, onCheckedChange = {}, icon = KNetIcons.PauseCircle, label = "Intercepts")
+                    },
                     networkConditionsControl = { Text("Conditions: Off", color = KNetTheme.colors.textSecondary, maxLines = 1, softWrap = false) })
             } }).use { scene ->
                 var time = 0L
@@ -54,12 +59,15 @@ class TrafficFileActionsRenderTest {
                 repeat(10) { frame() }
                 val auto = label("Auto scroll").boundsInRoot
                 assertTrue(auto.left > 0 && auto.right <= width)
-                assertTrue(label("Stopped").boundsInRoot.width > 0, "Capture status must retain intrinsic width in the scroll lane")
+                assertTrue(label("Stopped").size.width > 0, "Capture status must retain intrinsic width in the scroll lane")
                 val scroll = nodes().first { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }
                 scroll.config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f)
                 repeat(10) { frame() }
                 assertEquals(auto, label("Auto scroll").boundsInRoot)
-                assertTrue(label("Export (3)").boundsInRoot.right < label("Conditions: Off").boundsInRoot.left)
+                val intercepts = label("Intercepts").boundsInRoot
+                assertTrue(intercepts.width > 0f)
+                assertTrue(label("Export (3)").boundsInRoot.right < intercepts.left)
+                assertTrue(intercepts.right < label("Conditions: Off").boundsInRoot.left)
                 click("Import"); click("Export (3)")
                 assertTrue(imported); assertTrue(exported)
             }

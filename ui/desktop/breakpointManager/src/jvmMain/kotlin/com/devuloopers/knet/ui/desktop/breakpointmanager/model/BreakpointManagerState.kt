@@ -55,6 +55,8 @@ data class BreakpointManagerState(
     val requestDescriptors: Map<String, RequestDescriptor> = emptyMap(),
     val activeMessageEvents: List<PendingProtocolMessageBreakpoint> = emptyList(),
     val activeMessageEvent: PendingProtocolMessageBreakpoint? = null,
+    /** Whether the interception setting for [workspace] has been read. */
+    val isInterceptionStateLoaded: Boolean = false,
 ) {
     /**
      * Filtered list of rules matching the active search query.

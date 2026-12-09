@@ -24,7 +24,8 @@ public class WorkspacePolicyRepositories(private val library: DevicePolicyLibrar
     private inner class RuleView(private val workspace: PolicyWorkspace) : RulesRepository {
         override fun forWorkspace(workspace: PolicyWorkspace): RulesRepository = rules(workspace)
         override val rulesFlow: Flow<List<BreakpointRule>> = library.snapshot.map { it.breakpointRules(workspace) }.distinctUntilChanged()
-        override val isGlobalInterceptionEnabled: Flow<Boolean> = library.snapshot.map { it.settingsFor(workspace).interceptionEnabled }.distinctUntilChanged()
+        override val isGlobalInterceptionEnabled: Flow<Boolean> = library.snapshot.filter { it.ready }
+            .map { it.settingsFor(workspace).interceptionEnabled }.distinctUntilChanged()
         override fun observeCatalog(): Flow<PolicyRuleCatalog<BreakpointRule>> = library.snapshot.map { state ->
             PolicyRuleCatalog(workspace, state.workspaceNames[workspace] ?: "Saved device", state.breakpoints.filter { it.visibleTo(workspace) }, state.workspaceNames)
         }

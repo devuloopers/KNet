@@ -42,26 +42,41 @@ data class KNetInspectorSummary(
  */
 @Composable
 fun KNetInspectorSummaryHeader(summary: KNetInspectorSummary, modifier: Modifier = Modifier) {
-    val colors = KNetTheme.colors
-    val spacing = KNetTheme.spacing
     val horizontal = rememberInspectorScrollState(summary.copyValue)
-    BoxWithConstraints(modifier.background(colors.panelHeader)) {
+    BoxWithConstraints(modifier.background(KNetTheme.colors.panelHeader)) {
         val readableWidth = maxOf(maxWidth, KNetTheme.dimensions.inspectorMinWidth)
         Column {
-            Column(Modifier.horizontalScroll(horizontal).width(readableWidth).padding(spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(spacing.md)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
-                    KNetInspectorText(summary.badge, color = summary.badgeTone.color(), bold = true)
-                    KNetInspectorText(summary.title, Modifier.weight(1f), bold = true)
-                    KNetCopyButton(textToCopy = summary.copyValue)
-                }
-                if (summary.subtitle.isNotBlank()) KNetInspectorText(summary.subtitle, Modifier.fillMaxWidth(), code = true)
-                HorizontalDivider()
-                KNetInspectorMetrics(summary.metrics)
-            }
+            KNetInspectorSummaryContent(
+                summary,
+                Modifier.horizontalScroll(horizontal).width(readableWidth).padding(KNetTheme.spacing.lg),
+            )
             KNetHorizontalScrollbar(horizontal)
         }
+    }
+}
+
+/**
+ * Renders the endpoint and its metrics using the inset and scroll behavior of the host inspector.
+ *
+ * @param summary Captured endpoint, copy value, and metrics to show.
+ * @param modifier Layout constraints supplied by the hosting header or Overview pane.
+ */
+@Composable
+fun KNetInspectorSummaryContent(summary: KNetInspectorSummary, modifier: Modifier = Modifier) {
+    val spacing = KNetTheme.spacing
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            KNetInspectorText(summary.badge, color = summary.badgeTone.color(), bold = true)
+            KNetInspectorText(summary.title, Modifier.weight(1f), bold = true)
+            KNetCopyButton(textToCopy = summary.copyValue)
+        }
+        if (summary.subtitle.isNotBlank()) KNetInspectorText(summary.subtitle, Modifier.fillMaxWidth(), code = true)
+        HorizontalDivider()
+        KNetInspectorMetrics(summary.metrics)
     }
 }
 

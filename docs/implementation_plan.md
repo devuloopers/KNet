@@ -1,5 +1,29 @@
 # KNet Implementation Plan
 
+## Desktop and IDE plugin 0.2.4 release [IN PROGRESS]
+
+Desktop packaging and the IDE plugin ZIP are built from the same 0.2.4 source.
+[Release notes](releases/desktop-0.2.4.md)
+
+## Inline Traffic intercepts switch [COMPLETED]
+
+The Traffic toolbar shows the Intercepts icon, title, and switch in a compact box before
+Conditions. The switch reads and updates the selected workspace's existing interception setting.
+Rendered tests verify alignment with Conditions and workspace-scoped switching. Both states
+were checked in the desktop preview. The IDE plugin tests and architecture checks passed.
+
+## Traffic context menu [COMPLETED]
+
+The Traffic context menu uses the sidebar icons and labels the rule action Add to Intercepts.
+Menu tests cover icons, labels, and action routing. Desktop compilation, plugin tests, and
+architecture checks passed.
+
+## IDE inspector summary alignment [COMPLETED]
+
+The endpoint and metrics use the Overview pane's content inset and align with Connection.
+Rendered tests verified the alignment in narrow and wide panes and checked that tabs stay pinned
+while Overview scrolls. Desktop and IDE compilation and architecture checks passed.
+
 ## IDE tool window icon [COMPLETED]
 
 The IDE stripe uses KNet's K, rounded outline, and dot. The plugin ships light and dark

@@ -66,6 +66,7 @@ data class TrafficToolbarActions(
  * Traffic controls use the shared toolbar's control row and separate horizontal-overflow scrollbar.
  * @param borderEdges Edges drawn by the toolbar. A host can supply the top separator itself.
  * @param startCaptureModifier Optional host modifier for the Start Capture button.
+ * @param interceptsControl Workspace interception settings shown before Network Conditions.
  */
 @Composable
 fun TrafficToolbar(
@@ -74,6 +75,7 @@ fun TrafficToolbar(
     modifier: Modifier = Modifier,
     borderEdges: KNetBorderEdges = KNetBorderEdges.ALL,
     startCaptureModifier: Modifier = Modifier,
+    interceptsControl: @Composable () -> Unit = {},
     networkConditionsControl: @Composable () -> Unit = {},
 ) {
     val themeColors = KNetTheme.colors
@@ -243,6 +245,7 @@ fun TrafficToolbar(
                 // The selected label can grow while capture actions and Auto Scroll retain their space.
                 val maximumConditionsWidth = maxWidth * 0.3f
                 ToolbarGroup(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
+                    interceptsControl()
                     Box(Modifier.widthIn(max = maximumConditionsWidth)) {
                         networkConditionsControl()
                     }

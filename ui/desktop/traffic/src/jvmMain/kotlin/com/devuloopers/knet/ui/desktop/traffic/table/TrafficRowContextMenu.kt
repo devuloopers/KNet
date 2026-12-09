@@ -32,12 +32,18 @@ internal fun trafficRowContextMenu(id: TrafficRecordId, selection: TrafficRowSel
     val copiedRecords = if (multipleSelected) selection.records.toList() else listOf(id)
     add(trafficCopyMenu(copiedRecords, capabilities, actions.copyDetails).copy(enabled = actions.copyEnabled ?: actions.enabled))
     add(ContextMenuSeparator)
-    if (id is TrafficRecordId.Exchange) add(ContextMenuItem("Send to API Studio", KNetIcons.Send, enabled = actions.studioEnabled ?: actions.enabled) { actions.sendToStudio(value) })
-    if (id is TrafficRecordId.Exchange) add(ContextMenuItem("Add Breakpoint Rule", KNetIcons.Pause, enabled = actions.enabled) { actions.addBreakpoint(value) })
+    if (id is TrafficRecordId.Exchange) {
+        add(ContextMenuItem("Send to API Studio", KNetIcons.Navigation, enabled = actions.studioEnabled ?: actions.enabled) {
+            actions.sendToStudio(value)
+        })
+        add(ContextMenuItem("Add to Intercepts...", KNetIcons.PauseCircle, enabled = actions.enabled) {
+            actions.addBreakpoint(value)
+        })
+    }
     add(ContextMenuItem("Add to Network Conditions...", KNetIcons.Speed, enabled = actions.enabled) { actions.addNetworkCondition(value) })
     add(ContextMenuSubmenu("Protected Traffic", listOf(
         ContextMenuItem("Always tunnel this destination") { actions.protect(id, ProtectedTrafficAction.TUNNEL) },
         ContextMenuItem("Attempt inspection next time") { actions.protect(id, ProtectedTrafficAction.INSPECT) },
         ContextMenuItem("Block this destination") { actions.protect(id, ProtectedTrafficAction.BLOCK) },
-    ), enabled = actions.enabled, icon = KNetIcons.Shield))
+    ), enabled = actions.enabled, icon = KNetIcons.Security))
 }

@@ -37,7 +37,7 @@ internal fun TrafficOverviewPanel(
 ) {
     var expanded by remember(identity) { mutableStateOf(false) }
     KNetInspectorContent(modifier, contentIdentity = identity) {
-        if (showSummary) KNetInspectorSummaryHeader(presentation.summary)
+        if (showSummary) KNetInspectorSummaryContent(presentation.summary)
         presentation.failure?.let {
             KNetInspectorSectionTitle("Request failed")
             KNetInspectorParagraph(it)

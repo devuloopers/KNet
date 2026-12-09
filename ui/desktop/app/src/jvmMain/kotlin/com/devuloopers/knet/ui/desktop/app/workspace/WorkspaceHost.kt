@@ -38,6 +38,7 @@ import com.devuloopers.knet.ui.desktop.breakpointmanager.components.ProtocolMess
 import com.devuloopers.knet.ui.desktop.breakpointmanager.components.ProtocolMessageInterceptDrawerActions
 import com.devuloopers.knet.ui.desktop.breakpointmanager.components.ProtocolMessageInterceptDrawerState
 import com.devuloopers.knet.ui.desktop.breakpointmanager.view.BreakpointManagerScreen
+import com.devuloopers.knet.ui.desktop.breakpointmanager.view.InterceptsQuickControl
 import com.devuloopers.knet.ui.desktop.breakpointmanager.viewmodel.BreakpointManagerViewModel
 import com.devuloopers.knet.ui.desktop.certificate.view.CertificateManagerScreen
 import com.devuloopers.knet.ui.desktop.certificate.viewmodel.CertificateViewModel
@@ -88,22 +89,18 @@ fun KNetWorkspaceHost(
     val trafficState by trafficViewModel.hostState.collectAsState()
     val deviceWorkspaces: DeviceWorkspaceViewModel = koinViewModel()
     val deviceWorkspaceState by deviceWorkspaces.navigationState.collectAsState()
-    val importWorkspace = when (val source = deviceWorkspaceState.source) {
+    val workspace = when (val source = deviceWorkspaceState.source) {
         is com.devuloopers.knet.application.contract.traffic.TrafficSource.Device -> com.devuloopers.knet.domain.policy.PolicyWorkspace.Device(source.id)
         else -> com.devuloopers.knet.domain.policy.PolicyWorkspace.Other
     }
     val importWorkspaceName = (deviceWorkspaceState.source as? com.devuloopers.knet.application.contract.traffic.TrafficSource.Device)?.let { source ->
         deviceWorkspaceState.devices.firstOrNull { it.device.id == source.id }?.device?.displayName
     } ?: "Other traffic"
-    val showImport = remember(importDialogViewModel, importWorkspace, importWorkspaceName) {
-        { importDialogViewModel.show(importWorkspace, importWorkspaceName) }
+    val showImport = remember(importDialogViewModel, workspace, importWorkspaceName) {
+        { importDialogViewModel.show(workspace, importWorkspaceName) }
     }
     LaunchedEffect(deviceWorkspaceState.source) {
         trafficViewModel.selectSource(deviceWorkspaceState.source)
-        val workspace = when (val selected = deviceWorkspaceState.source) {
-            is com.devuloopers.knet.application.contract.traffic.TrafficSource.Device -> com.devuloopers.knet.domain.policy.PolicyWorkspace.Device(selected.id)
-            else -> com.devuloopers.knet.domain.policy.PolicyWorkspace.Other
-        }
         breakpointViewModel.selectWorkspace(workspace)
         networkConditionsViewModel.selectWorkspace(workspace)
         protectedTrafficViewModel.selectWorkspace(workspace)
@@ -131,6 +128,10 @@ fun KNetWorkspaceHost(
                 JwtInspectionHost(Modifier.fillMaxSize()) {
                     TrafficScreen(
                         onImportCapture = showImport,
+                        interceptsControl = {
+                            InterceptsQuickControl(breakpointState, workspace,
+                                breakpointViewModel::toggleGlobalInterception, breakpointViewModel::clearError)
+                        },
                         onClearFeed = onClearTraffic,
                         protectionViewModel = trafficProtectionViewModel,
                         viewModel = trafficViewModel,

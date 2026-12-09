@@ -69,6 +69,7 @@ internal fun LiveTrafficWorkspace(
     policies: DockedTrafficPolicies? = null,
     onOpenImport: (() -> Unit)? = null,
     onOpenConditions: () -> Unit = {},
+    interceptsControl: @Composable () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
@@ -238,6 +239,7 @@ internal fun LiveTrafficWorkspace(
             ),
             borderEdges = KNetBorderEdges.WITHOUT_TOP,
             startCaptureModifier = startCaptureModifier,
+            interceptsControl = interceptsControl,
             networkConditionsControl = {
                 policies?.conditions?.let { conditions ->
                     val state by conditions.quickControlState.collectAsState()

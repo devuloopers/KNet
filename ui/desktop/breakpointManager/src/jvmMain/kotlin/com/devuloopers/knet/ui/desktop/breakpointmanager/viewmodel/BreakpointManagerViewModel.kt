@@ -105,7 +105,8 @@ class BreakpointManagerViewModel(
     fun selectWorkspace(workspace: PolicyWorkspace) {
         if (workspace == _uiState.value.workspace) return
         _uiState.update { it.copy(workspace = workspace,
-            workspaceName = it.workspaceNames[workspace] ?: if (workspace == PolicyWorkspace.Other) "Other traffic" else "Selected device", rules = emptyList(), definitions = emptyList()) }
+            workspaceName = it.workspaceNames[workspace] ?: if (workspace == PolicyWorkspace.Other) "Other traffic" else "Selected device",
+            rules = emptyList(), definitions = emptyList(), isInterceptionStateLoaded = false) }
         observeWorkspace(workspace)
         publishPending()
     }
@@ -115,7 +116,8 @@ class BreakpointManagerViewModel(
             .onEach { (catalog, enabled) ->
                 _uiState.update { current -> if (current.workspace == workspace) current.copy(
                     workspaceName = catalog.workspaceName, workspaceNames = catalog.workspaceNames, definitions = catalog.definitions,
-                    rules = catalog.definitions.map { it.rule.copy(enabled = it.activeOn(workspace)) }, isGlobalInterceptionEnabled = enabled) else current }
+                    rules = catalog.definitions.map { it.rule.copy(enabled = it.activeOn(workspace)) },
+                    isGlobalInterceptionEnabled = enabled, isInterceptionStateLoaded = true) else current }
                 scheduleRequestDescriptors()
             }.launchIn(viewModelScope)
     }
@@ -265,8 +267,8 @@ class BreakpointManagerViewModel(
         }
     }
 
-    fun toggleGlobalInterception(enabled: Boolean) {
-        val workspace = _uiState.value.workspace
+    /** Sets [enabled] for the captured [workspace], even if navigation changes while the write is pending. */
+    fun toggleGlobalInterception(enabled: Boolean, workspace: PolicyWorkspace = _uiState.value.workspace) {
         mutate {
             toggleGlobalInterceptionUseCase(enabled, workspace)
         }

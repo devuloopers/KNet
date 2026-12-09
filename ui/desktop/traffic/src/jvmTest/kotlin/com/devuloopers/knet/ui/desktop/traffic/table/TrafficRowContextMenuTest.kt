@@ -29,7 +29,7 @@ class TrafficRowContextMenuTest {
         val id = exchange("sample")
         val entries = menu(id, TrafficRowSelection(setOf(id)), actions().copy(enabled = false))
         assertEquals(
-            listOf("Export this item", "Copy", "divider", "Send to API Studio", "Add Breakpoint Rule", "Add to Network Conditions...", "Protected Traffic"),
+            listOf("Export this item", "Copy", "divider", "Send to API Studio", "Add to Intercepts...", "Add to Network Conditions...", "Protected Traffic"),
             entries.map(::label),
         )
         assertTrue(entries.filterIsInstance<ContextMenuItem>().none { it.enabled })
@@ -59,13 +59,31 @@ class TrafficRowContextMenuTest {
     @Test fun `copy replaces flat actions and protected sidebar commands preserve order and identity`() {
         for (id in listOf(exchange("same"), opaque("same"))) {
             val calls = mutableListOf<Pair<TrafficRecordId, ProtectedTrafficAction>>()
-            val menu = menu(id, TrafficRowSelection(setOf(id)), actions(protect = { record, action -> calls += record to action }))
-            val features = if (id is TrafficRecordId.Exchange) listOf("Send to API Studio", "Add Breakpoint Rule", "Add to Network Conditions...", "Protected Traffic")
+            val intercepts = mutableListOf<String>()
+            val conditions = mutableListOf<String>()
+            val actions = actions(protect = { record, action -> calls += record to action }).copy(
+                addBreakpoint = { intercepts += it },
+                addNetworkCondition = { conditions += it },
+            )
+            val menu = menu(id, TrafficRowSelection(setOf(id)), actions)
+            val features = if (id is TrafficRecordId.Exchange) listOf("Send to API Studio", "Add to Intercepts...", "Add to Network Conditions...", "Protected Traffic")
                 else listOf("Add to Network Conditions...", "Protected Traffic")
             assertEquals(listOf("Export this item", "Copy", "divider") + features, menu.map(::label))
             assertTrue(menu.none { label(it) in listOf("Copy details", "Copy destination", "Clear selection", "Deselect item") })
+            fun item(label: String) = menu.filterIsInstance<ContextMenuItem>().single { it.label == label }
+            if (id is TrafficRecordId.Exchange) {
+                assertEquals(KNetIcons.Navigation, item("Send to API Studio").icon)
+                val intercept = item("Add to Intercepts...")
+                assertEquals(KNetIcons.PauseCircle, intercept.icon)
+                intercept.onClick()
+                assertEquals(listOf(id.id.value), intercepts)
+            }
+            val condition = item("Add to Network Conditions...")
+            assertEquals(KNetIcons.Speed, condition.icon)
+            condition.onClick()
+            assertEquals(listOf("same"), conditions)
             val protected = menu.filterIsInstance<ContextMenuSubmenu>().single { it.label == "Protected Traffic" }
-            assertEquals(KNetIcons.Shield, protected.icon)
+            assertEquals(KNetIcons.Security, protected.icon)
             assertEquals(listOf("Always tunnel this destination", "Attempt inspection next time", "Block this destination"), protected.items.map(::label))
             protected.items.filterIsInstance<ContextMenuItem>().forEach { it.onClick() }
             assertEquals(listOf(ProtectedTrafficAction.TUNNEL, ProtectedTrafficAction.INSPECT, ProtectedTrafficAction.BLOCK).map { id to it }, calls)
