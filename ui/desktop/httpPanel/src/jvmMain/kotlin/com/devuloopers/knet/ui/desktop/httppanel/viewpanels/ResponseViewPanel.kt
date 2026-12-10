@@ -21,6 +21,7 @@ import com.devuloopers.knet.domain.clientNetwork.model.NetworkFailureReason
 import com.devuloopers.knet.traffic.model.ExchangeTimings
 import com.devuloopers.knet.traffic.model.http.ResponseHead
 import com.devuloopers.knet.ui.core.components.divider.HorizontalDivider
+import com.devuloopers.knet.ui.core.components.inspector.KNetInspectorContent
 import com.devuloopers.knet.ui.core.components.keyvalue.KNetReadOnlyKeyValueViewer
 import com.devuloopers.knet.ui.core.components.keyvalue.KeyValueEntry
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
@@ -45,7 +46,8 @@ import com.devuloopers.knet.ui.desktop.httppanel.model.InspectorSubTab
  * @param onSubTabSelected Event callback when user switches sub-tabs.
  * @param onClearResponse Optional callback to clear the response state.
  * @param modifier Composable layout modifier.
- * @param showSummaryHeader Whether this panel owns endpoint metrics; Traffic keeps its common header visible.
+ * @param showSummaryHeader Whether this panel owns endpoint metrics.
+ * @param scrollingHeader Optional content that scrolls below the response sub-tabs.
  */
 @Composable
 fun ResponseViewPanel(
@@ -63,6 +65,7 @@ fun ResponseViewPanel(
     modifier: Modifier = Modifier,
     showSummaryHeader: Boolean = true,
     showInlineActions: Boolean = true,
+    scrollingHeader: (@Composable () -> Unit)? = null,
 ) {
     val themeColors = KNetTheme.colors
     val typography = KNetTheme.typography
@@ -109,12 +112,7 @@ fun ResponseViewPanel(
             modifier = modifier
         )
     } else if (!hasResponse && !isPreparing && !payloadSpec.isPreparing) {
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .background(themeColors.surface),
-            contentAlignment = Alignment.Center
-        ) {
+        val emptyResponse: @Composable () -> Unit = {
             val emptyTitle = "No Response Received"
             val emptyMessage = "Send a request in API Studio or select a network transaction to inspect its response."
 
@@ -134,6 +132,16 @@ fun ResponseViewPanel(
                     text = emptyMessage,
                     style = typography.bodySmall.copy(color = themeColors.textMuted)
                 )
+            }
+        }
+        if (scrollingHeader == null) {
+            Box(modifier.fillMaxSize().background(themeColors.surface), contentAlignment = Alignment.Center) {
+                emptyResponse()
+            }
+        } else {
+            KNetInspectorContent(modifier.fillMaxSize()) {
+                scrollingHeader()
+                emptyResponse()
             }
         }
     } else {
@@ -185,7 +193,8 @@ fun ResponseViewPanel(
                             spec = effectiveBodySpec,
                             emptyTitle = "No Response Body",
                             emptySubtitle = "This response returned no body payload (e.g. HTTP 204 No Content or HTTP 304 Not Modified)",
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
+                            scrollingHeader = scrollingHeader,
                         )
                     }
 
@@ -195,7 +204,8 @@ fun ResponseViewPanel(
                             keyHeader = "HEADER NAME",
                             valueHeader = "VALUE",
                             emptyMessage = "This response contained no HTTP header key-value pairs.",
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
+                            scrollingHeader = scrollingHeader,
                         )
                     }
 
@@ -205,7 +215,8 @@ fun ResponseViewPanel(
                             keyHeader = "COOKIE NAME",
                             valueHeader = "VALUE",
                             emptyMessage = "This response set no HTTP cookies (Set-Cookie headers).",
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
+                            scrollingHeader = scrollingHeader,
                         )
                     }
 

@@ -16,6 +16,8 @@ import com.devuloopers.knet.ui.desktop.app.navigation.NavigationRail
 import com.devuloopers.knet.ui.desktop.app.notification.KNetNotificationHost
 import com.devuloopers.knet.ui.desktop.app.overlay.KNetOverlayHost
 import com.devuloopers.knet.ui.core.components.dialog.ConfirmDialog
+import com.devuloopers.knet.ui.core.components.divider.HorizontalDivider
+import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 import com.devuloopers.knet.application.contract.device.DevicePresenceStatus
 
 /**
@@ -55,10 +57,22 @@ fun KNetApplicationWorkspace(
     CaptureImportHost(captureImport, importWorkspace, importWorkspaceName,
         { navigationController.navigate(it) }, modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            titleBarWrapper { DeviceWorkspaceTabs(devices.copy(pendingCounts = pendingCounts), { source -> traffic.selectSource(source); deviceWorkspaces.select(source) },
-                Modifier.fillMaxWidth().padding(start = titleBarInsetStart, end = titleBarInsetEnd), onTitleBarInteractiveBoundsChanged,
-                onClose = { id -> if (!trafficClearing) deviceWorkspaces.requestClose(id) },
-                closeInProgress = trafficClearing) }
+            titleBarWrapper {
+                DeviceWorkspaceTabs(
+                    state = devices.copy(pendingCounts = pendingCounts),
+                    onSelect = { source ->
+                        traffic.selectSource(source)
+                        deviceWorkspaces.select(source)
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(start = titleBarInsetStart, end = titleBarInsetEnd),
+                    onInteractiveBoundsChanged = onTitleBarInteractiveBoundsChanged,
+                    onClose = { id -> if (!trafficClearing) deviceWorkspaces.requestClose(id) },
+                    closeInProgress = trafficClearing,
+                    showBottomDivider = false,
+                )
+            }
+            // The native wrapper measures only the caption. The separator spans its full width below it.
+            HorizontalDivider(thickness = KNetTheme.dimensions.dividerThickness)
             KNetApplicationScaffold(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 navigationRail = {

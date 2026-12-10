@@ -43,6 +43,7 @@ internal object PointerHitTestEngine {
      * @param gutterWidthPx Total line number gutter width in pixels.
      * @param containerWidthPx Total viewport width in pixels.
      * @param lineTextLayoutMap Map of measured raw line indices to Compose [TextLayoutResult] instances.
+     * @param headerItemCount Lazy items preceding the first source line.
      * @return [PointerHitResult] containing raw line index, column index, and display line text.
      */
     fun calculatePointerHit(
@@ -54,11 +55,12 @@ internal object PointerHitTestEngine {
         charWidthPx: Float,
         gutterWidthPx: Float,
         containerWidthPx: Float,
-        lineTextLayoutMap: Map<Int, TextLayoutResult>
+        lineTextLayoutMap: Map<Int, TextLayoutResult>,
+        headerItemCount: Int = 0,
     ): PointerHitResult {
         val visibleItems = lazyListState.layoutInfo.visibleItemsInfo
         val targetItem = visibleItems.find { item ->
-            pos.y >= item.offset && pos.y < item.offset + item.size
+            item.index >= headerItemCount && pos.y >= item.offset && pos.y < item.offset + item.size
         }
 
         val documentLineIndex: Int
@@ -66,18 +68,19 @@ internal object PointerHitTestEngine {
         val lineText: String
 
         if (targetItem != null) {
-            val hasVisibleLines = targetItem.index in 0 until visualLineMap.visibleLineCount
+            val visualIndex = targetItem.index - headerItemCount
+            val hasVisibleLines = visualIndex in 0 until visualLineMap.visibleLineCount
 
             // Map visual LazyColumn item index to actual raw document line index in O(1)
             documentLineIndex = if (hasVisibleLines) {
-                visualLineMap.toDocumentLine(targetItem.index)
+                visualLineMap.toDocumentLine(visualIndex)
             } else {
-                targetItem.index.coerceIn(0, snapshot.lineCount - 1)
+                visualIndex.coerceIn(0, snapshot.lineCount - 1)
             }
 
             // Use display text (which includes " ... }" stub for collapsed fold rows) for length bounds
             lineText = if (hasVisibleLines) {
-                visualLineMap.lazyLine(snapshot, targetItem.index).displayText
+                visualLineMap.lazyLine(snapshot, visualIndex).displayText
             } else {
                 snapshot.line(documentLineIndex)
             }
@@ -99,12 +102,16 @@ internal object PointerHitTestEngine {
                 columnIndex = (visualRowIndex * charsPerVisualRow + colInRow).coerceIn(0, lineText.length)
             }
         } else {
-            val firstVisible = lazyListState.firstVisibleItemIndex
-            val firstOffset = lazyListState.firstVisibleItemScrollOffset.toFloat()
-            val relativeY = (pos.y + firstOffset).coerceAtLeast(0f)
+            val firstVisible = lazyListState.firstVisibleItemIndex - headerItemCount
+            val relativeY = if (firstVisible < 0) {
+                visibleItems.firstOrNull { it.index >= headerItemCount }
+                    ?.let { (pos.y - it.offset).coerceAtLeast(0f) } ?: 0f
+            } else {
+                (pos.y + lazyListState.firstVisibleItemScrollOffset).coerceAtLeast(0f)
+            }
 
             val visualItemIdx = if (visualLineMap.visibleLineCount > 0) {
-                (firstVisible + (relativeY / lineHeightPx).toInt()).coerceIn(0, visualLineMap.visibleLineCount - 1)
+                (firstVisible.coerceAtLeast(0) + (relativeY / lineHeightPx).toInt()).coerceIn(0, visualLineMap.visibleLineCount - 1)
             } else 0
 
             val hasVisibleLines = visualItemIdx in 0 until visualLineMap.visibleLineCount

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -43,6 +45,9 @@ import com.devuloopers.knet.ui.core.components.divider.VerticalDivider
 import com.devuloopers.knet.ui.core.components.input.OverflowTextPopupHost
 import com.devuloopers.knet.ui.core.components.inspection.inspectionHover
 import com.devuloopers.knet.ui.core.components.inspection.rememberFieldPreviews
+import com.devuloopers.knet.ui.core.components.inspector.KNetInspectorContent
+import com.devuloopers.knet.ui.core.components.scrollbar.KNetVerticalScrollbar
+import com.devuloopers.knet.ui.core.components.scrollbar.rememberVerticalScrollbarGutter
 import com.devuloopers.knet.ui.core.foundation.icons.KNetIcons
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 
@@ -294,6 +299,7 @@ fun KNetKeyValueEditor(
  * @param wrapValues Whether long values such as cookies, tokens, and User-Agent fields wrap onto additional lines.
  * Enabled by default because read-only inspection must preserve visible network content. Compact consumers may
  * disable wrapping explicitly.
+ * @param scrollingHeader Optional introduction. When present, it and the column headings scroll with the entries.
  */
 @Composable
 fun KNetReadOnlyKeyValueViewer(
@@ -302,97 +308,115 @@ fun KNetReadOnlyKeyValueViewer(
     keyHeader: String = "HEADER NAME",
     valueHeader: String = "VALUE",
     emptyMessage: String = "No data available.",
-    wrapValues: Boolean = true
+    wrapValues: Boolean = true,
+    scrollingHeader: (@Composable () -> Unit)? = null,
 ) {
     val themeColors = KNetTheme.colors
     val typography = KNetTheme.typography
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (entries.isEmpty()) {
-            com.devuloopers.knet.ui.core.components.placeholder.KNetEmptyStatePlaceholder(
-                title = "No Items Available",
-                subtitle = emptyMessage,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            // Table Header Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(themeColors.panelHeader)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = keyHeader,
-                    style = typography.caption.copy(
-                        color = themeColors.textMuted,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    modifier = Modifier.weight(0.4f),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = valueHeader,
-                    style = typography.caption.copy(
-                        color = themeColors.textMuted,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    modifier = Modifier.weight(0.6f),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
+            val emptyContent: @Composable () -> Unit = {
+                com.devuloopers.knet.ui.core.components.placeholder.KNetEmptyStatePlaceholder(
+                    title = "No Items Available",
+                    subtitle = emptyMessage,
                 )
             }
+            if (scrollingHeader == null) emptyContent()
+            else KNetInspectorContent(Modifier.fillMaxSize()) {
+                scrollingHeader()
+                emptyContent()
+            }
+        } else {
+            val columnHeadings: @Composable () -> Unit = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(themeColors.panelHeader)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = keyHeader,
+                        style = typography.caption.copy(
+                            color = themeColors.textMuted,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        modifier = Modifier.weight(0.4f),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = valueHeader,
+                        style = typography.caption.copy(
+                            color = themeColors.textMuted,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        modifier = Modifier.weight(0.6f),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                HorizontalDivider(color = themeColors.border)
+            }
 
-            HorizontalDivider(color = themeColors.border)
-
-            // Read-Only Key-Value Rows
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(if (index % 2 == 1) themeColors.surfaceVariant.copy(alpha = 0.3f) else Color.Transparent)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = if (wrapValues) Alignment.Top else Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = entry.key,
-                            style = typography.codeSmall.copy(
-                                color = themeColors.textPrimary,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            modifier = Modifier.weight(0.4f),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Row(
-                            modifier = Modifier.weight(0.6f),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = if (wrapValues) Alignment.Top else Alignment.CenterVertically
-                        ) {
-                            val previews = rememberFieldPreviews(entry.value, entry.key)
-                            var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-                            Text(
-                                text = entry.value,
-                                onTextLayout = { if (previews.isNotEmpty()) layout = it },
-                                style = typography.codeSmall.copy(color = themeColors.textSecondary),
-                                modifier = Modifier.weight(1f).padding(end = 8.dp).inspectionHover(previews) { layout },
-                                maxLines = if (wrapValues) Int.MAX_VALUE else 1,
-                                softWrap = wrapValues,
-                                overflow = if (wrapValues) TextOverflow.Clip else TextOverflow.Ellipsis
-                            )
-                            KNetCopyButton(textToCopy = entry.value)
+            if (scrollingHeader == null) columnHeadings()
+            val listState = rememberLazyListState()
+            val gutter = if (scrollingHeader == null) 0.dp else rememberVerticalScrollbarGutter(listState)
+            Box(Modifier.fillMaxWidth()) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().padding(end = gutter)) {
+                    if (scrollingHeader != null) item(key = "key-value-scroll-header") {
+                        Column {
+                            scrollingHeader()
+                            columnHeadings()
                         }
                     }
-                    HorizontalDivider(color = themeColors.border.copy(alpha = 0.4f))
+                    itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(if (index % 2 == 1) themeColors.surfaceVariant.copy(alpha = 0.3f) else Color.Transparent)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = if (wrapValues) Alignment.Top else Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = entry.key,
+                                style = typography.codeSmall.copy(
+                                    color = themeColors.textPrimary,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                modifier = Modifier.weight(0.4f),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Row(
+                                modifier = Modifier.weight(0.6f),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = if (wrapValues) Alignment.Top else Alignment.CenterVertically
+                            ) {
+                                val previews = rememberFieldPreviews(entry.value, entry.key)
+                                var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+                                Text(
+                                    text = entry.value,
+                                    onTextLayout = { if (previews.isNotEmpty()) layout = it },
+                                    style = typography.codeSmall.copy(color = themeColors.textSecondary),
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp).inspectionHover(previews) { layout },
+                                    maxLines = if (wrapValues) Int.MAX_VALUE else 1,
+                                    softWrap = wrapValues,
+                                    overflow = if (wrapValues) TextOverflow.Clip else TextOverflow.Ellipsis
+                                )
+                                KNetCopyButton(textToCopy = entry.value)
+                            }
+                        }
+                        HorizontalDivider(color = themeColors.border.copy(alpha = 0.4f))
+                    }
                 }
+                if (scrollingHeader != null) KNetVerticalScrollbar(
+                    listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                )
             }
         }
     }

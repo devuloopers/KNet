@@ -113,6 +113,7 @@ internal fun LazyCodeBody(
     onCloseSearch: (() -> Unit)?,
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
+    scrollingHeader: (@Composable () -> Unit)? = null,
 ) {
     val horizontalScrollState = rememberScrollState()
     val visualLineMap = remember(snapshot.lineCount, foldRegions, collapsedFoldStartLines, isFoldingEnabled) {
@@ -176,19 +177,30 @@ internal fun LazyCodeBody(
     }
     val heights = rememberEditorLineHeights(snapshot, geometryMap, textWidthPixels, isWordWrapEnabled,
         fontSize, lineHeight, tokenizedDocument, semanticColors, isScrollbarDragged)
-    val verticalAdapter = remember(lazyListState, heights) { heights?.let { EditorScrollbarAdapter(lazyListState, it) } }
+    val headerItemCount = if (scrollingHeader == null) 0 else 1
+    val headerHeight = remember(headerItemCount) { mutableStateOf(0) }
+    val measuredAdapter = remember(lazyListState, heights, headerItemCount) {
+        heights?.let { EditorScrollbarAdapter(lazyListState, it, headerItemCount) { headerHeight.value } }
+    }
+    // Keep the fallback's composition independent of line measurement.
+    val fallbackAdapter = if (headerItemCount > 0) rememberScrollbarAdapter(lazyListState) else null
+    val verticalAdapter = measuredAdapter ?: fallbackAdapter
     val scrollbarGutter = CodeEditorTokens.ScrollbarHitZoneWidth
     val bottomGutter = if (isWordWrapEnabled) 0.dp else scrollbarGutter
     var caretRevealJob by remember { mutableStateOf<Job?>(null) }
     val currentMap by rememberUpdatedState(visualLineMap)
+    var lastRevealedCaret by remember { mutableStateOf(caret) }
 
     // Only explicit caret movement navigates. Delayed syntax/fold analysis cannot replay an old reveal.
     LaunchedEffect(caret) {
+        // Opening a document must leave its header visible until the user navigates the text.
+        if (headerItemCount > 0 && lastRevealedCaret == caret) return@LaunchedEffect
+        lastRevealedCaret = caret
         if (isScrollbarDragged || isSelectionGestureActive) return@LaunchedEffect
         val documentEnd = EditorPosition(snapshot.lineCount - 1, snapshot.line(snapshot.lineCount - 1).length)
         if (!shouldRevealCaretForSelection(selection, documentEnd)) return@LaunchedEffect
         caretRevealJob = currentCoroutineContext().job
-        val targetRow = currentMap.toVisibleLine(caret.line) ?: return@LaunchedEffect
+        val targetRow = (currentMap.toVisibleLine(caret.line) ?: return@LaunchedEffect) + headerItemCount
         if (lazyListState.layoutInfo.visibleItemsInfo.none { it.index == targetRow }) {
             lazyListState.scrollToItem(targetRow)
             withFrameNanos { }
@@ -260,6 +272,7 @@ internal fun LazyCodeBody(
                         autoScrollThresholdPx = autoScrollThresholdPixels,
                         hasHorizontalScrollbar = !isWordWrapEnabled,
                         lazyListState = lazyListState,
+                        headerItemCount = headerItemCount,
                         lineTextLayoutMap = lineTextLayouts,
                         selectionGestureHandler = selectionGestureHandler,
                         autoScrollController = autoScrollController,
@@ -371,6 +384,8 @@ internal fun LazyCodeBody(
                     onMultiLinePaste = onMultiLinePaste,
                     onUndo = onUndo,
                     onRedo = onRedo,
+                    scrollingHeader = scrollingHeader,
+                    onHeaderHeightChanged = { headerHeight.value = it },
                     onTextLayout = { lineIndex, layout ->
                         if (layout == null) lineTextLayouts.remove(lineIndex) else {
                             lineTextLayouts[lineIndex] = layout

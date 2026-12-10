@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
  * @param showSummaryHeader Whether this panel owns endpoint chrome; persistent Traffic headers render it once.
  * @param graphQLSubTab Optional controlled GraphQL body sub-tab for explicit query navigation.
  * @param onGraphQLSubTabSelected Publishes GraphQL sub-tab changes to the caller.
+ * @param scrollingHeader Optional content that scrolls below the request and GraphQL sub-tabs.
  */
 @Composable
 fun RequestViewPanel(
@@ -55,6 +56,7 @@ fun RequestViewPanel(
     showSummaryHeader: Boolean = true,
     graphQLSubTab: GraphQLBodySubTab? = null,
     onGraphQLSubTabSelected: (GraphQLBodySubTab) -> Unit = {},
+    scrollingHeader: (@Composable () -> Unit)? = null,
 ) {
     val themeColors = KNetTheme.colors
 
@@ -123,7 +125,8 @@ fun RequestViewPanel(
                         onGraphQLSubTabSelected = onGraphQLSubTabSelected,
                         emptyTitle = "No Request Body",
                         emptySubtitle = "This request was sent without a body payload (e.g. GET or HEAD request)",
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        scrollingHeader = scrollingHeader,
                     )
                 }
 
@@ -133,7 +136,8 @@ fun RequestViewPanel(
                         keyHeader = "HEADER NAME",
                         valueHeader = "VALUE",
                         emptyMessage = "This request contained no HTTP header key-value pairs.",
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        scrollingHeader = scrollingHeader,
                     )
                 }
 
@@ -141,13 +145,14 @@ fun RequestViewPanel(
                     val graphQL = parameterPayloadSpec.resolvedFormat as? BodyFormat.GraphQL
                     if (graphQL != null) GraphQLBodyViewer(
                         format = graphQL, rawJsonText = "", rawParameters = paramEntries,
-                        activeSubTab = graphQLSubTab, onSubTabSelected = onGraphQLSubTabSelected,
+                        activeSubTab = graphQLSubTab, onSubTabSelected = onGraphQLSubTabSelected, scrollingHeader = scrollingHeader,
                     ) else KNetReadOnlyKeyValueViewer(
                         entries = paramEntries,
                         keyHeader = "PARAMETER NAME",
                         valueHeader = "VALUE",
                         emptyMessage = "This request URL contains no query parameters.",
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        scrollingHeader = scrollingHeader,
                     )
                 }
 
@@ -157,7 +162,8 @@ fun RequestViewPanel(
                         keyHeader = "COOKIE NAME",
                         valueHeader = "VALUE",
                         emptyMessage = "This request contained no HTTP cookies.",
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        scrollingHeader = scrollingHeader,
                     )
                 }
 

@@ -25,6 +25,7 @@ import com.devuloopers.knet.domain.graphql.GraphQLHttpSource
 import com.devuloopers.knet.ui.core.components.keyvalue.KeyValueEntry
 import com.devuloopers.knet.ui.core.components.keyvalue.KNetReadOnlyKeyValueViewer
 import com.devuloopers.knet.ui.core.components.inspector.KNetInspectorParagraph
+import com.devuloopers.knet.ui.core.components.inspector.KNetInspectorContent
 import com.devuloopers.knet.engine.formatter.model.BodyFormat
 import com.devuloopers.knet.ui.core.components.badge.KNetBadge
 import com.devuloopers.knet.ui.core.components.divider.HorizontalDivider
@@ -105,8 +106,10 @@ enum class GraphQLBodySubTab(val label: String, val codeLanguage: CodeLanguage) 
  * @param format Strongly-typed [BodyFormat.GraphQL] domain model containing parsed query AST, variables, and extensions.
  * @param rawJsonText Raw JSON representation of the GraphQL POST request body.
  * @param modifier Layout modifier applied to the root container.
+ * @param rawParameters Original encoded parameters for the URL-based Raw parameters view.
  * @param activeSubTab Optional controlled selection for navigation shortcuts; null keeps local tab ownership.
  * @param onSubTabSelected Publishes user selection when the caller owns the active tab.
+ * @param scrollingHeader Optional content that scrolls with GraphQL metadata and the selected payload.
  */
 @Composable
 fun GraphQLBodyViewer(
@@ -116,6 +119,7 @@ fun GraphQLBodyViewer(
     rawParameters: List<KeyValueEntry> = emptyList(),
     activeSubTab: GraphQLBodySubTab? = null,
     onSubTabSelected: (GraphQLBodySubTab) -> Unit = {},
+    scrollingHeader: (@Composable () -> Unit)? = null,
 ) {
     val themeColors = KNetTheme.colors
     val typography = KNetTheme.typography
@@ -167,47 +171,34 @@ fun GraphQLBodyViewer(
                 }
             }
 
-            // Operation Name Badge (if present)
-            val opName = format.operationName
-            if (!opName.isNullOrBlank()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                    modifier = Modifier.padding(start = spacing.sm)
-                ) {
-                    Text(
-                        text = "Operation:",
-                        style = typography.caption.copy(color = themeColors.textMuted),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    KNetBadge(
-                        text = opName,
-                        containerColor = themeColors.accent.copy(alpha = 0.15f),
-                        contentColor = themeColors.accent
-                    )
-                }
+            if (scrollingHeader == null) {
+                GraphQLOperationBadge(format.operationName, Modifier.padding(start = spacing.sm))
             }
         }
 
-        Text(text = "Source: ${format.source.label}", style = typography.caption,
-            color = themeColors.textMuted, maxLines = 1, softWrap = false,
-            modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xxs))
-        format.persistedQuery?.let { metadata ->
-            KNetInspectorParagraph("Persisted query · SHA-256 ${metadata.hash.value}",
-                Modifier.fillMaxWidth().padding(horizontal = spacing.sm, vertical = spacing.xxs))
-            KNetInspectorParagraph("Query document: ${format.queryProvenance.label}",
-                Modifier.fillMaxWidth().padding(horizontal = spacing.sm, vertical = spacing.xxs),
-                color = themeColors.textSecondary)
+        val metadata: @Composable () -> Unit = {
+            Column(Modifier.fillMaxWidth()) {
+                scrollingHeader?.invoke()
+                if (scrollingHeader != null) {
+                    GraphQLOperationBadge(format.operationName, Modifier.padding(horizontal = spacing.sm, vertical = spacing.xxs))
+                }
+                Text(text = "Source: ${format.source.label}", style = typography.caption,
+                    color = themeColors.textMuted, maxLines = 1, softWrap = false,
+                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xxs))
+                format.persistedQuery?.let { persisted ->
+                    KNetInspectorParagraph("Persisted query · SHA-256 ${persisted.hash.value}",
+                        Modifier.fillMaxWidth().padding(horizontal = spacing.sm, vertical = spacing.xxs))
+                    KNetInspectorParagraph("Query document: ${format.queryProvenance.label}",
+                        Modifier.fillMaxWidth().padding(horizontal = spacing.sm, vertical = spacing.xxs),
+                        color = themeColors.textSecondary)
+                }
+                format.diagnostic?.let { KNetInspectorParagraph(it.description,
+                    Modifier.fillMaxWidth().padding(horizontal = spacing.sm, vertical = spacing.xxs), color = themeColors.semantic.warning) }
+                HorizontalDivider(color = themeColors.border, modifier = Modifier.height(1.dp))
+            }
         }
-        format.diagnostic?.let { KNetInspectorParagraph(it.description,
-            Modifier.fillMaxWidth().padding(horizontal = spacing.sm, vertical = spacing.xxs), color = themeColors.semantic.warning) }
-
-        HorizontalDivider(
-            color = themeColors.border,
-            modifier = Modifier.height(1.dp)
-        )
+        if (scrollingHeader == null) metadata()
+        val bodyHeader = metadata.takeIf { scrollingHeader != null }
 
         // Sub-Tab Content View (Single Stable Call Site)
         Box(
@@ -218,13 +209,13 @@ fun GraphQLBodyViewer(
             val emptyState = selectedSubTab.getEmptyState(format, rawJsonText)
             if (urlSource && selectedSubTab == GraphQLBodySubTab.RAW_JSON) {
                 KNetReadOnlyKeyValueViewer(entries = rawParameters, keyHeader = "PARAMETER NAME", valueHeader = "ENCODED VALUE",
-                    emptyMessage = "No original URL parameters.", modifier = Modifier.fillMaxSize())
+                    emptyMessage = "No original URL parameters.", modifier = Modifier.fillMaxSize(), scrollingHeader = bodyHeader)
             } else if (emptyState != null) {
-                KNetEmptyStatePlaceholder(
-                    title = emptyState.first,
-                    subtitle = emptyState.second,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (bodyHeader == null) KNetEmptyStatePlaceholder(emptyState.first, emptyState.second)
+                else KNetInspectorContent(Modifier.fillMaxSize()) {
+                    bodyHeader()
+                    KNetEmptyStatePlaceholder(emptyState.first, emptyState.second)
+                }
             } else {
                 KNetCodeEditor(
                     code = selectedSubTab.getPayload(format, rawJsonText),
@@ -232,9 +223,22 @@ fun GraphQLBodyViewer(
                         mode = EditorMode.ReadOnly,
                         language = selectedSubTab.codeLanguage
                     ),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    scrollingHeader = bodyHeader,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun GraphQLOperationBadge(name: String?, modifier: Modifier = Modifier) {
+    if (name.isNullOrBlank()) return
+    val colors = KNetTheme.colors
+    Row(modifier, verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KNetTheme.spacing.xs)) {
+        Text("Operation:", style = KNetTheme.typography.caption.copy(color = colors.textMuted),
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        KNetBadge(text = name, containerColor = colors.accent.copy(alpha = 0.15f), contentColor = colors.accent)
     }
 }

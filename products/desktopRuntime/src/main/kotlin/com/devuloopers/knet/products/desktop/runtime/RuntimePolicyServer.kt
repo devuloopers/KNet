@@ -21,8 +21,9 @@ internal class RuntimePolicyServer(private val koin: Koin, private val scope: Co
     private val library: DevicePolicyLibrary get() = koin.get()
     private val fallback: AutomaticTlsFallback get() = koin.get()
     private val telemetry by lazy {
-        koin.get<NetworkConditionRuntimeTelemetry>().snapshot.also { samples ->
-            scope.launch { samples.collect {} }
+        koin.get<NetworkConditionRuntimeTelemetry>().also { source ->
+            // Keep the existing runtime sample clock active while polling reads its latest scoped frames.
+            scope.launch { source.snapshot.collect {} }
         }
     }
 
@@ -78,7 +79,9 @@ internal class RuntimePolicyServer(private val koin: Koin, private val scope: Co
                 RuntimePolicyResult.Accepted
             }
             is RuntimePolicyCommand.DeleteProfile -> RuntimePolicyResult.ProfileDeleted(library.deleteProfile(command.id))
-            RuntimePolicyCommand.NetworkTelemetry -> RuntimePolicyResult.Telemetry(telemetry.value)
+            RuntimePolicyCommand.NetworkTelemetry -> RuntimePolicyResult.Telemetry(telemetry.snapshot.value)
+            is RuntimePolicyCommand.WorkspaceNetworkTelemetry ->
+                RuntimePolicyResult.Telemetry(telemetry.observeWorkspace(command.workspace).first())
             is RuntimePolicyCommand.PrepareCondition -> RuntimePolicyResult.PreparedCondition(
                 koin.get<PrepareNetworkConditionRuleUseCase>().execute(command.exchangeId),
             )

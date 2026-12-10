@@ -1,5 +1,54 @@
 # KNet Implementation Plan
 
+## IDE Network Conditions graph [COMPLETED]
+
+The docked graph reads the selected workspace's runtime samples, so device and Other traffic
+readings stay isolated. The IDE adapter, packaged runtime, and Network Conditions suites passed
+all 70 tests. Architecture and plugin runtime isolation checks also passed.
+
+## Tools catalog and draft restoration [COMPLETED]
+
+Desktop and the IDE plugin remember the last Tools screen and restore one encrypted Text Diff
+draft. A wrench opens the Tools catalog, which uses the same card layout and top inset as
+Connect Device. All 447 targeted tests
+passed, including Windows-protected restore, shutdown drain, clear, and navigation. Architecture
+and plugin packaging checks passed. The packaged plugin was compatible with Android Studio
+261.26222.65.2614.16379836 and IntelliJ IDEA 263.8311.190 in the offline verifier.
+
+## Desktop title-bar divider [COMPLETED]
+
+The separator spans the complete title bar, including the native window controls.
+Desktop UI tests, compilation, and architecture checks passed.
+
+## Text Diff workspace [COMPLETED]
+
+Desktop and the IDE plugin host a shared local comparison tool. The Text view opens by
+default, with a decoded JWT view for two supported tokens. Inputs live in the open
+workspace independently of the selected device tab. All 519 targeted tests passed,
+including short-pane rendering, device-tab switching, and clipboard actions. Desktop
+compilation and architecture checks passed, and the built plugin ZIP contains Tools.
+
+## Traffic inspector content scrolling [COMPLETED]
+
+Desktop and the IDE plugin keep inspector navigation pinned while metadata, preview warnings,
+table headings, and payloads scroll below it. Short-pane render tests cover persisted GraphQL,
+response headers, and cookies. All 507 targeted tests passed, including JWT interactions.
+Desktop compilation and the architecture checks also passed.
+
+## Pinned Traffic inspector tabs on Desktop [COMPLETED]
+
+Desktop and the IDE plugin use one Traffic inspector layout with pinned tabs and the
+request summary inside scrollable Overview. Rendered tests checked the tab position
+while scrolling a short pane, switching tabs, and selecting another request. All 350
+targeted tests, Desktop compilation, and the architecture checks passed.
+
+## Intercepts starts Off [COMPLETED]
+
+Workspaces without saved settings start with interception Off. The Traffic switch and
+Intercepts screen use the same workspace setting, and stored choices survive restart.
+Socket tests verified that traffic passes before the switch is turned On and matching
+traffic pauses afterward. All 262 targeted tests and the architecture checks passed.
+
 ## Website dependency audit [COMPLETED]
 
 The website lint dependency tree now uses TypeScript ESLint 8.75.0, cross-spawn 7.1.2, and

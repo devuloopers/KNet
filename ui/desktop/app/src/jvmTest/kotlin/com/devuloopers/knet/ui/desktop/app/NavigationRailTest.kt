@@ -29,7 +29,7 @@ class NavigationRailTest {
         val utilityDestinations = utilityNavigationItems.map { it.destination }
         val destinations = primaryDestinations + trafficControlDestinations + setupDestinations + utilityDestinations
 
-        assertEquals(8, destinations.size)
+        assertEquals(9, destinations.size)
         assertEquals(listOf(DesktopDestination.Settings), utilityDestinations)
         assertTrue(destinations.contains(DesktopDestination.Traffic))
         assertTrue(destinations.contains(DesktopDestination.ConnectDevice))
@@ -55,7 +55,7 @@ class NavigationRailTest {
             trafficControlDestinations,
         )
         assertEquals(
-            listOf(DesktopDestination.ConnectDevice, DesktopDestination.Certificate),
+            listOf(DesktopDestination.ConnectDevice, DesktopDestination.Certificate, DesktopDestination.Tools),
             setupDestinations
         )
     }

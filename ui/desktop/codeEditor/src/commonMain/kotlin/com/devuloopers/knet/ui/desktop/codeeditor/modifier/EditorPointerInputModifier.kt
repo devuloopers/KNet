@@ -32,6 +32,7 @@ internal fun Modifier.editorPointerInput(
     autoScrollThresholdPx: Float,
     hasHorizontalScrollbar: Boolean,
     lazyListState: LazyListState,
+    headerItemCount: Int,
     lineTextLayoutMap: Map<Int, androidx.compose.ui.text.TextLayoutResult>,
     selectionGestureHandler: SelectionGestureHandler,
     autoScrollController: AutoScrollController,
@@ -46,7 +47,8 @@ internal fun Modifier.editorPointerInput(
     containerHeightPx,
     containerWidthPx,
     gutterWidthPx,
-    hasHorizontalScrollbar
+    hasHorizontalScrollbar,
+    headerItemCount,
 ) {
     val scrollbarWidthPx = CodeEditorTokens.ScrollbarHitZoneWidth.toPx()
     val dragOwnership = EditorPointerDragOwnership()
@@ -68,8 +70,11 @@ internal fun Modifier.editorPointerInput(
                     scrollbarHitZoneWidth = scrollbarWidthPx,
                     hasHorizontalScrollbar = hasHorizontalScrollbar
                 )
+                val isOverHeader = headerItemCount > 0 && lazyListState.layoutInfo.visibleItemsInfo.any { item ->
+                    item.index < headerItemCount && position.y >= item.offset && position.y < item.offset + item.size
+                }
                 val previousOwner = dragOwnership.owner
-                val dragOwner = dragOwnership.update(isPressed, isOverScrollbarZone)
+                val dragOwner = dragOwnership.update(isPressed, isOverScrollbarZone, isOverHeader)
                 val isInitialTextPress = dragOwner == EditorPointerDragOwner.Text &&
                     previousOwner == EditorPointerDragOwner.None
 
@@ -92,7 +97,8 @@ internal fun Modifier.editorPointerInput(
                         charWidthPx = charWidthPx,
                         gutterWidthPx = gutterWidthPx,
                         containerWidthPx = (containerWidthPx - scrollbarWidthPx).coerceAtLeast(0f),
-                        lineTextLayoutMap = lineTextLayoutMap
+                        lineTextLayoutMap = lineTextLayoutMap,
+                        headerItemCount = headerItemCount,
                     )
 
                     if (isInitialTextPress) {

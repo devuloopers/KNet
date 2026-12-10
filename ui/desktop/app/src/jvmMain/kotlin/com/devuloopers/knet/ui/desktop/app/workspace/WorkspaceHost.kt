@@ -56,9 +56,11 @@ import com.devuloopers.knet.ui.desktop.networkconditions.model.NetworkConditions
 import com.devuloopers.knet.ui.desktop.networkconditions.viewmodel.NetworkConditionsViewModel
 import com.devuloopers.knet.ui.desktop.protectedtraffic.view.ProtectedTrafficScreen
 import com.devuloopers.knet.ui.desktop.protectedtraffic.viewmodel.ProtectedTrafficViewModel
+import com.devuloopers.knet.ui.desktop.tools.ToolsWorkspaceScreen
 import com.devuloopers.knet.domain.request.descriptor.RequestKindId
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.compose.getKoin
+import org.koin.compose.koinInject
 
 /**
  * IDE Workspace Host composable routing active destinations to feature workspaces.
@@ -222,6 +224,8 @@ fun KNetWorkspaceHost(
                     modifier = Modifier.fillMaxSize()
                 )
             }
+
+            DesktopDestination.Tools -> ToolsWorkspaceScreen(koinInject())
 
             DesktopDestination.NetworkConditions -> {
                 NetworkConditionsScreen(

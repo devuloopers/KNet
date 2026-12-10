@@ -62,14 +62,18 @@ internal fun ProtocolMessagesPanel(
     }
     KNetInspectorMessageLayout(modifier.fillMaxSize(), contentIdentity = state.exchangeId, list = {
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(spacing.md), horizontalArrangement = Arrangement.SpaceBetween) {
-                MessageText(if (events) "Records" else "Messages", Modifier.weight(1f), bold = true)
-                MessageText(state.totalCount.toString(), color = colors.textMuted)
-            }
-            HorizontalDivider()
             val listState = remember(state.exchangeId) { LazyListState() }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(end = KNetTheme.dimensions.scrollbarWidth)) {
+                    item(key = "record-count") {
+                        Column {
+                            Row(Modifier.fillMaxWidth().padding(spacing.md), horizontalArrangement = Arrangement.SpaceBetween) {
+                                MessageText(if (events) "Records" else "Messages", Modifier.weight(1f), bold = true)
+                                MessageText(state.totalCount.toString(), color = colors.textMuted)
+                            }
+                            HorizontalDivider()
+                        }
+                    }
                     items(state.items, key = { it.id.value }) { message ->
                         ProtocolMessageRow(message, message.id == state.selectedMessageId) { onMessageSelected(message.id) }
                     }
@@ -91,24 +95,6 @@ internal fun ProtocolMessagesPanel(
             }
         } else {
             val presentation = state.selectedBodyPresentation.takeUnless { state.isBodyLoading }
-            KNetInspectorMessageMetadata(Modifier.fillMaxWidth(), contentIdentity = message.id.value) {
-                MessageText(presentation?.title ?: "${message.kind.displayName()} · ${message.direction.displayName()}",
-                    Modifier.fillMaxWidth(), bold = true)
-                KNetInspectorFields(buildList {
-                    add(KNetInspectorField("Direction", message.direction.displayName()))
-                    add(KNetInspectorField("State", message.displayState()))
-                    add(KNetInspectorField("Captured size", formatBytes(message.observedBytes)))
-                    presentation?.fields.orEmpty().forEach { add(KNetInspectorField(it.label, it.value, true)) }
-                    presentation?.schemaName?.takeIf { presentation.fields.isEmpty() }?.let {
-                        add(KNetInspectorField("Schema", it, true))
-                    }
-                    add(KNetInspectorField("Compression", if (message.compressed) message.compressionEncoding ?: "Encoding unavailable" else "Uncompressed"))
-                    message.terminationReason?.code?.value?.let { add(KNetInspectorField("Termination", it, true)) }
-                })
-                if (state.selectedBodyTruncated || message.state == ProtocolMessageState.TRUNCATED)
-                    KNetInspectorParagraph("Preview truncated. Only retained bytes are shown.", color = colors.semantic.warning)
-            }
-            HorizontalDivider()
             val payloadSpec = remember(message.id, state.selectedBodyBytes, presentation, state.isBodyLoading) {
                 when {
                     state.isBodyLoading -> PayloadInspectionSpec(isPreparing = true)
@@ -124,7 +110,28 @@ internal fun ProtocolMessagesPanel(
                 emptySubtitle = if (state.selectedBodyUnavailable)
                     "Metadata was retained, but the payload is unavailable in body storage."
                     else "This captured record contains no payload bytes.",
-                modifier = Modifier.weight(1f).fillMaxWidth())
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                scrollingHeader = {
+                    Column(Modifier.fillMaxWidth().padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                        MessageText(presentation?.title ?: "${message.kind.displayName()} · ${message.direction.displayName()}",
+                            Modifier.fillMaxWidth(), bold = true)
+                        KNetInspectorFields(buildList {
+                            add(KNetInspectorField("Direction", message.direction.displayName()))
+                            add(KNetInspectorField("State", message.displayState()))
+                            add(KNetInspectorField("Captured size", formatBytes(message.observedBytes)))
+                            presentation?.fields.orEmpty().forEach { add(KNetInspectorField(it.label, it.value, true)) }
+                            presentation?.schemaName?.takeIf { presentation.fields.isEmpty() }?.let {
+                                add(KNetInspectorField("Schema", it, true))
+                            }
+                            add(KNetInspectorField("Compression", if (message.compressed) message.compressionEncoding ?: "Encoding unavailable" else "Uncompressed"))
+                            message.terminationReason?.code?.value?.let { add(KNetInspectorField("Termination", it, true)) }
+                        })
+                        if (state.selectedBodyTruncated || message.state == ProtocolMessageState.TRUNCATED)
+                            KNetInspectorParagraph("Preview truncated. Only retained bytes are shown.", color = colors.semantic.warning)
+                    }
+                    HorizontalDivider()
+                },
+            )
         }
     })
 }

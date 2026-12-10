@@ -62,6 +62,7 @@ private const val FOLD_RECALCULATION_DEBOUNCE_MILLIS = 120L
  * @param registry Immutable language contributions available to this editor.
  * @param style Visual editor style.
  * @param modifier Layout modifier for the editor container.
+ * @param scrollingHeader Optional content that scrolls with the editor toolbar and document.
  */
 @Composable
 fun KNetCodeEditor(
@@ -70,7 +71,8 @@ fun KNetCodeEditor(
     actions: CodeEditorActions = CodeEditorActions(),
     registry: EditorLanguageRegistry = BuiltInEditorLanguages.registry,
     style: CodeEditorStyle = LocalCodeEditorPalette.current.style,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scrollingHeader: (@Composable () -> Unit)? = null,
 ) {
     val snapshot = state.snapshot
     val languageSupport = remember(registry, configuration.language) {
@@ -171,17 +173,7 @@ fun KNetCodeEditor(
         onDispose(subscription::cancel)
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(style.backgroundColor, RoundedCornerShape(CodeEditorTokens.ContainerCornerRadius))
-            .border(
-                CodeEditorTokens.BorderWidth,
-                LocalCodeEditorPalette.current.border.copy(alpha = 0.5f),
-                RoundedCornerShape(CodeEditorTokens.ContainerCornerRadius)
-            )
-            .padding(CodeEditorTokens.ContainerPadding)
-    ) {
+    val toolbar: @Composable () -> Unit = {
         EditorHeaderToolbar(
             totalLines = snapshot.lineCount,
             showLineCountHeader = configuration.header.showLineCount,
@@ -196,6 +188,19 @@ fun KNetCodeEditor(
             onExpandAll = { collapsedFoldStarts = emptySet() },
             onCollapseAll = { collapsedFoldStarts = foldRegions.mapTo(mutableSetOf(), FoldRegion::startLine) }
         )
+    }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(style.backgroundColor, RoundedCornerShape(CodeEditorTokens.ContainerCornerRadius))
+            .border(
+                CodeEditorTokens.BorderWidth,
+                LocalCodeEditorPalette.current.border.copy(alpha = 0.5f),
+                RoundedCornerShape(CodeEditorTokens.ContainerCornerRadius)
+            )
+            .padding(CodeEditorTokens.ContainerPadding)
+    ) {
+        if (scrollingHeader == null) toolbar()
 
         Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (state.isSearchVisible && configuration.isSearchEnabled) {
@@ -306,7 +311,15 @@ fun KNetCodeEditor(
                 shouldRequestEditorFocus = !state.isSearchVisible,
                 onOpenSearch = if (configuration.isSearchEnabled) state::openSearch else null,
                 onCloseSearch = if (state.isSearchVisible) state::closeSearch else null,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    scrollingHeader = scrollingHeader?.let { content ->
+                        {
+                            Column(Modifier.fillMaxWidth()) {
+                                content()
+                                toolbar()
+                            }
+                        }
+                    },
                 )
 
                 if (
@@ -343,6 +356,7 @@ fun KNetCodeEditor(
  * @param registry Immutable language registry.
  * @param style Visual editor style.
  * @param modifier Layout modifier.
+ * @param scrollingHeader Optional content that scrolls with the editor toolbar and document.
  */
 @Composable
 fun KNetCodeEditor(
@@ -351,7 +365,8 @@ fun KNetCodeEditor(
     actions: CodeEditorActions = CodeEditorActions(),
     registry: EditorLanguageRegistry = BuiltInEditorLanguages.registry,
     style: CodeEditorStyle = LocalCodeEditorPalette.current.style,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scrollingHeader: (@Composable () -> Unit)? = null,
 ) {
     val state = rememberCodeEditorState(code)
     var lastInternallyEmittedText by remember { mutableStateOf(code) }
@@ -379,7 +394,8 @@ fun KNetCodeEditor(
         ),
         registry = registry,
         style = style,
-        modifier = modifier
+        modifier = modifier,
+        scrollingHeader = scrollingHeader,
     )
 }
 

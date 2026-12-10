@@ -2,13 +2,11 @@ package com.devuloopers.knet.ui.core.components.inspector
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.devuloopers.knet.ui.core.components.scrollbar.KNetHorizontalScrollbar
-import com.devuloopers.knet.ui.core.components.scrollbar.KNetVerticalScrollbar
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 
 /**
@@ -31,17 +29,5 @@ fun KNetInspectorMessageLayout(modifier: Modifier = Modifier, contentIdentity: S
             }
             KNetHorizontalScrollbar(horizontal)
         }
-    }
-}
-
-/** Bounds metadata independently; [contentIdentity] resets its scroll offset without remounting the body viewer. */
-@Composable
-fun KNetInspectorMessageMetadata(modifier: Modifier = Modifier, contentIdentity: String? = null,
-    content: @Composable ColumnScope.() -> Unit) {
-    val scroll = rememberInspectorScrollState(contentIdentity)
-    Box(modifier.heightIn(max = KNetTheme.dimensions.inspectorMessageMetadataMaxHeight)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(KNetTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(KNetTheme.spacing.sm), content = content)
-        KNetVerticalScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
     }
 }

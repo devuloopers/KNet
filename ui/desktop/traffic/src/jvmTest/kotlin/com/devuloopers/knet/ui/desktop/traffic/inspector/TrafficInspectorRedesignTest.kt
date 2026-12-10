@@ -23,6 +23,7 @@ import com.devuloopers.knet.traffic.model.message.*
 import com.devuloopers.knet.application.contract.traffic.ProtocolMessagePresentation
 import com.devuloopers.knet.ui.core.components.inspector.KNetInspectorTone
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
+import com.devuloopers.knet.ui.desktop.httppanel.model.InspectorSubTab
 import com.devuloopers.knet.ui.desktop.httppanel.model.PayloadInspectionSpec
 import com.devuloopers.knet.ui.desktop.traffic.model.*
 import com.devuloopers.knet.ui.desktop.traffic.table.TrafficTable
@@ -258,7 +259,7 @@ class TrafficInspectorRedesignTest {
         }
     }
 
-    @Test fun `request response and timeline retain navigation and export with one endpoint header`() = EventQueue.invokeAndWait {
+    @Test fun `request response and timeline retain pinned navigation and request export`() = EventQueue.invokeAndWait {
         val exchange = exchange()
         val row = exchange.toTrafficRowUiState()
         var exported: String? = null
@@ -268,7 +269,8 @@ class TrafficInspectorRedesignTest {
                     responseBodyTruncated = true), onTabSelected = {}, onSendToApiStudio = { exported = it })
             }}).use { scene ->
                 scene.frame()
-                assertEquals(1, scene.texts().count { it.startsWith("api.example.test") })
+                assertFalse(scene.texts().any { it.startsWith("api.example.test") })
+                assertTrue(scene.nodes().first { it.text() == "Overview" }.boundsInRoot.bottom <= 45f)
                 if (tab == InspectorTab.REQUEST) {
                     val export = scene.nodes().first { it.text() == "Open in API Studio" && it.config.getOrNull(SemanticsActions.OnClick) != null }
                     export.config[SemanticsActions.OnClick].action!!.invoke(); assertEquals(row.transactionId, exported)
@@ -342,18 +344,18 @@ class TrafficInspectorRedesignTest {
         }
     }
 
-    @Test fun `changing a selected message keeps metadata mounted and replaces its captured values`() = EventQueue.invokeAndWait {
+    @Test fun `changing a selected message keeps the details aligned and replaces its captured values`() = EventQueue.invokeAndWait {
         val one = message(id = "one")
         val two = message(id = "two")
         val state = mutableStateOf(ProtocolMessagesUiState("selected", listOf(one, two), 2, selectedMessageId = one.id,
             selectedBodyPresentation = ProtocolMessagePresentation("First message", "text/plain", "first")))
         ImageComposeScene(680, 800, content = { KNetTheme { ProtocolMessagesPanel(state.value, {}, {}) } }).use { scene ->
             scene.frame()
-            val direction = scene.nodes().single { it.text() == "Direction" }.id
+            val direction = scene.nodes().single { it.text() == "Direction" }.boundsInRoot
             state.value = state.value.copy(selectedMessageId = two.id,
                 selectedBodyPresentation = ProtocolMessagePresentation("Second message", "text/plain", "second"))
             scene.frame()
-            assertEquals(direction, scene.nodes().single { it.text() == "Direction" }.id)
+            assertEquals(direction, scene.nodes().single { it.text() == "Direction" }.boundsInRoot)
             assertFalse("First message" in scene.texts())
             assertTrue("Second message" in scene.texts())
         }
@@ -449,19 +451,20 @@ class TrafficInspectorRedesignTest {
                         nanos++
                         scene.render(nanos * 1_000_000_000).close()
                         assertEquals(stableForTab, nodes(), "$name/$nextTab navigation changed on frame $frame at width $width")
-                        assertEquals(1, scene.texts().count { it.startsWith("api.example.test") })
+                        val summaryCount = if (nextTab == InspectorTab.OVERVIEW) 1 else 0
+                        assertEquals(summaryCount, scene.texts().count { it.startsWith("api.example.test") })
                     }
                 }
             }
         }
     }
 
-    @Test fun `docked overview aligns its summary and connection details to one inset`() = EventQueue.invokeAndWait {
+    @Test fun `overview aligns its summary and connection details to one inset`() = EventQueue.invokeAndWait {
         val exchange = exchange()
         for (width in listOf(300, 680)) {
             ImageComposeScene(width, 600, Density(1.25f), content = { KNetTheme {
                 TrafficInspectorPanel(exchange.toTrafficRowUiState(), InspectorTab.OVERVIEW,
-                    preparedState = prepared(exchange), summaryInOverview = true, onTabSelected = {})
+                    preparedState = prepared(exchange), onTabSelected = {})
             }}).use { scene ->
                 scene.frame()
                 val nodes = scene.nodes()
@@ -478,12 +481,12 @@ class TrafficInspectorRedesignTest {
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    @Test fun `docked inspector pins tabs while overview scrolls in a short pane`() = EventQueue.invokeAndWait {
+    @Test fun `inspector pins tabs while overview scrolls in a short pane`() = EventQueue.invokeAndWait {
         val exchange = exchange(headers = listOf(header("content-type", "text/event-stream")))
         val tab = mutableStateOf(InspectorTab.OVERVIEW)
         ImageComposeScene(520, 210, coroutineContext = UnconfinedTestDispatcher(), content = { KNetTheme {
             TrafficInspectorPanel(exchange.toTrafficRowUiState(), tab.value,
-                preparedState = prepared(exchange), summaryInOverview = true, onTabSelected = { tab.value = it })
+                preparedState = prepared(exchange), onTabSelected = { tab.value = it })
         }}).use { scene ->
             scene.frame()
             val labels = listOf("Overview", "Request", "Response", "Events", "Timeline")
@@ -508,6 +511,34 @@ class TrafficInspectorRedesignTest {
             assertEquals(pinned, tabs())
             assertFalse(scene.texts().any { it.startsWith("https://api.example.test") })
             assertTrue(scene.nodes().any { it.text() == "Body" && it.boundsInRoot.height > 0f })
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun `response headers and cookies scroll their headings beneath pinned navigation`() = EventQueue.invokeAndWait {
+        val exchange = exchange(headers = List(25) { header("Set-Cookie", "fixture-$it=value") })
+        val subTab = mutableStateOf(InspectorSubTab.HEADERS)
+        ImageComposeScene(520, 240, coroutineContext = UnconfinedTestDispatcher(), content = { KNetTheme {
+            TrafficInspectorPanel(exchange.toTrafficRowUiState(), InspectorTab.RESPONSE,
+                activeResponseSubTab = subTab.value, preparedState = prepared(exchange), onTabSelected = {})
+        }}).use { scene ->
+            for ((tab, heading) in listOf(InspectorSubTab.HEADERS to "HEADER NAME", InspectorSubTab.COOKIES to "COOKIE NAME")) {
+                subTab.value = tab
+                scene.frame()
+                fun navigation() = scene.nodes().filter {
+                    it.text() in listOf("Overview", "Request", "Response", "Timeline", "Body") ||
+                        it.text().startsWith("Headers") || it.text().startsWith("Cookies")
+                }.map { it.text() to it.boundsInRoot }
+                val pinned = navigation()
+                assertTrue(pinned.any { it.first == "Body" } && pinned.any { it.first == "Response" })
+                assertTrue(scene.nodes().any { it.text() == heading && it.boundsInRoot.height > 0 })
+                val table = scene.nodes().single { it.config.contains(SemanticsActions.ScrollToIndex) }
+                assertTrue(table.config[SemanticsActions.ScrollToIndex].action!!.invoke(12))
+                scene.frame()
+                assertEquals(pinned, navigation())
+                assertFalse(scene.nodes().any { it.text() == heading && it.boundsInRoot.height > 0 })
+                assertTrue(scene.nodes().any { it.text() == "fixture-11=value" && it.boundsInRoot.height > 0 })
+            }
         }
     }
 

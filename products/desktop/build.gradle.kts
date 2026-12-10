@@ -21,6 +21,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":data:tools"))
     implementation(project(":products:desktopRuntime"))
     implementation(project(":products:desktopPresentation"))
     implementation(project(":application:desktop"))

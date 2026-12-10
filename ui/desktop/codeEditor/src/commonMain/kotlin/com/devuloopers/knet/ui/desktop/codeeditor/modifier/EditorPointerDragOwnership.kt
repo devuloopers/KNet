@@ -9,7 +9,10 @@ internal enum class EditorPointerDragOwner {
     Text,
 
     /** A vertical or horizontal scrollbar owns the gesture. */
-    Scrollbar
+    Scrollbar,
+
+    /** Scrolling metadata and toolbar controls own the gesture. */
+    Header,
 }
 
 /**
@@ -28,13 +31,15 @@ internal class EditorPointerDragOwnership {
      *
      * @param isPrimaryPressed Whether the primary pointer button is currently pressed.
      * @param isOverScrollbarZone Whether the current pointer position intersects a scrollbar hit zone.
+     * @param isOverHeader Whether the pointer is over the scrolling header.
      * @return Stable owner for the current gesture.
      */
-    fun update(isPrimaryPressed: Boolean, isOverScrollbarZone: Boolean): EditorPointerDragOwner {
+    fun update(isPrimaryPressed: Boolean, isOverScrollbarZone: Boolean, isOverHeader: Boolean = false): EditorPointerDragOwner {
         owner = when {
             !isPrimaryPressed -> EditorPointerDragOwner.None
             owner != EditorPointerDragOwner.None -> owner
             isOverScrollbarZone -> EditorPointerDragOwner.Scrollbar
+            isOverHeader -> EditorPointerDragOwner.Header
             else -> EditorPointerDragOwner.Text
         }
         return owner

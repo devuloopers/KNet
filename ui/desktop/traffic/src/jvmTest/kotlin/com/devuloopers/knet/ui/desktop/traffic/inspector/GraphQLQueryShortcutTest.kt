@@ -16,6 +16,9 @@ import com.devuloopers.knet.ui.desktop.httppanel.model.*
 import com.devuloopers.knet.ui.desktop.traffic.model.*
 import java.awt.EventQueue
 import java.io.File
+import java.security.MessageDigest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.test.*
 
 /** Overview stays metadata-only and query navigation targets the selected request's existing body viewer. */
@@ -122,6 +125,40 @@ class GraphQLQueryShortcutTest {
                 button.config[SemanticsActions.OnClick].action?.invoke()
                 assertFalse(opened)
             }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun `persisted query metadata and preview warning scroll together below pinned tabs`() = EventQueue.invokeAndWait {
+        val document = buildString {
+            appendLine("query FormattedQuotes { quotes {")
+            repeat(100) { appendLine("  field$it: symbol") }
+            append("} }")
+        }
+        val hash = MessageDigest.getInstance("SHA-256").digest(document.encodeToByteArray())
+            .joinToString("") { "%02x".format(it) }
+        val encodedQuery = document.replace("\n", "\\n")
+        val body = """{"operationName":"FormattedQuotes","query":"$encodedQuery","variables":{"symbol":"AAPL"},"extensions":{"persistedQuery":{"version":1,"sha256Hash":"$hash"}}}"""
+        val prepared = prepared().copy(requestBodyTruncated = true, requestPayloadSpec =
+            PayloadInspectionSpec.fromPayload(listOf("content-type" to "application/json"), body))
+        ImageComposeScene(540, 300, coroutineContext = UnconfinedTestDispatcher(), content = { KNetTheme {
+            TrafficInspectorPanel(row(), InspectorTab.REQUEST, preparedState = prepared, onTabSelected = {})
+        }}).use { scene ->
+            scene.frame()
+            fun tabs() = listOf("Request", "Body", "Query", "Variables").map { scene.tab(it).boundsInRoot }
+            val pinned = tabs()
+            assertTrue(pinned.zipWithNext().take(2).all { (above, below) -> above.bottom <= below.top })
+            fun visible(prefix: String) = scene.nodes().any { it.text().startsWith(prefix) && it.boundsInRoot.height > 0f }
+            assertTrue(visible("Persisted query"))
+            assertTrue(visible("Request body preview truncated"))
+
+            val editorViewport = scene.nodes().single { it.config.contains(SemanticsActions.ScrollToIndex) }
+            assertTrue(editorViewport.config[SemanticsActions.ScrollToIndex].action!!.invoke(12))
+            scene.frame()
+            assertEquals(pinned, tabs())
+            assertFalse(visible("Persisted query"))
+            assertFalse(visible("Request body preview truncated"))
+            assertTrue(scene.nodes().any { "field" in it.text() && it.boundsInRoot.height > 0f })
         }
     }
 

@@ -82,7 +82,6 @@ internal fun DockedTrafficWorkspace(showFixture: Boolean) {
                     activeRequestSubTab = requestTab,
                     activeResponseSubTab = responseTab,
                     preparedState = prepared,
-                    summaryInOverview = true,
                     onTabSelected = { activeTab = it },
                     onRequestSubTabSelected = { requestTab = it },
                     onResponseSubTabSelected = { responseTab = it },

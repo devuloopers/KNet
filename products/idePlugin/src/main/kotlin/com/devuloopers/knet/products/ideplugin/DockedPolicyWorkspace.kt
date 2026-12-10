@@ -117,9 +117,10 @@ internal fun DockedPolicyHost(
         }
     }
     val showNetworkConditions = destination == DesktopDestination.NetworkConditions
-    LaunchedEffect(client, showNetworkConditions) {
+    val networkWorkspace = workspace.takeIf { showNetworkConditions }
+    LaunchedEffect(client, networkWorkspace) {
         while (isActive) {
-            client.refresh(networkOverview = showNetworkConditions)
+            client.refresh(networkWorkspace)
             delay(750)
         }
     }

@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import com.devuloopers.knet.engine.formatter.formatters.JsonBodyFormatter
 import com.devuloopers.knet.engine.formatter.model.BodyFormat
 import com.devuloopers.knet.engine.formatter.registry.BodyFormatterRegistry
+import com.devuloopers.knet.ui.core.components.inspector.KNetInspectorContent
 import com.devuloopers.knet.ui.core.components.placeholder.KNetContentLoadingPlaceholder
 import com.devuloopers.knet.ui.core.components.placeholder.KNetEmptyStatePlaceholder
 import com.devuloopers.knet.ui.desktop.codeeditor.api.CodeEditorConfiguration
@@ -33,6 +34,7 @@ import com.devuloopers.knet.ui.desktop.httppanel.model.toInspectionText
  * @param modifier Composable layout modifier.
  * @param graphQLSubTab Optional controlled GraphQL query/variables/extensions selection.
  * @param onGraphQLSubTabSelected Publishes user changes to the controlled GraphQL viewer.
+ * @param scrollingHeader Optional content that scrolls with the active body viewer, below any sub-tabs.
  */
 @Composable
 fun SmartBodyViewer(
@@ -42,18 +44,18 @@ fun SmartBodyViewer(
     modifier: Modifier = Modifier,
     graphQLSubTab: GraphQLBodySubTab? = null,
     onGraphQLSubTabSelected: (GraphQLBodySubTab) -> Unit = {},
+    scrollingHeader: (@Composable () -> Unit)? = null,
 ) {
-    if (spec.isPreparing) {
-        KNetContentLoadingPlaceholder(modifier = modifier.fillMaxSize())
-        return
-    }
-
-    if (spec.isEmpty) {
-        KNetEmptyStatePlaceholder(
-            title = emptyTitle,
-            subtitle = emptySubtitle,
-            modifier = modifier.fillMaxSize()
-        )
+    if (spec.isPreparing || spec.isEmpty) {
+        val placeholder: @Composable (Modifier) -> Unit = { layout ->
+            if (spec.isPreparing) KNetContentLoadingPlaceholder(layout)
+            else KNetEmptyStatePlaceholder(emptyTitle, emptySubtitle, layout)
+        }
+        if (scrollingHeader == null) placeholder(modifier.fillMaxSize())
+        else KNetInspectorContent(modifier.fillMaxSize()) {
+            scrollingHeader()
+            placeholder(Modifier)
+        }
         return
     }
 
@@ -73,13 +75,15 @@ fun SmartBodyViewer(
                 modifier = modifier.fillMaxSize(),
                 activeSubTab = graphQLSubTab,
                 onSubTabSelected = onGraphQLSubTabSelected,
+                scrollingHeader = scrollingHeader,
             )
         }
 
         is BodyFormat.FormData -> {
             FormDataViewer(
                 pairs = format.pairs,
-                modifier = modifier.fillMaxSize()
+                modifier = modifier.fillMaxSize(),
+                scrollingHeader = scrollingHeader,
             )
         }
 
@@ -93,7 +97,8 @@ fun SmartBodyViewer(
                     mode = EditorMode.ReadOnly,
                     language = codeLanguage
                 ),
-                modifier = modifier.fillMaxSize()
+                modifier = modifier.fillMaxSize(),
+                scrollingHeader = scrollingHeader,
             )
         }
     }

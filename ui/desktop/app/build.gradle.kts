@@ -16,6 +16,7 @@ kotlin {
                 implementation(project(":core:logger"))
                 implementation(project(":ui:desktop:httpPanel"))
                 api(project(":ui:desktop:workspace"))
+                implementation(project(":ui:desktop:tools"))
                 api(project(":ui:desktop:traffic"))
                 api(project(":ui:desktop:connectivity"))
                 api(project(":ui:desktop:apiStudio"))

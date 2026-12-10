@@ -39,6 +39,8 @@ import com.devuloopers.knet.ui.desktop.breakpointmanager.view.InterceptsQuickCon
 import com.devuloopers.knet.ui.core.components.policy.RuleReplacementNotice
 import androidx.compose.ui.Alignment
 import com.devuloopers.knet.ui.desktop.app.navigation.DesktopDestination
+import com.devuloopers.knet.ui.desktop.tools.ToolsWorkspaceScreen
+import com.devuloopers.knet.application.usecase.tools.ToolsWorkspaceSession
 import com.devuloopers.knet.ui.desktop.app.navigation.rememberNavigationState
 import com.devuloopers.knet.ui.desktop.app.workspace.workspaceDeviceTabLabels
 import com.devuloopers.knet.ui.desktop.httppanel.jwt.JwtInspectionHost
@@ -49,13 +51,14 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
-/** Hosts the docked navigation, Traffic inspection, API Studio, and Connect Device. */
+/** Hosts the docked navigation, Traffic inspection, API Studio, Tools, and Connect Device. */
 @OptIn(ExperimentalUuidApi::class)
 @Composable
 internal fun DockedKNetWorkspace(
     showFixture: Boolean,
     importPicker: CaptureImportFilePicker,
     pluginVersion: String?,
+    tools: ToolsWorkspaceSession,
     runtime: KNetRuntimeClient? = null,
     headerActions: @Composable () -> Unit = {},
 ) {
@@ -66,6 +69,7 @@ internal fun DockedKNetWorkspace(
     var studioOpened by remember(runtime) { mutableStateOf(false) }
     var capturedImport by remember(runtime) { mutableStateOf<CapturedApiStudioRequest?>(null) }
     val showApiStudio = destination == DesktopDestination.ApiStudio
+    val showTools = destination == DesktopDestination.Tools
     val showConnectDevice = runtime != null && destination == DesktopDestination.ConnectDevice
     val showSetup = runtime != null && destination in setupDestinations
     val showPolicy = runtime != null && destination in policyDestinations
@@ -162,9 +166,10 @@ internal fun DockedKNetWorkspace(
                                 }
                                 if (showSetup) DockedSetupWorkspace(runtime, destination)
                                 if (showPolicy && policies != null) DockedPolicyScreen(policies, destination)
+                                if (showTools) ToolsWorkspaceScreen(tools)
                             }) { children, constraints ->
                                 val visible = when {
-                                    showConnectDevice || showSetup || showPolicy -> children.last()
+                                    showTools || showConnectDevice || showSetup || showPolicy -> children.last()
                                     showApiStudio -> children[1]
                                     else -> children.first()
                                 }.measure(constraints)
@@ -189,7 +194,7 @@ internal fun DockedKNetWorkspace(
                                 }
                             },
                             currentDestination = destination,
-                            additionalDestinations = if (runtime == null) emptyMap() else (setupDestinations + policyDestinations).associateWith { target ->
+                            additionalDestinations = availableDestinations(runtime).associateWith { target ->
                                 { destination = target }
                             },
                         )
@@ -244,3 +249,6 @@ internal fun DockedKNetWorkspace(
 
 private val setupDestinations = setOf(DesktopDestination.Certificate, DesktopDestination.Settings)
 private val policyDestinations = setOf(DesktopDestination.ProtectedTraffic, DesktopDestination.NetworkConditions, DesktopDestination.Breakpoints)
+
+private fun availableDestinations(runtime: KNetRuntimeClient?): Set<DesktopDestination> =
+    if (runtime == null) setOf(DesktopDestination.Tools) else setupDestinations + policyDestinations + DesktopDestination.Tools

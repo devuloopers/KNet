@@ -1,7 +1,9 @@
 package com.devuloopers.knet.ui.desktop.codeeditor.component.viewport
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -11,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -60,12 +63,22 @@ internal fun LazyCodeBodyContent(
     onMultiLinePaste: ((lineIndex: Int, caretCol: Int, pastedText: String) -> Unit)?,
     onUndo: (() -> Unit)? = null,
     onRedo: (() -> Unit)? = null,
+    scrollingHeader: (@Composable () -> Unit)? = null,
+    onHeaderHeightChanged: (Int) -> Unit = {},
     onTextLayout: ((lineIndex: Int, TextLayoutResult?) -> Unit)? = null
 ) {
     LazyColumn(
         state = lazyListState,
         modifier = modifier.fillMaxSize().pointerHoverIcon(PointerIcon.Text)
     ) {
+        if (scrollingHeader != null) {
+            item(key = "editor-scrolling-header") {
+                Box(
+                    Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Default)
+                        .onSizeChanged { onHeaderHeightChanged(it.height) },
+                ) { scrollingHeader() }
+            }
+        }
         items(
             count = visualLineMap.visibleLineCount,
             key = { visualIndex -> visualLineMap.toDocumentLine(visualIndex) }

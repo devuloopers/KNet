@@ -9,6 +9,7 @@ import com.devuloopers.knet.application.contract.device.DevicePolicyException
 import com.devuloopers.knet.application.contract.device.DevicePolicyLibrary
 import com.devuloopers.knet.application.contract.device.DevicePolicyLibrarySnapshot
 import com.devuloopers.knet.application.contract.device.DevicePolicySettings
+import com.devuloopers.knet.application.contract.device.ProjectedStateFlow
 import com.devuloopers.knet.application.contract.networkconditions.NetworkConditionRuntimeSnapshot
 import com.devuloopers.knet.application.contract.networkconditions.NetworkConditionRuntimeTelemetry
 import com.devuloopers.knet.application.contract.traffic.TrafficRecordId
@@ -27,6 +28,7 @@ import com.devuloopers.knet.domain.rules.model.BreakpointRule
 import com.devuloopers.knet.traffic.id.OpaqueFlowId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
@@ -36,11 +38,14 @@ import kotlinx.coroutines.flow.update
 internal class PolicyRuntimeClient(private val runtime: KNetRuntimeClient) : DevicePolicyLibrary {
     private val library = MutableStateFlow(DevicePolicyLibrarySnapshot())
     override val snapshot = library.asStateFlow()
-    private val samples = MutableStateFlow(NetworkConditionRuntimeSnapshot())
+    private val samples = MutableStateFlow<WorkspaceSample?>(null)
 
-    /** Aggregate runtime counters used by the simulator overview. */
+    /** Simulator counters for the selected workspace. A delayed reply cannot populate another device's graph. */
     val telemetry: NetworkConditionRuntimeTelemetry = object : NetworkConditionRuntimeTelemetry {
-        override val snapshot = samples.asStateFlow()
+        override val snapshot = observeWorkspace(PolicyWorkspace.Other)
+
+        override fun observeWorkspace(workspace: PolicyWorkspace): StateFlow<NetworkConditionRuntimeSnapshot> =
+            ProjectedStateFlow(samples) { sample -> sample?.takeIf { it.workspace == workspace }?.value ?: emptySample }
     }
 
     /** Uses authoritative request metadata to build a Network Conditions quick-add draft. */
@@ -68,16 +73,17 @@ internal class PolicyRuntimeClient(private val runtime: KNetRuntimeClient) : Dev
         request<RuntimePolicyResult.FlowUpdated>(command).value.also { refresh() }
 
     /** Refreshes committed definitions and optionally the active simulator overview. */
-    suspend fun refresh(networkOverview: Boolean = false) {
+    suspend fun refresh(networkWorkspace: PolicyWorkspace? = null) {
         val known = library.value.takeIf { it.ready }?.revision
         val reply = runtime.request(RuntimeRequest.Policy(RuntimePolicyCommand.Snapshot(known))) as? RuntimeReply.Policy
         val updated = (reply?.value as? RuntimePolicyResult.Snapshot)?.value
         if (updated != null) library.update { current ->
             if (!current.ready || (updated.ready && updated.revision >= current.revision)) updated else current
         }
-        if (networkOverview) {
-            val telemetryReply = runtime.request(RuntimeRequest.Policy(RuntimePolicyCommand.NetworkTelemetry)) as? RuntimeReply.Policy
-            (telemetryReply?.value as? RuntimePolicyResult.Telemetry)?.value?.let { samples.value = it }
+        if (networkWorkspace != null) {
+            val command = RuntimePolicyCommand.WorkspaceNetworkTelemetry(networkWorkspace)
+            val telemetryReply = runtime.request(RuntimeRequest.Policy(command)) as? RuntimeReply.Policy
+            (telemetryReply?.value as? RuntimePolicyResult.Telemetry)?.value?.let { samples.value = WorkspaceSample(networkWorkspace, it) }
         }
     }
 
@@ -143,5 +149,11 @@ internal class PolicyRuntimeClient(private val runtime: KNetRuntimeClient) : Dev
         val value = (reply as? RuntimeReply.Policy)?.value
         if (value is RuntimePolicyResult.Rejected) throw DevicePolicyException(value.failure)
         return value as? Result ?: error("The KNet runtime could not complete the policy operation.")
+    }
+
+    private data class WorkspaceSample(val workspace: PolicyWorkspace, val value: NetworkConditionRuntimeSnapshot)
+
+    private companion object {
+        val emptySample = NetworkConditionRuntimeSnapshot()
     }
 }

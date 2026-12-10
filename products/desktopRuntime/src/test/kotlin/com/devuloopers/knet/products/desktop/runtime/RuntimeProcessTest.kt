@@ -17,6 +17,7 @@ import com.devuloopers.knet.domain.clientNetwork.executor.HttpExecutionBytes
 import com.devuloopers.knet.domain.request.descriptor.RequestKindId
 import com.devuloopers.knet.domain.policy.PolicyWorkspace
 import com.devuloopers.knet.domain.policy.RuleEditContext
+import com.devuloopers.knet.identity.RegisteredDeviceId
 import com.devuloopers.knet.domain.rules.model.BreakpointPhase
 import com.devuloopers.knet.domain.rules.model.BreakpointRule
 import com.devuloopers.knet.domain.workspace.model.TrafficAutoScrollMode
@@ -47,6 +48,7 @@ import kotlin.io.path.deleteRecursively
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -178,6 +180,16 @@ class RuntimeProcessTest {
                 awaitCondition { status().capture == RuntimeCaptureState.CAPTURING }
                 send("after-resume")
                 awaitCondition { page().count == 1L }
+                fun networkSample(workspace: PolicyWorkspace) = assertIs<RuntimePolicyResult.Telemetry>(
+                    assertIs<RuntimeReply.Policy>(child.request(RuntimeRequest.Policy(
+                        RuntimePolicyCommand.WorkspaceNetworkTelemetry(workspace),
+                    ))).value,
+                ).value
+                awaitCondition { networkSample(PolicyWorkspace.Other).downloadedBytes > 0 }
+                val deviceSample = networkSample(PolicyWorkspace.Device(RegisteredDeviceId("different-device")))
+                assertTrue(deviceSample.sampledAtNanos != 0L)
+                assertEquals(0L, deviceSample.downloadedBytes)
+                assertEquals(0L, deviceSample.uploadedBytes)
                 assertEquals(0, child.shutdown())
             }
             ChildRuntime(profile, proxyPort).use { restarted ->
@@ -249,6 +261,11 @@ class RuntimeProcessTest {
                 val context = RuleEditContext(PolicyWorkspace.Other, activateAfterSave = true)
                 val saved = child.request(RuntimeRequest.Policy(RuntimePolicyCommand.SaveBreakpoint(rule, context, replaceEquivalent = false)))
                 assertIs<RuntimePolicyResult.Saved>(assertIs<RuntimeReply.Policy>(saved, "$saved\n${child.diagnostics()}").value)
+                val settings = assertIs<RuntimePolicyResult.Snapshot>(policy.value).value.settingsFor(PolicyWorkspace.Other)
+                assertFalse(settings.interceptionEnabled)
+                val enabled = settings.copy(interceptionEnabled = true)
+                val updated = child.request(RuntimeRequest.Policy(RuntimePolicyCommand.WriteSettings(PolicyWorkspace.Other, settings, enabled)))
+                assertEquals(RuntimePolicyResult.Settings(enabled), assertIs<RuntimeReply.Policy>(updated).value)
                 val response = client.sendAsync(HttpRequest.newBuilder(URI.create(url)).timeout(12.seconds.toJavaDuration()).build(),
                     HttpResponse.BodyHandlers.ofString())
                 var pendingId: String? = null

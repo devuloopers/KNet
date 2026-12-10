@@ -25,6 +25,9 @@ sealed interface DesktopDestination {
      */
     data object ApiStudio : DesktopDestination
 
+    /** Local developer utilities, starting with Text Diff. */
+    data object Tools : DesktopDestination
+
     /** Global and destination-specific bandwidth, latency, and failure simulation. */
     data object NetworkConditions : DesktopDestination
 

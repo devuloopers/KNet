@@ -16,7 +16,8 @@ data class PolicyWorkspaceEntity(
     @ColumnInfo(defaultValue = "0") val networkEnabled: Boolean = false,
     val profileId: String? = null,
     val quickAddProfileId: String? = null,
-    @ColumnInfo(defaultValue = "1") val interceptionEnabled: Boolean = true,
+    // Keep the legacy SQL default for migration compatibility. New workspaces supply this value explicitly.
+    @ColumnInfo(defaultValue = "1") val interceptionEnabled: Boolean,
     @ColumnInfo(defaultValue = "'INSPECT'") val protectedAction: String = "INSPECT",
     @ColumnInfo(defaultValue = "1") val automaticTlsFallback: Boolean = true,
 )

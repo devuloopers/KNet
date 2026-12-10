@@ -21,7 +21,6 @@ import com.devuloopers.knet.ui.core.components.surface.KNetSurface
 import com.devuloopers.knet.ui.core.components.tabs.KNetTab
 import com.devuloopers.knet.ui.core.components.tabs.KNetTabRow
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
-import com.devuloopers.knet.ui.core.components.inspector.KNetInspectorSummaryHeader
 import com.devuloopers.knet.ui.core.components.inspector.KNetInspectorParagraph
 import com.devuloopers.knet.ui.desktop.httppanel.model.InspectorSubTab
 import com.devuloopers.knet.ui.desktop.httppanel.components.GraphQLBodySubTab
@@ -32,8 +31,7 @@ import com.devuloopers.knet.ui.desktop.httppanel.viewpanels.TimelineViewPanel
 import com.devuloopers.knet.ui.desktop.traffic.model.*
 
 /**
- * Right-docked inspection panel using shared :ui:core design tokens and primitives.
- * @param summaryInOverview Show the summary in the scrollable Overview, keeping navigation at the top.
+ * Right-docked inspection panel with pinned navigation above scrollable content.
  */
 @Composable
 fun TrafficInspectorPanel(
@@ -52,7 +50,6 @@ fun TrafficInspectorPanel(
     modifier: Modifier = Modifier,
     protectionState: TrafficProtectionState = TrafficProtectionState(),
     protectionActions: TrafficProtectionActions? = null,
-    summaryInOverview: Boolean = false,
 ) {
     val themeColors = KNetTheme.colors
     val typography = KNetTheme.typography
@@ -75,7 +72,6 @@ fun TrafficInspectorPanel(
         color = themeColors.surface
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (!summaryInOverview) presentation?.let { KNetInspectorSummaryHeader(it.summary) }
             // Top Inspector Navigation Header
             if (selectedTransaction?.rowKind != TrafficRowKind.OPAQUE_FLOW) {
                 KNetTabRow(
@@ -114,15 +110,6 @@ fun TrafficInspectorPanel(
                 }
             }
 
-            if (selectedTransaction?.rowKind == TrafficRowKind.HTTP_EXCHANGE) {
-                val preview = when (shownTab) {
-                    InspectorTab.REQUEST -> if (selectedPrepared.requestBodyTruncated) "Request body preview truncated. Only retained bytes are shown." else null
-                    InspectorTab.RESPONSE -> if (selectedPrepared.responseBodyTruncated) "Response body preview truncated. Only retained bytes are shown." else null
-                    else -> null
-                }
-                preview?.let { KNetInspectorParagraph(it, Modifier.fillMaxWidth().padding(KNetTheme.spacing.md), color = themeColors.semantic.warning) }
-            }
-
             // Tab Content Body
             if (selectedTransaction == null) {
                 Box(
@@ -139,9 +126,21 @@ fun TrafficInspectorPanel(
             } else {
                 val selectedPreparedState = selectedPrepared.takeIf { it.transactionId == selectedTransaction.transactionId }
                     ?: InspectorPreparedState.loading(selectedTransaction.transactionId)
+                val previewNotice = when (shownTab) {
+                    InspectorTab.REQUEST -> "Request".takeIf { selectedPreparedState.requestBodyTruncated }
+                    InspectorTab.RESPONSE -> "Response".takeIf { selectedPreparedState.responseBodyTruncated }
+                    else -> null
+                }
+                val scrollingHeader: @Composable () -> Unit = {
+                    if (previewNotice != null) KNetInspectorParagraph(
+                        "$previewNotice body preview truncated. Only retained bytes are shown.",
+                        Modifier.fillMaxWidth().padding(KNetTheme.spacing.md),
+                        color = themeColors.semantic.warning,
+                    )
+                }
                 when (shownTab) {
                     InspectorTab.OVERVIEW -> presentation?.let {
-                        TrafficOverviewPanel(selectedTransaction.transactionId, it, Modifier.fillMaxSize(), showSummary = summaryInOverview, onViewQuery = {
+                        TrafficOverviewPanel(selectedTransaction.transactionId, it, Modifier.fillMaxSize(), onViewQuery = {
                             if (it.graphQLQueryAvailability == GraphQLQueryAvailability.AVAILABLE) {
                                 graphQLRequestSubTab = GraphQLBodySubTab.QUERY
                                 onRequestSubTabSelected(if (selectedPrepared.exchange?.request?.head?.method?.token.equals("GET", true))
@@ -187,7 +186,8 @@ fun TrafficInspectorPanel(
                             onOpenInApiStudio = {
                                 onSendToApiStudio(selectedTransaction.transactionId)
                             },
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
+                            scrollingHeader = scrollingHeader,
                         )
                     }
 
@@ -203,7 +203,8 @@ fun TrafficInspectorPanel(
                             isPreparing = selectedPreparedState.isPreparing,
                             activeSubTab = activeResponseSubTab,
                             onSubTabSelected = onResponseSubTabSelected,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
+                            scrollingHeader = scrollingHeader,
                         )
                     }
 

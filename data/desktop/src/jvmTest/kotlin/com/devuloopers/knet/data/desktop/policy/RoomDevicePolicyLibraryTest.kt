@@ -35,6 +35,7 @@ class RoomDevicePolicyLibraryTest {
             fixture.library.snapshot.first { future in it.settings }
             for (kind in PolicyRuleKind.entries) assertFalse(fixture.entry(kind, "shared-$kind").activeOn(future))
             assertFalse(fixture.library.snapshot.value.settingsFor(future).networkEnabled)
+            assertFalse(fixture.library.snapshot.value.settingsFor(future).interceptionEnabled)
         }
     }
 
@@ -106,8 +107,12 @@ class RoomDevicePolicyLibraryTest {
 
     @Test fun settingsAndDefaultTlsHandlingRemainIndependentAcrossDeviceAndOtherTraffic() = runBlocking {
         fixture { fixture ->
+            val initial = fixture.library.snapshot.value
+            assertFalse(initial.settingsFor(a).interceptionEnabled)
+            assertFalse(initial.settingsFor(b).interceptionEnabled)
+            assertFalse(initial.settingsFor(PolicyWorkspace.Other).interceptionEnabled)
             fixture.library.updateSettings(a) { it.copy(networkEnabled = true, profileId = NetworkConditionBuiltIns.all.first { it.id != NetworkConditionBuiltIns.NO_THROTTLING.id }.id, protectedAction = ProtectedTrafficAction.TUNNEL) }
-            fixture.library.updateSettings(b) { it.copy(protectedAction = ProtectedTrafficAction.BLOCK, interceptionEnabled = false) }
+            fixture.library.updateSettings(b) { it.copy(protectedAction = ProtectedTrafficAction.BLOCK, interceptionEnabled = true) }
             val state = fixture.library.snapshot.value
             assertTrue(state.network(a).enabled)
             assertFalse(state.network(b).enabled)
@@ -115,8 +120,8 @@ class RoomDevicePolicyLibraryTest {
             assertEquals(ProtectedTrafficAction.TUNNEL, state.protection(a).defaultAction)
             assertEquals(ProtectedTrafficAction.BLOCK, state.protection(b).defaultAction)
             assertEquals(ProtectedTrafficAction.INSPECT, state.protection(PolicyWorkspace.Other).defaultAction)
-            assertTrue(state.settingsFor(a).interceptionEnabled)
-            assertFalse(state.settingsFor(b).interceptionEnabled)
+            assertFalse(state.settingsFor(a).interceptionEnabled)
+            assertTrue(state.settingsFor(b).interceptionEnabled)
         }
     }
 
@@ -264,7 +269,8 @@ class RoomDevicePolicyLibraryTest {
             var library = RoomDevicePolicyLibrary(database, scope)
             library.snapshot.first { it.ready }
             library.saveBreakpoint(a, breakpoint("retained"), RuleAvailability.Shared)
-            library.updateSettings(a) { it.copy(networkEnabled = true, protectedAction = ProtectedTrafficAction.TUNNEL) }
+            library.updateSettings(a) { it.copy(networkEnabled = true, protectedAction = ProtectedTrafficAction.TUNNEL, interceptionEnabled = true) }
+            library.updateSettings(PolicyWorkspace.Other) { it.copy(interceptionEnabled = false) }
             val expected = library.snapshot.value
             scope.coroutineContext.job.cancelAndJoin(); database.close()
             database = DatabaseFactory.create(file); scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

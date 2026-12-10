@@ -13,11 +13,13 @@ import com.devuloopers.knet.ui.core.components.keyvalue.KeyValueEntry
  *
  * @param pairs List of decoded form field name-to-value string pairs.
  * @param modifier Composable layout modifier.
+ * @param scrollingHeader Optional content that scrolls with the form fields.
  */
 @Composable
 fun FormDataViewer(
     pairs: List<Pair<String, String>>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scrollingHeader: (@Composable () -> Unit)? = null,
 ) {
     val entries = remember(pairs) {
         pairs.mapIndexed { index, (key, value) ->
@@ -30,6 +32,7 @@ fun FormDataViewer(
         keyHeader = "FIELD NAME",
         valueHeader = "VALUE",
         emptyMessage = "This form-data body contained no parameters.",
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
+        scrollingHeader = scrollingHeader,
     )
 }

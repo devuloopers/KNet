@@ -35,6 +35,7 @@ fun Toolbar(
             DesktopDestination.ConnectDevice -> "Connect Device"
             DesktopDestination.Inspector -> "Inspector"
             DesktopDestination.ApiStudio -> "API Studio"
+            DesktopDestination.Tools -> "Tools"
             DesktopDestination.NetworkConditions -> "Network Conditions"
             DesktopDestination.ProtectedTraffic -> "Protected Traffic"
             DesktopDestination.Certificate -> "Certificates Manager"

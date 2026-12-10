@@ -25,6 +25,8 @@ object KNetIcons {
     val Refresh: ImageVector = Icons.Default.Refresh
     val Play: ImageVector = Icons.Default.PlayArrow
     val Settings: ImageVector = Icons.Default.Settings
+    /** Wrench used for the Tools catalog in the workspace sidebar. */
+    val Tools: ImageVector = Icons.Default.Build
     val ChevronDown: ImageVector = Icons.Default.KeyboardArrowDown
     val ChevronRight: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight
     val Info: ImageVector = Icons.Default.Info

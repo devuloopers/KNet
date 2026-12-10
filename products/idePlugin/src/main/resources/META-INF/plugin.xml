@@ -13,6 +13,7 @@
     ]]></description>
     <change-notes><![CDATA[<p>Supports Android Studio and IntelliJ IDEA.</p>]]></change-notes>
     <depends>com.intellij.modules.platform</depends>
+    <depends optional="true" config-file="com.devuloopers.knet.androidstudio-withJna.xml">com.intellij.modules.jna</depends>
     <dependencies>
         <module name="intellij.libraries.skiko"/>
         <module name="intellij.platform.compose"/>

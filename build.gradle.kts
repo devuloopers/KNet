@@ -604,7 +604,7 @@ val allowedArchitectureDependencies = mapOf(
     ":products:idePlugin" to setOf(
         ":application:desktop", ":core:traffic", ":products:desktopPresentation", ":products:desktopRuntime",
         ":ui:core", ":ui:desktop:httpPanel", ":ui:desktop:codeEditor", ":ui:desktop:traffic",
-        ":ui:desktop:workspace", ":ui:desktop:connectivity", ":ui:desktop:apiStudio", ":ui:desktop:certificate",
+        ":ui:desktop:workspace", ":ui:desktop:tools", ":data:tools", ":ui:desktop:connectivity", ":ui:desktop:apiStudio", ":ui:desktop:certificate",
         ":ui:desktop:settings", ":ui:desktop:protectedTraffic", ":ui:desktop:networkConditions",
         ":ui:desktop:breakpointManager", ":engine:formatter", ":engine:sse", ":engine:protocol",
         ":engine:grpc", ":engine:websocket", ":engine:graphqlWebSocket",
@@ -620,6 +620,7 @@ val allowedArchitectureDependencies = mapOf(
         ":ui:desktop:apiStudio:websocket", ":ui:desktop:apiStudio:graphqlWebSocket", ":ui:desktop:httpPanel",
     ),
     ":engine:sse" to setOf(":application:desktop", ":core:domain", ":core:traffic"),
+    ":data:tools" to setOf(":application:desktop"),
     ":engine:sse:transport" to setOf(":application:desktop", ":core:domain", ":engine:sse", ":engine:proxy"),
     ":application:desktop" to setOf(
         ":core:traffic",
@@ -1295,7 +1296,7 @@ val devicePolicyLibraryTestTasks = linkedMapOf(
     ":engine:sse:transport" to "test",
     ":engine:websocket" to "test", ":engine:graphqlWebSocket" to "test", ":testingServer" to "test",
     ":ui:core" to "jvmTest", ":ui:desktop:app" to "jvmTest", ":ui:desktop:traffic" to "jvmTest",
-    ":ui:desktop:httpPanel" to "jvmTest", ":ui:desktop:networkConditions" to "jvmTest",
+    ":ui:desktop:httpPanel" to "jvmTest", ":ui:desktop:tools" to "jvmTest", ":data:tools" to "test", ":ui:desktop:networkConditions" to "jvmTest",
     ":ui:desktop:protectedTraffic" to "jvmTest", ":ui:desktop:breakpointManager" to "jvmTest",
     ":ui:desktop:apiStudio" to "jvmTest", ":ui:desktop:apiStudio:websocket" to "jvmTest",
     ":ui:desktop:apiStudio:graphqlWebSocket" to "jvmTest", ":ui:desktop:apiStudio:grpc" to "jvmTest",

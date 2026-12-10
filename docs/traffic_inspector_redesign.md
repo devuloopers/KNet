@@ -1,13 +1,12 @@
 # Protocol-aware Traffic inspector
 
-The Traffic inspector uses KNet's existing dark theme and shared inspector components. A persistent endpoint
-header owns protocol/method identity, the complete copyable URL or destination, and three captured summary
-metrics. Request, Response, Timeline and API Studio export remain available for HTTP exchanges. Technical
-identifiers are collapsed by default. All overview sections scroll together; there is no fixed semantic footer.
+Desktop and the IDE plugin pin the Traffic inspector tabs at the top of the pane. For HTTP exchanges,
+Overview contains the protocol or method, copyable URL, captured summary metrics, and connection details.
+These sections scroll together, with technical details collapsed by default. Request, Response, Timeline,
+and protocol message content start below the tabs. The Request tab also offers Open in API Studio.
 
-In the IDE plugin, the inspector tabs stay at the top of the docked pane. The endpoint header,
-copyable URL, and summary metrics scroll with Overview, leaving more room for Request, Response,
-Timeline, and protocol message content.
+Request, Response, and GraphQL sub-tabs stay pinned with the main tabs. Body preview warnings, persisted
+query details, and column headings scroll with the active payload or table.
 
 ## Inspecting a JWT
 
@@ -69,7 +68,8 @@ Protocol engines provide display fields through the existing decoder SPI; compos
 
 ## Message previews and bounded operation correlation
 
-Messages use a shared list/detail viewport. Metadata has its own bounded scroll area so the payload remains usable.
+Messages use a shared list/detail viewport. The record count scrolls with the list, and selected-message
+metadata scrolls with its payload in the detail pane.
 Directions are Sent and Received. Missing and truncated payloads remain explicit, and binary payloads keep a
 hexadecimal fallback. SSE counts records because comments and state updates are not dispatched data events.
 SSE displays the exact record, including event/data/control lines; an ID inherited from missing history is not invented.
@@ -87,8 +87,8 @@ while preserving the selected raw payload. Coroutine cancellation is propagated.
 
 ## Layout ownership and verification
 
-`:ui:core` owns summary headers, aligned metadata, overflow previews, disclosure controls, list/detail minimum
-widths and metadata height limits. Narrow panes use shared horizontal scrolling; metadata labels and values stay
+`:ui:core` owns summary headers, aligned metadata, overflow previews, disclosure controls, and list/detail minimum
+widths. Narrow panes use shared horizontal scrolling; metadata labels and values stay
 single-line. Explanatory paragraphs use the shared wrapping policy. No new UI dependency is introduced.
 
 Automated qualification covers protocol/state presentation, annotation filtering, missing RPC status, multiplexed

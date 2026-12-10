@@ -57,6 +57,7 @@ class KNetToolWindowFactory : ToolWindowFactory, DumbAware {
                         showFixture = showFixture,
                         pluginVersion = pluginVersion,
                         runtime = runtime,
+                        tools = project.service<KNetToolsService>().session,
                         importPicker = IdeCaptureImportFilePicker(project),
                         headerActions = { toolbar?.Content() },
                     )

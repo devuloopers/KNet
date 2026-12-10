@@ -37,12 +37,14 @@ dependencies {
         composeUI()
     }
     implementation(project(":application:desktop"))
+    implementation(project(":data:tools"))
     implementation(project(":core:traffic"))
     implementation(project(":ui:core"))
     implementation(project(":ui:desktop:httpPanel"))
     implementation(project(":ui:desktop:codeEditor"))
     implementation(project(":ui:desktop:traffic"))
     implementation(project(":ui:desktop:workspace"))
+    implementation(project(":ui:desktop:tools"))
     implementation(project(":ui:desktop:connectivity"))
     implementation(project(":ui:desktop:apiStudio"))
     implementation(project(":ui:desktop:certificate"))
@@ -105,6 +107,8 @@ configurations.named("intellijPlatformSandboxRuntimeClasspath") {
     exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-core")
     exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-core-jvm")
     exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-swing")
+    // Host 261 bundles JNA on the platform classpath. Later builds expose it through a bundled module.
+    exclude(group = "net.java.dev.jna")
 }
 
 intellijPlatform {

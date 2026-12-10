@@ -42,7 +42,7 @@ data class BreakpointManagerState(
     val editingUsageNames: List<String> = emptyList(),
     val pendingByWorkspace: Map<PolicyWorkspace, Int> = emptyMap(),
     val errorMessage: String? = null,
-    val isGlobalInterceptionEnabled: Boolean = true,
+    val isGlobalInterceptionEnabled: Boolean = false,
     val searchQuery: String = "",
     val rules: List<BreakpointRule> = emptyList(),
     val isAddEditDrawerVisible: Boolean = false,

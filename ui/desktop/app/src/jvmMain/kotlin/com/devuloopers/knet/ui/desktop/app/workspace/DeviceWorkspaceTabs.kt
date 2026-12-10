@@ -7,7 +7,11 @@ import com.devuloopers.knet.application.contract.device.DeviceWorkspaceEntry
 import com.devuloopers.knet.application.contract.traffic.TrafficSource
 import com.devuloopers.knet.identity.RegisteredDeviceId
 
-/** Adapts Desktop's device workspace state to the shared title-bar tabs. */
+/**
+ * Adapts Desktop's device workspace state to the shared title-bar tabs.
+ *
+ * @param showBottomDivider Draws the tab strip's divider when the host supplies none.
+ */
 @Composable
 fun DeviceWorkspaceTabs(
     state: DeviceWorkspaceState,
@@ -16,6 +20,7 @@ fun DeviceWorkspaceTabs(
     onInteractiveBoundsChanged: (List<Rect>) -> Unit = {},
     onClose: (RegisteredDeviceId) -> Unit = {},
     closeInProgress: Boolean = false,
+    showBottomDivider: Boolean = true,
 ) {
     DeviceWorkspaceTabStrip(
         devices = state.devices.map(DeviceWorkspaceEntry::toTab),
@@ -26,6 +31,7 @@ fun DeviceWorkspaceTabs(
         onInteractiveBoundsChanged = onInteractiveBoundsChanged,
         onClose = onClose,
         closeInProgress = closeInProgress,
+        showBottomDivider = showBottomDivider,
     )
 }
 

@@ -66,8 +66,20 @@ data class Dimensions(
     /** Message navigation and payload retain readable independent panes under shared horizontal overflow. */
     val inspectorMessageListWidth: Dp = 210.dp,
     val inspectorMessageDetailMinWidth: Dp = 300.dp,
-    /** Metadata scrolls independently so it cannot displace the selected message payload. */
-    val inspectorMessageMetadataMaxHeight: Dp = 180.dp,
+    /** Preferred input-editor height in the comparison workspace. */
+    val comparisonInputHeight: Dp = 128.dp,
+    /** Keeps comparison inputs from taking over a short docked tool window. */
+    val comparisonInputHeightFraction: Float = 0.25f,
+    /** Reserved gutter for a document line number and a change symbol. */
+    val comparisonLineGutterWidth: Dp = 64.dp,
+    /** Square workspace entry used by setup and utility catalogs. */
+    val workspaceEntryCardSize: Dp = 300.dp,
+    /** Size of the icon background on a workspace entry. */
+    val workspaceEntryIconTileSize: Dp = 72.dp,
+    /** Size of the glyph centered in a workspace entry icon tile. */
+    val workspaceEntryIconSize: Dp = 36.dp,
+    /** Space before the status and action rows on a workspace entry. */
+    val workspaceEntryActionGap: Dp = 18.dp,
     /** Maximum share of the owning window's content height used by an inspection card. */
     val inspectionPreviewHeightFraction: Float = 0.70f,
     val dialogWidthMedium: Dp = 520.dp,

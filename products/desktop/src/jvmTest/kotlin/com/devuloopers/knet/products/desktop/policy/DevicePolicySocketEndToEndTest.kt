@@ -65,6 +65,10 @@ class DevicePolicySocketEndToEndTest {
         Fixture().use { fixture ->
             val rule=BreakpointRule("shared-break","pause","*",phase=BreakpointPhase.REQUEST)
             fixture.library.saveBreakpoint(a,rule,RuleAvailability.Shared)
+            assertFalse(fixture.library.snapshot.value.settingsFor(a).interceptionEnabled)
+            fixture.request("a")
+            assertTrue(fixture.coordinator.pendingBreakpoints.value.isEmpty())
+            fixture.library.updateSettings(a) { it.copy(interceptionEnabled = true) }
             withTimeout(5_000) { while(!fixture.coordinator.mayInterceptFor(a,fixture.requestSnapshot(),BreakpointPhase.REQUEST)) delay(10) }
             val suspended=async(Dispatchers.IO) { fixture.request("a") }
             val pending=withTimeout(5_000) { fixture.coordinator.pendingBreakpoints.first { it.isNotEmpty() }.single() }
@@ -169,7 +173,8 @@ class DevicePolicySocketEndToEndTest {
                 for (workspace in listOf(a,b)) fixture.library.updateSettings(workspace) { it.copy(networkEnabled=false) }
                 fixture.awaitNetwork(a,false); fixture.awaitNetwork(b,false)
                 fixture.library.saveBreakpoint(a,BreakpointRule("physical-break",urlPattern="*",phase=BreakpointPhase.REQUEST),RuleAvailability.Shared)
-                delay(100)
+                fixture.library.updateSettings(a) { it.copy(interceptionEnabled = true) }
+                withTimeout(5_000) { while (!fixture.coordinator.mayInterceptFor(a, fixture.requestSnapshot(), BreakpointPhase.REQUEST)) delay(10) }
                 val live=async { probes(false) }
                 val pending=withTimeout(10_000) { fixture.coordinator.pendingBreakpoints.first { it.isNotEmpty() }.single() }
                 assertEquals(a,pending.candidate.workspace)

@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
  * @property networkEnabled This workspace's simulator master switch.
  * @property profileId Reusable baseline profile, or null for no baseline shaping.
  * @property quickAddProfileId Last selected Traffic quick-add profile for this workspace.
- * @property interceptionEnabled Whether this workspace's active breakpoints may create new pauses.
+ * @property interceptionEnabled Whether this workspace's active breakpoints may create new pauses. Defaults to Off.
  * @property protectedAction Default handling when no active explicit TLS rule matches.
  * @property automaticTlsFallback Whether explicit certificate rejection may authorize temporary later tunneling.
  */
@@ -22,7 +22,7 @@ public data class DevicePolicySettings(
     public val networkEnabled: Boolean = false,
     public val profileId: NetworkConditionProfileId? = null,
     public val quickAddProfileId: NetworkConditionProfileId? = null,
-    public val interceptionEnabled: Boolean = true,
+    public val interceptionEnabled: Boolean = false,
     public val protectedAction: ProtectedTrafficAction = ProtectedTrafficAction.INSPECT,
     public val automaticTlsFallback: Boolean = true,
 )

@@ -36,10 +36,11 @@ val trafficControlNavigationItems = listOf(
     NavigationDestinationInfo(DesktopDestination.ProtectedTraffic, "Protected Traffic", KNetIcons.Security),
 )
 
-/** Device onboarding and certificate setup destinations. */
+/** Device onboarding, certificate setup, and local utilities. */
 val setupNavigationItems = listOf(
     NavigationDestinationInfo(DesktopDestination.ConnectDevice, "Connect Device", Icons.Default.Devices),
     NavigationDestinationInfo(DesktopDestination.Certificate, "Certificates", Icons.Default.Lock),
+    NavigationDestinationInfo(DesktopDestination.Tools, "Tools", KNetIcons.Tools),
 )
 
 /** Settings at the bottom of the navigation rail. */

@@ -94,11 +94,11 @@ class DevicePolicyManagerEndToEndTest {
             awaitManagers(a,network,protection,breakpoint)
             network.activateGlobalProfile(NetworkConditionBuiltIns.STREAMING_100_KBPS.id)
             protection.selectDefaultHandling(ProtectedTrafficDefaultHandling.TUNNEL)
-            breakpoint.toggleGlobalInterception(false)
-            withTimeout(5_000) { library.snapshot.first { it.settingsFor(a).networkEnabled && it.settingsFor(a).protectedAction==ProtectedTrafficAction.TUNNEL && !it.settingsFor(a).interceptionEnabled } }
+            breakpoint.toggleGlobalInterception(true)
+            withTimeout(5_000) { library.snapshot.first { it.settingsFor(a).networkEnabled && it.settingsFor(a).protectedAction==ProtectedTrafficAction.TUNNEL && it.settingsFor(a).interceptionEnabled } }
             assertFalse(library.snapshot.value.settingsFor(b).networkEnabled)
             assertEquals(ProtectedTrafficAction.INSPECT,library.snapshot.value.settingsFor(b).protectedAction)
-            assertTrue(library.snapshot.value.settingsFor(b).interceptionEnabled)
+            assertFalse(library.snapshot.value.settingsFor(b).interceptionEnabled)
             network.beginAddRule(); network.setDraftShared(true); network.setDraftShared(false)
             assertEquals(RuleAvailability.Private(a),network.state.value.ruleDraft!!.context.availability)
             network.dismissRuleDraft()

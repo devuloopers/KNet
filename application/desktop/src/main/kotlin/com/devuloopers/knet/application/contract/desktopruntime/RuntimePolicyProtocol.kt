@@ -82,6 +82,9 @@ public sealed interface RuntimePolicyCommand {
     /** Reads cumulative Network Conditions counters for the overview. */
     @Serializable public data object NetworkTelemetry : RuntimePolicyCommand
 
+    /** Reads cumulative Network Conditions counters for the selected workspace. */
+    @Serializable public data class WorkspaceNetworkTelemetry(public val workspace: PolicyWorkspace) : RuntimePolicyCommand
+
     /** Prepares a rule from the selected canonical capture record. */
     @Serializable public data class PrepareCondition(public val exchangeId: ExchangeId) : RuntimePolicyCommand
 

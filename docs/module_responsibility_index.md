@@ -80,6 +80,8 @@ headless artwork fixture consumes existing UI only during explicit regeneration.
 ## Desktop presentation
 - [`:ui:desktop:app`](../ui/desktop/app/MODULE.md) — desktop shell, navigation, and row-gated global overlay placement.
 - [`:ui:desktop:workspace`](../ui/desktop/workspace/MODULE.md) — workspace presentation.
+- [`:ui:desktop:tools`](../ui/desktop/tools/MODULE.md) — local comparison tools shared by Desktop and the IDE.
+- [`:data:tools`](../data/tools/MODULE.md) — protected local Tools workspace storage.
 - [`:ui:desktop:apiStudio`](../ui/desktop/apiStudio/MODULE.md) — API Studio editing and execution presentation.
 - [`:ui:desktop:apiStudio:grpc`](../ui/desktop/apiStudio/grpc/MODULE.md) — contributed native gRPC authoring,
   streaming execution, and versioned draft codec.
