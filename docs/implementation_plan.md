@@ -1,9 +1,16 @@
 # KNet Implementation Plan
 
-## Desktop and IDE plugin 0.2.5 release [IN PROGRESS]
+## Desktop and IDE plugin 0.2.5 release [COMPLETED]
 
-Qualify the Desktop packages from `desktop-v0.2.5` and verify the 0.2.5 IDE plugin archive.
-Publish the Desktop release after validation and copy the plugin ZIP to the Windows Desktop.
+Devuloopers published [Desktop 0.2.5](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.5)
+as Latest from `c308aa17`. [CI](https://github.com/devuloopers/KNet/actions/runs/48491420669)
+and [Desktop packaging](https://github.com/devuloopers/KNet/actions/runs/48491421094) passed
+after retrying a Companion test timeout and a Gradle dependency resolution failure. The SHA-256
+digests of all 13 packages matched the attested manifest. [Release notes](releases/desktop-0.2.5.md)
+
+All 65 targeted local tests passed. Plugin Verifier reported compatibility with Android Studio
+Quail 4 Patch 1 and IntelliJ IDEA 2026.3.1. The archived metadata identifies the plugin as 0.2.5,
+and `KNet-Android-Studio-0.2.5.zip` on the Windows Desktop matches the verified archive.
 
 ## Sidebar setup shortcuts [COMPLETED]
 
