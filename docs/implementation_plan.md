@@ -1,9 +1,19 @@
 # KNet Implementation Plan
 
-## Desktop and IDE plugin 0.2.6 release [IN PROGRESS]
+## Desktop and IDE plugin 0.2.6 release [COMPLETED]
 
-Qualify Desktop packages from `desktop-v0.2.6` and verify the corresponding IDE plugin ZIP.
-Publish the Desktop release as Latest and place the verified plugin ZIP on the Windows Desktop.
+Devuloopers published [Desktop 0.2.6](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.6)
+as Latest from `8db3614b`, retaining the PowerShell administrator prompt for Windows firewall repair.
+[CI](https://github.com/devuloopers/KNet/actions/runs/48603682599) passed, and
+[Desktop packaging](https://github.com/devuloopers/KNet/actions/runs/48603683229) passed after
+retrying qualification following a Maven Central rate limit. All 13 package digests matched the
+attested manifest. The Windows portable ZIP contained the KNet launcher and version 0.2.6.
+All public asset URLs returned HTTP 200. [Release notes](releases/desktop-0.2.6.md)
+
+All 26 targeted local tests passed, along with architecture, runtime isolation, and plugin structure
+checks. Plugin Verifier reported compatibility with Android Studio Quail 4 Patch 1 and IntelliJ IDEA
+2026.3.1. The archived plugin metadata reports 0.2.6, and `KNet-Android-Studio-0.2.6.zip` on the
+Windows Desktop matches the verified build.
 
 ## Windows Companion firewall setup [COMPLETED]
 
