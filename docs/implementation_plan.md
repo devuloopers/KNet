@@ -1,5 +1,10 @@
 # KNet Implementation Plan
 
+## Desktop and IDE plugin 0.2.5 release [IN PROGRESS]
+
+Qualify the Desktop packages from `desktop-v0.2.5` and verify the 0.2.5 IDE plugin archive.
+Publish the Desktop release after validation and copy the plugin ZIP to the Windows Desktop.
+
 ## Sidebar setup shortcuts [COMPLETED]
 
 Desktop and the IDE plugin place Certificates and Connect Device directly above Settings.
