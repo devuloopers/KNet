@@ -1,6 +1,9 @@
 package com.devuloopers.knet.products.desktop.runtime
 
 import com.devuloopers.knet.application.contract.desktopruntime.*
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanFirewallOutcome
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanFirewallStatus
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanMethod
 import com.devuloopers.knet.application.contract.device.DevicePresenceReader
 import com.devuloopers.knet.application.contract.device.DevicePresenceStatus
 import com.devuloopers.knet.application.contract.device.SourceTrafficTelemetry
@@ -10,6 +13,7 @@ import com.devuloopers.knet.application.contract.proxy.ProxyStartResult
 import com.devuloopers.knet.application.contract.proxy.ProxyStopReason
 import com.devuloopers.knet.application.contract.traffic.*
 import com.devuloopers.knet.application.usecase.connectivity.wifi.ObserveWifiSharingUseCase
+import com.devuloopers.knet.application.usecase.connectivity.CheckDeviceLanFirewallUseCase
 import com.devuloopers.knet.application.usecase.device.ObserveDeviceWorkspacesUseCase
 import com.devuloopers.knet.application.usecase.device.SetDeviceWorkspaceOpenUseCase
 import com.devuloopers.knet.application.usecase.inspection.ObserveInspectionAnnotationsUseCase
@@ -36,6 +40,8 @@ import com.devuloopers.knet.traffic.model.http.HttpScheme
 import com.devuloopers.knet.traffic.model.http.HttpStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -45,7 +51,7 @@ import org.koin.core.Koin
 /** Executes request/reply commands on the runtime's existing, typed business operations. */
 internal class RuntimeCommandServer(
     private val koin: Koin,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     companionEnabled: Boolean,
 ) {
     private val studio = RuntimeStudioServer(koin, scope)
@@ -61,6 +67,8 @@ internal class RuntimeCommandServer(
     private val wifi = if (companionEnabled) koin.get<ObserveWifiSharingUseCase>().execute() else null
     private val control = if (companionEnabled) koin.get<CompanionControlGatewayRuntime>().state else null
     private val gateway = if (companionEnabled) koin.get<AuthenticatedProxyGateway>() else null
+    private val firewall = if (companionEnabled) koin.get<CheckDeviceLanFirewallUseCase>() else null
+    private var firewallRepair: Pair<DeviceLanMethod, Deferred<DeviceLanFirewallStatus>>? = null
     private val devices = koin.get<ObserveDeviceWorkspacesUseCase>().execute().map { entries ->
         entries.map { RuntimeDevice(it.device.id.value, it.device.displayName, it.status) }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
@@ -79,6 +87,7 @@ internal class RuntimeCommandServer(
             ))
             RuntimeRequest.DeviceSetup -> deviceSetup()
             RuntimeRequest.StartDeviceProxy -> startDeviceProxy()
+            is RuntimeRequest.DeviceFirewall -> RuntimeReply.DeviceFirewall(deviceFirewall(request))
             is RuntimeRequest.Studio -> RuntimeReply.Studio(studio.execute(request.command))
             is RuntimeRequest.Setup -> applySetup(request.command)
             is RuntimeRequest.Policy -> RuntimeReply.Policy(policy.execute(request.command))
@@ -158,6 +167,29 @@ internal class RuntimeCommandServer(
         if (proxy.value is ProxyRuntimeState.Running) return deviceSetup()
         val result = capture(RuntimeRequest.Capture(RuntimeTrafficSource(), RuntimeCaptureAction.START))
         return if (result is RuntimeReply.Error) result else deviceSetup()
+    }
+
+    private suspend fun deviceFirewall(request: RuntimeRequest.DeviceFirewall): DeviceLanFirewallStatus {
+        val check = firewall ?: return DeviceLanFirewallStatus(DeviceLanFirewallOutcome.NOT_APPLICABLE)
+        val active = firewallRepair
+        val repairing = DeviceLanFirewallStatus(DeviceLanFirewallOutcome.REPAIRING)
+        return when (request.action) {
+            RuntimeDeviceFirewallAction.INSPECT -> check.execute(request.method)
+            RuntimeDeviceFirewallAction.REPAIR -> {
+                if (active?.second?.isActive == true) {
+                    if (active.first == request.method) repairing else DeviceLanFirewallStatus(DeviceLanFirewallOutcome.PENDING)
+                } else {
+                    // UAC can wait for user input. Keep serving other commands on the runtime pipe during the prompt.
+                    firewallRepair = request.method to scope.async { check.execute(request.method, repair = true) }
+                    repairing
+                }
+            }
+            RuntimeDeviceFirewallAction.REPAIR_STATUS -> {
+                if (active?.first != request.method) DeviceLanFirewallStatus(DeviceLanFirewallOutcome.UNKNOWN)
+                else if (!active.second.isCompleted) repairing
+                else active.second.await()
+            }
+        }
     }
 
     private suspend fun capture(request: RuntimeRequest.Capture): RuntimeReply {

@@ -54,6 +54,10 @@ with **Wi-Fi Proxy Setup** and **Connect Companion App** cards. Each card opens 
 on the right. **Pair Companion** in the Traffic toolbar goes directly to the Companion drawer.
 The drawers offer **Start proxy** when the proxy is stopped. An expired or redeemed Companion
 invitation can be regenerated from the drawer.
+On Windows, **Start proxy** checks the active listener executable and ports against effective firewall
+policy. A confirmed missing rule can bring up Windows administrator approval for a Private-network,
+local-subnet rule. The setup drawers let users retry or copy the current rule details for IT.
+Standalone KNet uses the same check and repair logic.
 **Refresh QR** replaces a displayed code in place. The QR area shows progress and fades in the
 replacement while the drawer keeps its scroll position.
 The packaged UI check using Android Studio's renderer verified both cards and drawers, the Wi-Fi

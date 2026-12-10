@@ -1,5 +1,23 @@
 # KNet Implementation Plan
 
+## Desktop and IDE plugin 0.2.6 release [IN PROGRESS]
+
+Qualify Desktop packages from `desktop-v0.2.6` and verify the corresponding IDE plugin ZIP.
+Publish the Desktop release as Latest and place the verified plugin ZIP on the Windows Desktop.
+
+## Windows Companion firewall setup [COMPLETED]
+
+Desktop and the IDE plugin check Windows Firewall for the live listener executable and ports
+when starting device setup. A confirmed rule gap can request a Private-network, local-subnet
+repair through Windows administrator approval. The drawers provide rule details for IT when
+the network or policy needs administrator configuration.
+
+A physical Android phone paired with both Windows builds under existing rules, including a
+second IDE pairing after restart. On separate ports, Windows approval installed the scoped rule
+and declining approval reported cancellation while the proxy stayed running. The temporary
+rules were removed. All 49 targeted tests, architecture checks, Desktop app image assembly,
+and IDE plugin structure and runtime isolation checks passed.
+
 ## Desktop and IDE plugin 0.2.5 release [COMPLETED]
 
 Devuloopers published [Desktop 0.2.5](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.5)

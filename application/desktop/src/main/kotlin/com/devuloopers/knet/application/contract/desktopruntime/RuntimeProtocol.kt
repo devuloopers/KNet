@@ -1,5 +1,7 @@
 package com.devuloopers.knet.application.contract.desktopruntime
 
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanFirewallStatus
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanMethod
 import com.devuloopers.knet.application.contract.device.DevicePresenceStatus
 import com.devuloopers.knet.application.contract.proxy.ProxyRuntimeState
 import com.devuloopers.knet.application.contract.device.SourceTrafficSnapshot
@@ -61,6 +63,12 @@ public sealed interface RuntimeRequest {
 
     /** Starts the local proxy for device setup when it is stopped. */
     @Serializable public data object StartDeviceProxy : RuntimeRequest
+
+    /** Reads live LAN policy or starts or polls a user-initiated repair in the listener process. */
+    @Serializable public data class DeviceFirewall(
+        public val method: DeviceLanMethod,
+        public val action: RuntimeDeviceFirewallAction,
+    ) : RuntimeRequest
 
     /** Checks whether one exact invitation is still eligible for redemption. */
     @Serializable public data class InvitationStatus(public val bootstrapId: String) : RuntimeRequest
@@ -138,6 +146,9 @@ public sealed interface RuntimeReply {
         public val companionReady: Boolean,
     ) : RuntimeReply
 
+    /** Reports effective firewall policy or an outstanding administrator prompt. */
+    @Serializable public data class DeviceFirewall(public val value: DeviceLanFirewallStatus) : RuntimeReply
+
     /** Whether the requested invitation remains available, without returning its secret again. */
     @Serializable public data class InvitationStatus(public val available: Boolean) : RuntimeReply
 
@@ -162,6 +173,10 @@ public sealed interface RuntimeReply {
     /** A stable runtime failure code that can be mapped to a host-facing message. */
     @Serializable public data class Error(public val code: String) : RuntimeReply
 }
+
+/** Explicit device setup operations permitted over the private runtime pipe. */
+@Serializable
+public enum class RuntimeDeviceFirewallAction { INSPECT, REPAIR, REPAIR_STATUS }
 
 /** Other traffic when [deviceId] is null; otherwise one authenticated device workspace. */
 @Serializable

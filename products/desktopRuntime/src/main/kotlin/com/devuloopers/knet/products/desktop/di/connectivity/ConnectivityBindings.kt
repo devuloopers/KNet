@@ -3,6 +3,7 @@ package com.devuloopers.knet.products.desktop.di.connectivity
 import com.devuloopers.knet.companion.model.PacketConditionConfiguration
 import kotlinx.coroutines.flow.map
 import com.devuloopers.knet.application.coordinator.connectivity.ConnectivityCoordinator
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanFirewall
 import com.devuloopers.knet.application.contract.connectivity.wifi.WifiSharing
 import com.devuloopers.knet.application.coordinator.pairing.PairingCoordinator
 import com.devuloopers.knet.application.contract.pairing.CompanionOnboardingStore
@@ -19,6 +20,7 @@ import com.devuloopers.knet.application.usecase.pairing.CreatePairingOnboardingU
 import com.devuloopers.knet.application.usecase.pairing.ObservePairingOnboardingUseCase
 import com.devuloopers.knet.application.usecase.pairing.RedeemPairingOnboardingUseCase
 import com.devuloopers.knet.application.usecase.connectivity.wifi.ObserveWifiSharingUseCase
+import com.devuloopers.knet.application.usecase.connectivity.CheckDeviceLanFirewallUseCase
 import com.devuloopers.knet.companion.model.CompanionDesktopId
 import com.devuloopers.knet.companion.model.CompanionDesktopDisplayName
 import com.devuloopers.knet.companion.model.CompanionDesktopRuntimeId
@@ -35,6 +37,7 @@ import com.devuloopers.knet.connectivity.desktop.artifact.SetupArtifactStore
 import com.devuloopers.knet.connectivity.desktop.gateway.AuthenticatedProxyGateway
 import com.devuloopers.knet.connectivity.desktop.gateway.CompanionControlGateway
 import com.devuloopers.knet.connectivity.desktop.gateway.CompanionControlGatewayRuntime
+import com.devuloopers.knet.connectivity.desktop.gateway.CompanionControlGatewayState
 import com.devuloopers.knet.connectivity.desktop.gateway.IngressAttributionRegistry
 import com.devuloopers.knet.connectivity.desktop.discovery.CompanionDiscoveryPublisher
 import com.devuloopers.knet.connectivity.desktop.network.DesktopNetworkSnapshotMonitor
@@ -60,6 +63,7 @@ import com.devuloopers.knet.domain.network.repository.NetworkRepository
 import com.devuloopers.knet.domain.network.usecase.GetLocalIpUseCase
 import com.devuloopers.knet.domain.network.usecase.ObserveLocalIpUseCase
 import com.devuloopers.knet.products.desktop.connectivity.DesktopSetupPortalIndex
+import com.devuloopers.knet.products.desktop.connectivity.WindowsDeviceLanFirewall
 import com.devuloopers.knet.storage.database.KNetDatabase
 import com.devuloopers.knet.traffic.model.IngressAttributionLookup
 import com.devuloopers.knet.traffic.model.IngressAttributionRegistration
@@ -276,6 +280,16 @@ internal val connectivityBindings: Module = module {
         )
     }
     single { CompanionControlGatewayRuntime(get<com.devuloopers.knet.connectivity.desktop.gateway.KtorCompanionControlGateway>()) }
+    single<DeviceLanFirewall> { WindowsDeviceLanFirewall() }
+    single {
+        val proxy: AuthenticatedProxyGateway = get()
+        val control: CompanionControlGatewayRuntime = get()
+        CheckDeviceLanFirewallUseCase(get(), get()) {
+            val proxyPort = proxy.boundPort
+            val controlPort = (control.state.value as? CompanionControlGatewayState.Listening)?.port
+            if (proxyPort != null && controlPort != null) listOf(proxyPort, controlPort) else null
+        }
+    }
 }
 
 internal const val COMPANION_LAN_BIND_HOST: String = "0.0.0.0"

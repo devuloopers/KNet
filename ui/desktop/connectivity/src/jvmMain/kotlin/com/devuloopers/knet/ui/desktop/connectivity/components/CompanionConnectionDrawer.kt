@@ -49,6 +49,7 @@ internal fun CompanionConnectionDrawer(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             CompanionDrawerHeader(onClose = { onIntent(ConnectDeviceIntent.CloseDrawer) })
+            DeviceLanFirewallPanel(state, onIntent)
             when (val invitation = state.companionInvitation) {
                 CompanionInvitationUiState.Idle -> CompanionInactivePanel(state, onIntent)
                 CompanionInvitationUiState.Creating -> CompanionMessagePanel(

@@ -3,6 +3,7 @@ package com.devuloopers.knet.ui.desktop.connectivity.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devuloopers.knet.application.contract.proxy.ProxyStartResult
+import com.devuloopers.knet.application.usecase.connectivity.CheckDeviceLanFirewallUseCase
 import com.devuloopers.knet.application.usecase.connectivity.wifi.ObserveWifiSharingUseCase
 import com.devuloopers.knet.application.usecase.pairing.CreatePairingOnboardingUseCase
 import com.devuloopers.knet.application.usecase.pairing.ObservePairingOnboardingUseCase
@@ -43,6 +44,7 @@ class ConnectDeviceViewModel(
     observeApplicationSettings: ObserveApplicationSettingsUseCase,
     private val createPairingOnboarding: CreatePairingOnboardingUseCase,
     private val observePairingOnboarding: ObservePairingOnboardingUseCase,
+    private val checkDeviceLanFirewall: CheckDeviceLanFirewallUseCase,
     private val nowEpochMillis: () -> Long,
 ) : ViewModel() {
     private val operationMutex = Mutex()
@@ -88,22 +90,28 @@ class ConnectDeviceViewModel(
             }
             ConnectDeviceIntent.CloseDrawer -> closeDrawer()
             ConnectDeviceIntent.StartProxy -> runOperation(ConnectDeviceOperation.STARTING_PROXY, ::startProxy)
+            ConnectDeviceIntent.InspectLanFirewall -> if (!mutableUiState.value.isBusy) {
+                viewModelScope.launch { updateLanFirewall(repair = false) }
+            }
+            ConnectDeviceIntent.RepairLanFirewall -> runOperation(ConnectDeviceOperation.REPAIRING_LAN_ACCESS) {
+                updateLanFirewall(repair = true)
+            }
         }
     }
 
     private fun openWifiSetup() {
         clearCompanionInvitation()
-        mutableUiState.update { current -> current.copy(activeDrawer = ConnectDeviceDrawer.WIFI_PROXY_SETUP) }
+        mutableUiState.update { current -> current.copy(activeDrawer = ConnectDeviceDrawer.WIFI_PROXY_SETUP, lanFirewall = null) }
     }
 
     private fun openCompanionConnection() {
-        mutableUiState.update { current -> current.copy(activeDrawer = ConnectDeviceDrawer.COMPANION_CONNECTION) }
+        mutableUiState.update { current -> current.copy(activeDrawer = ConnectDeviceDrawer.COMPANION_CONNECTION, lanFirewall = null) }
         if (mutableUiState.value.activeSharing != null) createCompanionInvitation()
     }
 
     private fun closeDrawer() {
         clearCompanionInvitation()
-        mutableUiState.update { current -> current.copy(activeDrawer = null) }
+        mutableUiState.update { current -> current.copy(activeDrawer = null, lanFirewall = null) }
     }
 
     private fun onSharingStateChanged(sharingState: WifiSharingState) {
@@ -233,9 +241,23 @@ class ConnectDeviceViewModel(
     }
 
     private suspend fun startProxy() {
-        when (val result = startLoopbackProxy.execute(mutableUiState.value.preferredProxyPort)) {
-            is ProxyStartResult.Running -> Unit
+        val before = mutableUiState.value
+        when (val result = startLoopbackProxy.execute(before.preferredProxyPort)) {
+            is ProxyStartResult.Running -> if (mutableUiState.value.activeDrawer == before.activeDrawer) {
+                updateLanFirewall(repair = true)
+            }
             is ProxyStartResult.Failed -> showFailure(result.code)
+        }
+    }
+
+    private suspend fun updateLanFirewall(repair: Boolean) {
+        val before = mutableUiState.value
+        val drawer = before.activeDrawer ?: return
+        val result = checkDeviceLanFirewall.execute(drawer.lanMethod, repair)
+        mutableUiState.update { current ->
+            if (current.activeDrawer == drawer && (repair || (!current.isBusy && current.activeSharing?.session == before.activeSharing?.session))) {
+                current.copy(lanFirewall = result)
+            } else current
         }
     }
 

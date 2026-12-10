@@ -16,6 +16,7 @@ internal val connectivityPresentationBindings: Module = module {
             observeApplicationSettings = get(),
             createPairingOnboarding = get(),
             observePairingOnboarding = get(),
+            checkDeviceLanFirewall = get(),
             nowEpochMillis = { Clock.System.now().toEpochMilliseconds() },
         )
     }

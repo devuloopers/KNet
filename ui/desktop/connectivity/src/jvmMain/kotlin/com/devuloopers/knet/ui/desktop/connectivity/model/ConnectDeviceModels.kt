@@ -1,5 +1,7 @@
 package com.devuloopers.knet.ui.desktop.connectivity.model
 
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanFirewallStatus
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanMethod
 import com.devuloopers.knet.application.contract.proxy.ProxyRuntimeState
 import com.devuloopers.knet.connectivity.model.ProxyEndpointScope
 import com.devuloopers.knet.connectivity.model.WifiSharingState
@@ -7,12 +9,13 @@ import com.devuloopers.knet.connectivity.model.WifiSharingState
 /** Connectivity operation whose progress is visible in the Wi-Fi setup presentation. */
 enum class ConnectDeviceOperation {
     STARTING_PROXY,
+    REPAIRING_LAN_ACCESS,
 }
 
 /** Drawer currently presented by the extensible Connect Device workspace. */
-enum class ConnectDeviceDrawer {
-    WIFI_PROXY_SETUP,
-    COMPANION_CONNECTION,
+enum class ConnectDeviceDrawer(val lanMethod: DeviceLanMethod) {
+    WIFI_PROXY_SETUP(DeviceLanMethod.WIFI_PROXY),
+    COMPANION_CONNECTION(DeviceLanMethod.COMPANION),
 }
 
 /** Presentation-safe reason an invitation could not be created. */
@@ -100,6 +103,8 @@ data class ConnectDeviceUiState(
     val failureCode: String? = null,
     /** An out-of-process host can verify the authenticated listeners separately from Wi-Fi. */
     val companionListenersReady: Boolean? = null,
+    /** Most recent Windows policy check for the open drawer. */
+    val lanFirewall: DeviceLanFirewallStatus? = null,
 ) {
     val activeSharing: WifiSharingState.Active?
         get() = sharingState as? WifiSharingState.Active
@@ -136,4 +141,8 @@ sealed interface ConnectDeviceIntent {
     data object RefreshCompanionInvitation : ConnectDeviceIntent
     data object CloseDrawer : ConnectDeviceIntent
     data object StartProxy : ConnectDeviceIntent
+    /** Refreshes the firewall diagnosis without requesting administrator access. */
+    data object InspectLanFirewall : ConnectDeviceIntent
+    /** Explicitly requests a repair if current policy confirms that the rule is missing. */
+    data object RepairLanFirewall : ConnectDeviceIntent
 }

@@ -8,6 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanFirewallOutcome
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanFirewallStatus
+import com.devuloopers.knet.application.contract.desktopruntime.RuntimeDeviceFirewallAction
 import com.devuloopers.knet.application.contract.desktopruntime.RuntimeReply
 import com.devuloopers.knet.application.contract.desktopruntime.RuntimeRequest
 import com.devuloopers.knet.application.contract.proxy.ProxyRuntimeState
@@ -79,12 +82,24 @@ private class DockedDeviceSetup(
                 }
             }
             ConnectDeviceIntent.StartProxy -> scope.launch { startProxy() }
+            ConnectDeviceIntent.InspectLanFirewall -> scope.launch {
+                if (!state.isBusy) updateLanFirewall(repair = false)
+            }
+            ConnectDeviceIntent.RepairLanFirewall -> scope.launch {
+                if (state.isBusy) return@launch
+                state = state.copy(operation = ConnectDeviceOperation.REPAIRING_LAN_ACCESS)
+                try {
+                    updateLanFirewall(repair = true)
+                } finally {
+                    state = state.copy(operation = null)
+                }
+            }
         }
     }
 
     private fun open(drawer: ConnectDeviceDrawer?) {
         if (state.activeDrawer == drawer) return
-        state = state.copy(activeDrawer = drawer, companionInvitation = CompanionInvitationUiState.Idle)
+        state = state.copy(activeDrawer = drawer, companionInvitation = CompanionInvitationUiState.Idle, lanFirewall = null)
         invitationRevision++
     }
 
@@ -101,12 +116,31 @@ private class DockedDeviceSetup(
 
     private suspend fun startProxy() {
         if (state.isBusy || state.isProxyRunning) return
+        val drawer = state.activeDrawer
         proxyRevision++
         state = state.copy(operation = ConnectDeviceOperation.STARTING_PROXY, failureCode = null)
         try {
             applySetup(request(RuntimeRequest.StartDeviceProxy))
+            if (state.isProxyRunning && state.activeDrawer == drawer) updateLanFirewall(repair = true)
         } finally {
             state = state.copy(operation = null)
+        }
+    }
+
+    private suspend fun updateLanFirewall(repair: Boolean) {
+        val before = state
+        val drawer = before.activeDrawer ?: return
+        suspend fun firewall(action: RuntimeDeviceFirewallAction): DeviceLanFirewallStatus =
+            (request(RuntimeRequest.DeviceFirewall(drawer.lanMethod, action)) as? RuntimeReply.DeviceFirewall)?.value
+                ?: DeviceLanFirewallStatus(DeviceLanFirewallOutcome.UNKNOWN)
+
+        var result = firewall(if (repair) RuntimeDeviceFirewallAction.REPAIR else RuntimeDeviceFirewallAction.INSPECT)
+        while (result.outcome == DeviceLanFirewallOutcome.REPAIRING && state.activeDrawer == drawer) {
+            delay(500)
+            result = firewall(RuntimeDeviceFirewallAction.REPAIR_STATUS)
+        }
+        if (state.activeDrawer == drawer && (repair || (!state.isBusy && before.activeSharing?.session == state.activeSharing?.session))) {
+            state = state.copy(lanFirewall = result)
         }
     }
 

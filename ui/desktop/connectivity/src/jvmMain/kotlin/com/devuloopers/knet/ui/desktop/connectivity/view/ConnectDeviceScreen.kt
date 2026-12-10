@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ExperimentalComposeApi
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,6 +57,10 @@ fun ConnectDeviceScreenContent(
     val colors = KNetTheme.colors
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
+    val session = state.activeSharing?.session
+    LaunchedEffect(state.activeDrawer, session, state.companionListenersReady) {
+        if (state.activeDrawer != null && session != null) onIntent(ConnectDeviceIntent.InspectLanFirewall)
+    }
     Box(
         modifier = modifier
             .fillMaxSize()

@@ -69,6 +69,7 @@ internal fun WifiProxySetupDrawer(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             DrawerHeader(onClose = { onIntent(ConnectDeviceIntent.CloseDrawer) })
+            DeviceLanFirewallPanel(state, onIntent)
             val operationFailureCode = state.failureCode
             if (operationFailureCode != null) {
                 OperationFailurePanel(operationFailureCode)

@@ -3,6 +3,10 @@ package com.devuloopers.knet.ui.desktop.connectivity
 import com.devuloopers.knet.companion.model.CompanionDesktopDisplayName
 import com.devuloopers.knet.companion.model.CompanionEndpointScheme
 import com.devuloopers.knet.application.contract.connectivity.wifi.WifiSharing
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanFirewall
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanFirewallOutcome
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanFirewallStatus
+import com.devuloopers.knet.application.contract.connectivity.DeviceLanFirewallTarget
 import com.devuloopers.knet.application.contract.pairing.PairingCryptography
 import com.devuloopers.knet.application.contract.pairing.CompanionOnboardingStore
 import com.devuloopers.knet.application.contract.pairing.PendingCompanionOnboarding
@@ -15,6 +19,7 @@ import com.devuloopers.knet.application.contract.proxy.ProxyStartResult
 import com.devuloopers.knet.application.contract.proxy.ProxyStopReason
 import com.devuloopers.knet.application.contract.proxy.ProxyStopResult
 import com.devuloopers.knet.application.usecase.connectivity.wifi.ObserveWifiSharingUseCase
+import com.devuloopers.knet.application.usecase.connectivity.CheckDeviceLanFirewallUseCase
 import com.devuloopers.knet.application.coordinator.pairing.PairingCoordinator
 import com.devuloopers.knet.application.usecase.pairing.CreatePairingOnboardingUseCase
 import com.devuloopers.knet.application.usecase.pairing.ObservePairingOnboardingUseCase
@@ -133,6 +138,34 @@ class ConnectDeviceViewModelTest {
 
         assertEquals("proxy_bind_failed", viewModel.uiState.value.failureCode)
         assertFalse(viewModel.uiState.value.isBusy)
+    }
+
+    @Test
+    fun `start proxy repairs only a confirmed Companion rule and preserves pairing after cancellation`() = runTest(dispatcher) {
+        val proxy = FakeProxyRuntime()
+        val wifi = FakeWifiSharingPort().apply { mutableState.value = activeState() }
+        val firewall = FakeLanFirewall().apply { outcome = DeviceLanFirewallOutcome.NEEDS_RULE }
+        val viewModel = createViewModel(proxy, wifi, firewall = firewall)
+        viewModel.processIntent(ConnectDeviceIntent.OpenCompanionConnection)
+        viewModel.processIntent(ConnectDeviceIntent.InspectLanFirewall)
+        runCurrent()
+        assertEquals(0, firewall.repairs.size)
+
+        viewModel.processIntent(ConnectDeviceIntent.StartProxy)
+        runCurrent()
+        assertEquals(DeviceLanFirewallOutcome.CANCELLED, viewModel.uiState.value.lanFirewall?.outcome)
+        assertEquals(listOf(DeviceLanFirewallTarget("192.0.2.10", listOf(8181, 8182, 8183))), firewall.repairs)
+        assertTrue(viewModel.uiState.value.isProxyRunning)
+        assertIs<CompanionInvitationUiState.Ready>(viewModel.uiState.value.companionInvitation)
+
+        for (outcome in listOf(DeviceLanFirewallOutcome.ALLOWED, DeviceLanFirewallOutcome.POLICY_RESTRICTED, DeviceLanFirewallOutcome.UNKNOWN)) {
+            firewall.outcome = outcome
+            viewModel.processIntent(ConnectDeviceIntent.RepairLanFirewall)
+            runCurrent()
+            assertEquals(outcome, viewModel.uiState.value.lanFirewall?.outcome)
+            assertEquals(1, firewall.repairs.size)
+        }
+        viewModel.processIntent(ConnectDeviceIntent.CloseDrawer)
     }
 
     @Test
@@ -295,6 +328,7 @@ class ConnectDeviceViewModelTest {
         nowEpochMillis: () -> Long = { 1_000L },
         environmentGate: CompletableDeferred<Unit>? = null,
         onboardingStore: MemoryCompanionOnboardingStore = MemoryCompanionOnboardingStore(),
+        firewall: FakeLanFirewall = FakeLanFirewall(),
     ): ConnectDeviceViewModel {
         val cryptography = SequentialPairingCryptography()
         return ConnectDeviceViewModel(
@@ -331,8 +365,22 @@ class ConnectDeviceViewModelTest {
                 payloadCodec = CompanionBootstrapPayloadCodec(),
             ),
             observePairingOnboarding = ObservePairingOnboardingUseCase(onboardingStore),
+            checkDeviceLanFirewall = CheckDeviceLanFirewallUseCase(wifi, firewall) { listOf(8182, 8183) },
             nowEpochMillis = nowEpochMillis,
         )
+    }
+
+    private class FakeLanFirewall : DeviceLanFirewall {
+        var outcome = DeviceLanFirewallOutcome.NOT_APPLICABLE
+        override val supported: Boolean get() = outcome != DeviceLanFirewallOutcome.NOT_APPLICABLE
+        val repairs = mutableListOf<DeviceLanFirewallTarget>()
+
+        override suspend fun inspect(target: DeviceLanFirewallTarget) = DeviceLanFirewallStatus(outcome)
+
+        override suspend fun requestRepair(target: DeviceLanFirewallTarget): DeviceLanFirewallStatus {
+            repairs += target
+            return DeviceLanFirewallStatus(DeviceLanFirewallOutcome.CANCELLED)
+        }
     }
 
     private class FakeProxyRuntime(
