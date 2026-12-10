@@ -44,11 +44,16 @@ import com.devuloopers.knet.domain.rules.model.BreakpointPhase
 import com.devuloopers.knet.domain.rules.model.ProtocolMatchCriteria
 import com.devuloopers.knet.domain.request.descriptor.RequestKindId
 import com.devuloopers.knet.ui.desktop.traffic.model.TrafficIntent
-import com.devuloopers.knet.ui.desktop.traffic.model.SchemeFilter
-import com.devuloopers.knet.ui.desktop.traffic.model.HttpVersionFilter
+import com.devuloopers.knet.application.contract.traffic.SchemeFilter
+import com.devuloopers.knet.application.contract.traffic.HttpVersionFilter
+import com.devuloopers.knet.application.contract.traffic.StatusFilter
+import com.devuloopers.knet.application.contract.traffic.SavedTrafficFilterId
+import com.devuloopers.knet.application.contract.traffic.TrafficFilterCriteria
+import com.devuloopers.knet.application.contract.traffic.TrafficTypeFilter
+import com.devuloopers.knet.ui.desktop.traffic.model.TrafficTabFilters
 import com.devuloopers.knet.ui.desktop.traffic.model.TrafficInterceptionUiState
 import com.devuloopers.knet.ui.desktop.traffic.model.TrafficSelectionGesture
-import com.devuloopers.knet.ui.desktop.traffic.model.MethodFilter
+import com.devuloopers.knet.application.contract.traffic.MethodFilter
 import com.devuloopers.knet.ui.desktop.traffic.model.recordId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
@@ -498,7 +503,7 @@ class TrafficPagingViewModelTest {
         assertEquals("In Progress", paused.statusText)
         assertTrue(paused.interception is TrafficInterceptionUiState.Paused)
 
-        viewModel.processIntent(TrafficIntent.FilterByStatus(com.devuloopers.knet.ui.desktop.traffic.model.StatusFilter.STATUS_2XX))
+        viewModel.processIntent(TrafficIntent.FilterByStatus(StatusFilter.STATUS_2XX))
         advanceUntilIdle()
         assertEquals(
             listOf("intercepted-exchange"),
@@ -635,11 +640,11 @@ class TrafficPagingViewModelTest {
         viewModel.selectSource(sourceB)
         viewModel.retainViewport(sourceA, com.devuloopers.knet.ui.desktop.traffic.model.TrafficViewport(7, 11, 22))
         advanceUntilIdle()
-        assertEquals("", viewModel.uiState.value.searchQuery)
+        assertEquals("", viewModel.uiState.value.tabFilters.criteria.search)
         assertEquals(sourceB.preferenceKey, viewModel.uiState.value.transactions.single().transactionId)
         assertEquals(listOf(TrafficRecordId.Exchange(ExchangeId(sourceB.preferenceKey))), viewModel.exportSelection()?.records)
         viewModel.selectSource(sourceA); advanceUntilIdle()
-        assertEquals("GET", viewModel.uiState.value.searchQuery)
+        assertEquals("GET", viewModel.uiState.value.tabFilters.criteria.search)
         assertEquals(sourceA.preferenceKey, viewModel.uiState.value.selectedTransactionId)
         assertNull(viewModel.exportSelection(), "Returning to a device must preserve its explicit deselection")
         assertEquals(7, viewModel.uiState.value.viewport.row)
@@ -671,6 +676,63 @@ class TrafficPagingViewModelTest {
         assertEquals(sourceA, cleared)
         assertEquals(sourceB, viewModel.uiState.value.source)
         assertEquals(2, viewModel.uiState.value.transactions.size)
+    }
+
+    @Test
+    fun `applying a preset replaces all filters once and survives switching through other tabs`() = runTest(dispatcher) {
+        val phone = TrafficSource.Device(RegisteredDeviceId("phone"))
+        val tablet = TrafficSource.Device(RegisteredDeviceId("tablet"))
+        val queries = mutableListOf<TrafficPageQuery>()
+        val port = object : TrafficQuery by FakePagedPort(0) {
+            override suspend fun query(query: TrafficPageQuery): TrafficPage {
+                queries += query
+                return TrafficPage(emptyList(), nextCursor = null, totalCount = 0, generation = 1)
+            }
+        }
+        val owner = androidx.lifecycle.ViewModelStore()
+        try {
+            val vm = FakeTrafficViewModelFactory.create(customTrafficQueryPort = port)
+            owner.put("traffic", vm)
+            vm.selectSource(TrafficSource.Other)
+            vm.processIntent(TrafficIntent.Search("/other"))
+            vm.selectSource(tablet)
+            vm.processIntent(TrafficIntent.Search("/tablet"))
+            vm.selectSource(phone)
+            vm.processIntent(TrafficIntent.FilterByHttpVersion(HttpVersionFilter.HTTP_3))
+            advanceUntilIdle()
+            queries.clear()
+
+            val preset = TrafficTabFilters(
+                TrafficFilterCriteria("/checkout", TrafficTypeFilter.DECRYPTED, SchemeFilter.HTTPS,
+                    method = MethodFilter.POST, status = StatusFilter.STATUS_5XX),
+                SavedTrafficFilterId("checkout"),
+            )
+            vm.applyTabFilters(phone, preset)
+            advanceUntilIdle()
+            val applied = queries.single()
+            assertEquals(phone, applied.source)
+            assertEquals("/checkout", applied.searchContains)
+            assertEquals(setOf(com.devuloopers.knet.traffic.model.http.HttpMethod.POST), applied.methods)
+            assertTrue(applied.protocols.isEmpty(), "The preset restores the default version")
+            assertEquals(preset, vm.uiState.value.tabFilters)
+
+            // More device tabs than the row-window cache can retain.
+            repeat(4) { vm.selectSource(TrafficSource.Device(RegisteredDeviceId("spare-$it"))) }
+            vm.selectSource(tablet)
+            assertEquals("/tablet", vm.uiState.value.tabFilters.criteria.search)
+            vm.applyTabFilters(phone, TrafficTabFilters())
+            assertEquals("/tablet", vm.uiState.value.tabFilters.criteria.search, "Callbacks from an old tab are ignored")
+            vm.selectSource(TrafficSource.Other)
+            assertEquals("/other", vm.uiState.value.tabFilters.criteria.search)
+            vm.selectSource(phone)
+            assertEquals(preset, vm.uiState.value.tabFilters)
+            vm.applyTabFilters(phone, TrafficTabFilters())
+            assertEquals(TrafficFilterCriteria(), vm.uiState.value.tabFilters.criteria)
+            vm.selectSource(tablet)
+            assertEquals("/tablet", vm.uiState.value.tabFilters.criteria.search)
+        } finally {
+            owner.clear()
+        }
     }
 
     @Test
@@ -716,7 +778,7 @@ class TrafficPagingViewModelTest {
             assertEquals(siblingQueryCount, queriedSources.count { it == sourceB }, "Background Close must not replace the current row window")
             viewModel.selectSource(sourceA); advanceUntilIdle()
             assertTrue(viewModel.uiState.value.transactions.isEmpty(), "Closed tab must not restore stale cached rows")
-            assertEquals("", viewModel.uiState.value.searchQuery, "The closed background workspace cache is discarded")
+            assertEquals("", viewModel.uiState.value.tabFilters.criteria.search, "The closed background workspace cache is discarded")
             assertEquals(listOf<TrafficSource>(sourceA), clears)
         } finally { owner.clear() }
     }

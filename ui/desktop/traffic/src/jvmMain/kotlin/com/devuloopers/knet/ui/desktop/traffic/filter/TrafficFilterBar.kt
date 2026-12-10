@@ -20,11 +20,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.devuloopers.knet.ui.desktop.traffic.model.MethodFilter
-import com.devuloopers.knet.ui.desktop.traffic.model.HttpVersionFilter
-import com.devuloopers.knet.ui.desktop.traffic.model.SchemeFilter
-import com.devuloopers.knet.ui.desktop.traffic.model.StatusFilter
-import com.devuloopers.knet.ui.desktop.traffic.model.TrafficTypeFilter
+import com.devuloopers.knet.application.contract.traffic.HttpVersionFilter
+import com.devuloopers.knet.application.contract.traffic.MethodFilter
+import com.devuloopers.knet.application.contract.traffic.SchemeFilter
+import com.devuloopers.knet.application.contract.traffic.StatusFilter
+import com.devuloopers.knet.application.contract.traffic.TrafficFilterCriteria
+import com.devuloopers.knet.application.contract.traffic.TrafficTypeFilter
+import com.devuloopers.knet.ui.desktop.traffic.model.label
 import com.devuloopers.knet.ui.core.components.divider.VerticalDivider
 import com.devuloopers.knet.ui.core.components.dropdown.KNetDropdown
 import com.devuloopers.knet.ui.core.components.dropdown.KNetDropdownDefaults
@@ -42,12 +44,8 @@ import com.devuloopers.knet.ui.desktop.traffic.model.TrafficColumn
  * Immutable State DTO for TrafficFilterBar.
  */
 data class TrafficFilterBarState(
-    val searchQuery: String = "",
-    val selectedType: TrafficTypeFilter = TrafficTypeFilter.ALL,
-    val selectedScheme: SchemeFilter = SchemeFilter.ALL,
-    val selectedHttpVersion: HttpVersionFilter = HttpVersionFilter.ALL,
-    val selectedMethod: MethodFilter = MethodFilter.ALL,
-    val selectedStatus: StatusFilter = StatusFilter.ALL,
+    /** Complete working criteria, including values that are at their defaults. */
+    val criteria: TrafficFilterCriteria = TrafficFilterCriteria(),
     val totalCount: Long = 0L,
     val httpCount: Long = 0L,
     val httpsCount: Long = 0L,
@@ -79,12 +77,14 @@ data class TrafficFilterBarActions(
 
 /**
  * Quick Statistics & Dropdown Filters bar bound strictly to :ui:core design tokens and parameter DTOs.
+ * [savedFilters] contributes the shared preset dropdown after Version.
  */
 @Composable
 fun TrafficFilterBar(
     state: TrafficFilterBarState,
     actions: TrafficFilterBarActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    savedFilters: @Composable () -> Unit = {},
 ) {
     val themeColors = KNetTheme.colors
     val typography = KNetTheme.typography
@@ -110,7 +110,7 @@ fun TrafficFilterBar(
             horizontalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             KNetSearchField(
-                query = state.searchQuery,
+                query = state.criteria.search,
                 onQueryChange = actions.onSearchChange,
                 placeholder = "Search path, host, method...",
                 modifier = Modifier.width(240.dp),
@@ -126,12 +126,12 @@ fun TrafficFilterBar(
             FilterCountChip(
                 label = "All",
                 count = state.totalCount,
-                countColor = if (state.selectedScheme == SchemeFilter.ALL) {
+                countColor = if (state.criteria.scheme == SchemeFilter.ALL) {
                     themeColors.accent
                 } else {
                     themeColors.textSecondary
                 },
-                isSelected = state.selectedScheme == SchemeFilter.ALL,
+                isSelected = state.criteria.scheme == SchemeFilter.ALL,
                 onClick = { actions.onSchemeSelected(SchemeFilter.ALL) }
             )
 
@@ -140,7 +140,7 @@ fun TrafficFilterBar(
                 label = "HTTP",
                 count = state.httpCount,
                 countColor = themeColors.semantic.success,
-                isSelected = state.selectedScheme == SchemeFilter.HTTP,
+                isSelected = state.criteria.scheme == SchemeFilter.HTTP,
                 onClick = { actions.onSchemeSelected(SchemeFilter.HTTP) }
             )
 
@@ -149,7 +149,7 @@ fun TrafficFilterBar(
                 label = "HTTPS",
                 count = state.httpsCount,
                 countColor = themeColors.semantic.info,
-                isSelected = state.selectedScheme == SchemeFilter.HTTPS,
+                isSelected = state.criteria.scheme == SchemeFilter.HTTPS,
                 onClick = { actions.onSchemeSelected(SchemeFilter.HTTPS) }
             )
 
@@ -164,7 +164,7 @@ fun TrafficFilterBar(
             // Dropdowns — KNetDropdown from :ui:core with category placeholder headers
             KNetDropdown(
                 placeholder = "Type",
-                selectedItem = state.selectedType,
+                selectedItem = state.criteria.type,
                 items = TrafficTypeFilter.entries,
                 onItemSelected = actions.onTypeSelected,
                 modifier = Modifier.testTag("Traffic type filter"),
@@ -173,7 +173,7 @@ fun TrafficFilterBar(
             )
             KNetDropdown(
                 placeholder = "Method",
-                selectedItem = state.selectedMethod,
+                selectedItem = state.criteria.method,
                 items = MethodFilter.entries,
                 onItemSelected = actions.onMethodSelected,
                 size = KNetDropdownSize.Compact,
@@ -182,7 +182,7 @@ fun TrafficFilterBar(
             )
             KNetDropdown(
                 placeholder = "Status",
-                selectedItem = state.selectedStatus,
+                selectedItem = state.criteria.status,
                 items = StatusFilter.entries,
                 onItemSelected = actions.onStatusSelected,
                 size = KNetDropdownSize.Compact,
@@ -190,12 +190,13 @@ fun TrafficFilterBar(
             )
             KNetDropdown(
                 placeholder = "Version",
-                selectedItem = state.selectedHttpVersion,
+                selectedItem = state.criteria.version,
                 items = HttpVersionFilter.entries,
                 onItemSelected = actions.onHttpVersionSelected,
                 size = KNetDropdownSize.Compact,
                 itemText = HttpVersionFilter::label
             )
+            savedFilters()
         }
 
         KNetMultiSelectDropdown(

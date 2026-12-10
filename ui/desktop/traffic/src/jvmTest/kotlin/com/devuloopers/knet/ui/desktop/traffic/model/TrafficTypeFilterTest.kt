@@ -1,5 +1,6 @@
 package com.devuloopers.knet.ui.desktop.traffic.model
 
+import com.devuloopers.knet.application.contract.traffic.TrafficTypeFilter
 import com.devuloopers.knet.traffic.model.ExchangeTerminalOutcome
 import com.devuloopers.knet.traffic.model.ExchangeTimings
 import com.devuloopers.knet.traffic.model.OpaqueSecurityProtocol

@@ -68,6 +68,6 @@ private class InspectionSelectionMenuRepresentation(
                 onDispose { hover.menu(preview, null) }
             }
         }
-        KNetMenuPopup(listOf(copy), remember(open) { ContextMenuPositionProvider(open.rect.topLeft.round()) }, dismiss)
+        KNetMenuPopup(listOf(copy), remember(open) { ContextMenuPositionProvider(open.rect.topLeft.round()) }, onDismiss = dismiss)
     }
 }

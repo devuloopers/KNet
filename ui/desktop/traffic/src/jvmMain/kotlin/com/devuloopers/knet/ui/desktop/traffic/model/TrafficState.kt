@@ -150,12 +150,7 @@ data class TrafficState(
     val engineState: ProxyRuntimeState = ProxyRuntimeState.Stopped,
     val engineErrorMessage: String? = null,
     val trafficErrorMessage: String? = null,
-    val searchQuery: String = "",
-    val selectedTypeFilter: TrafficTypeFilter = TrafficTypeFilter.ALL,
-    val selectedSchemeFilter: SchemeFilter = SchemeFilter.ALL,
-    val selectedHttpVersionFilter: HttpVersionFilter = HttpVersionFilter.ALL,
-    val selectedMethodFilter: MethodFilter = MethodFilter.ALL,
-    val selectedStatusFilter: StatusFilter = StatusFilter.ALL,
+    /** Current filter values for this tab. */ val tabFilters: TrafficTabFilters = TrafficTabFilters(),
     val facetCounts: TrafficFacetCounts = TrafficFacetCounts(),
     val scrollSettings: com.devuloopers.knet.domain.workspace.model.TrafficAutoScrollSettings = com.devuloopers.knet.domain.workspace.model.TrafficAutoScrollSettings(),
     /** Per-source live-edge position and durable arrival bookkeeping. */

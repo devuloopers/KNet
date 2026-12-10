@@ -1,5 +1,10 @@
 package com.devuloopers.knet.ui.desktop.traffic.model
 
+import com.devuloopers.knet.application.contract.traffic.HttpVersionFilter
+import com.devuloopers.knet.application.contract.traffic.MethodFilter
+import com.devuloopers.knet.application.contract.traffic.SchemeFilter
+import com.devuloopers.knet.application.contract.traffic.StatusFilter
+import com.devuloopers.knet.application.contract.traffic.TrafficTypeFilter
 import com.devuloopers.knet.ui.desktop.httppanel.model.InspectorSubTab
 import com.devuloopers.knet.traffic.id.ProtocolMessageId
 

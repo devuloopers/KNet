@@ -59,6 +59,10 @@ data class Dimensions(
     /** Shared context menus keep one-line action labels and expose adjacent child panels. */
     val contextMenuMinWidth: Dp = 200.dp,
     val contextMenuMaxWidth: Dp = 320.dp,
+    /** Makes room for about six two-line entries in a scrollable action dropdown. */
+    val actionDropdownListMaxHeight: Dp = 288.dp,
+    /** Preserves room for pinned controls when a window is too short to place the menu beside the anchor. */
+    val actionDropdownMinimumHeight: Dp = 112.dp,
     val toolbarButtonMinWidth: Dp = 32.dp,
     val searchFieldMinWidth: Dp = 160.dp,
     val inspectorMinWidth: Dp = 320.dp,
@@ -82,9 +86,17 @@ data class Dimensions(
     val workspaceEntryActionGap: Dp = 18.dp,
     /** Maximum share of the owning window's content height used by an inspection card. */
     val inspectionPreviewHeightFraction: Float = 0.70f,
+    /** Width cap for a compact dialog with a single field and a short preview. */
+    val dialogWidthCompact: Dp = 440.dp,
     val dialogWidthMedium: Dp = 520.dp,
     /** Shared capture/file action surfaces use one bounded, scrollable desktop layout. */
     val dialogWidthLarge: Dp = 680.dp,
+    /** Width of the selection pane in a manager dialog. */
+    val managerDialogListWidth: Dp = 208.dp,
+    /** Minimum width for an adjacent manager detail pane before switching to a selector. */
+    val managerDialogDetailMinWidth: Dp = 380.dp,
+    /** Preferred height of the independently scrollable manager panes. */
+    val managerDialogBodyHeight: Dp = 288.dp,
     val dialogContentMaxHeight: Dp = 700.dp,
     val fileDropTargetHeight: Dp = 120.dp,
     val sideDrawerWidth: Dp = 720.dp,

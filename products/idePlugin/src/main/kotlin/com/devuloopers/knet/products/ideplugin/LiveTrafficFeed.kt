@@ -9,6 +9,8 @@ import com.devuloopers.knet.domain.workspace.model.TrafficAutoScrollMode
 import com.devuloopers.knet.domain.workspace.model.TrafficAutoScrollSettings
 import com.devuloopers.knet.ui.desktop.traffic.model.TrafficReadingState
 import com.devuloopers.knet.ui.desktop.traffic.model.TrafficRowSelection
+import com.devuloopers.knet.ui.desktop.traffic.model.TrafficTabFilters
+import com.devuloopers.knet.application.contract.traffic.TrafficFilterCriteria
 import com.devuloopers.knet.ui.desktop.traffic.model.TrafficViewport
 import com.devuloopers.knet.ui.desktop.traffic.model.TrafficVisibleRows
 import com.devuloopers.knet.ui.desktop.traffic.model.nextSeenCheckpoint
@@ -28,6 +30,8 @@ internal class LiveTrafficFeed(val source: RuntimeTrafficSource, private val run
     var mutating by mutableStateOf(false)
         private set
     var error by mutableStateOf<String?>(null)
+    var tabFilters by mutableStateOf(TrafficTabFilters())
+        private set
 
     var reading by mutableStateOf(TrafficReadingState())
         private set
@@ -84,6 +88,16 @@ internal class LiveTrafficFeed(val source: RuntimeTrafficSource, private val run
     }
 
     private var replaceOnRefresh = false
+
+    /** Replaces the six working criteria as one change for this feed's source. */
+    fun replaceTabFilters(filters: TrafficTabFilters) {
+        tabFilters = filters
+    }
+
+    /** Updates one toolbar field while preserving the other fields owned by this source. */
+    fun editTabFilters(transform: (TrafficFilterCriteria) -> TrafficFilterCriteria) {
+        tabFilters = tabFilters.copy(criteria = transform(tabFilters.criteria))
+    }
 
     suspend fun applyFilters(next: RuntimeTrafficFilters) {
         if (filters == next) return

@@ -2,6 +2,10 @@ package com.devuloopers.knet.products.desktop.di.workspace
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import com.devuloopers.knet.application.contract.traffic.SavedTrafficFilterStore
+import com.devuloopers.knet.application.usecase.traffic.ChangeSavedTrafficFiltersUseCase
+import com.devuloopers.knet.application.usecase.traffic.LoadSavedTrafficFiltersUseCase
+import com.devuloopers.knet.data.desktop.workspace.repository.DataStoreSavedTrafficFilterStore
 import com.devuloopers.knet.data.desktop.workspace.repository.WidgetPreferencesRepositoryImpl
 import com.devuloopers.knet.domain.workspace.repository.WidgetPreferencesRepository
 import com.devuloopers.knet.domain.workspace.usecase.GetWorkspaceLayoutUseCase
@@ -31,4 +35,7 @@ internal val workspaceBindings: Module = module {
     }
     factory { GetWorkspaceLayoutUseCase(get()) }
     factory { UpdateWorkspaceLayoutUseCase(get()) }
+    single<SavedTrafficFilterStore> { DataStoreSavedTrafficFilterStore(get()) }
+    factory { LoadSavedTrafficFiltersUseCase(get()) }
+    factory { ChangeSavedTrafficFiltersUseCase(get()) }
 }

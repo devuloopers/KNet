@@ -4,6 +4,9 @@ import com.devuloopers.knet.application.contract.certificate.CertificateAuthorit
 import com.devuloopers.knet.application.contract.certificate.ClientCertificateSummary
 import com.devuloopers.knet.application.contract.certificate.MtlsRuleSpec
 import com.devuloopers.knet.application.contract.certificate.TrustInstallationResult
+import com.devuloopers.knet.application.contract.traffic.SavedTrafficFilter
+import com.devuloopers.knet.application.contract.traffic.SavedTrafficFilterChange
+import com.devuloopers.knet.application.contract.traffic.SavedTrafficFilterChangeResult
 import com.devuloopers.knet.domain.settings.model.ApplicationSettings
 import com.devuloopers.knet.domain.workspace.model.TrafficAutoScrollSettings
 import com.devuloopers.knet.domain.workspace.model.TrafficTableColumnWidths
@@ -18,6 +21,12 @@ public sealed interface RuntimeSetupCommand {
 
     /** Reads saved Traffic presentation preferences in this product profile. */
     @Serializable public data object ReadTrafficLayout : RuntimeSetupCommand
+
+    /** Reads the shared preset catalog for the runtime's product profile. */
+    @Serializable public data object ReadSavedTrafficFilters : RuntimeSetupCommand
+
+    /** Applies a catalog edit without changing any Traffic tab's active query. */
+    @Serializable public data class ChangeSavedTrafficFilters(public val change: SavedTrafficFilterChange) : RuntimeSetupCommand
 
     /** Updates only Traffic layout fields, leaving other workspace settings to their owning screens. */
     @Serializable public data class UpdateTrafficLayout(
@@ -79,6 +88,12 @@ public sealed interface RuntimeSetupResult {
 
     /** Workspace layout shared with the standalone presentation. */
     @Serializable public data class TrafficLayout(public val value: WorkspaceLayoutSettings) : RuntimeSetupResult
+
+    /** Saved presets available to any Traffic tab in the profile. */
+    @Serializable public data class SavedTrafficFilters(public val values: List<SavedTrafficFilter>) : RuntimeSetupResult
+
+    /** Result of a committed or rejected edit to the saved preset catalog. */
+    @Serializable public data class SavedTrafficFiltersChanged(public val result: SavedTrafficFilterChangeResult) : RuntimeSetupResult
 
     /** Root authority summary. */
     @Serializable public data class Authority(public val value: CertificateAuthoritySummary) : RuntimeSetupResult

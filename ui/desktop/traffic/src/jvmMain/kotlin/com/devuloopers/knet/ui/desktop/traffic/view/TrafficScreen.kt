@@ -10,11 +10,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.devuloopers.knet.application.contract.apistudio.CapturedApiStudioRequest
+import com.devuloopers.knet.application.usecase.traffic.ChangeSavedTrafficFiltersUseCase
+import com.devuloopers.knet.application.usecase.traffic.LoadSavedTrafficFiltersUseCase
 import com.devuloopers.knet.ui.core.components.split.SplitPaneDividerStyle
 import com.devuloopers.knet.ui.core.components.split.HorizontalSplitPane
 import com.devuloopers.knet.ui.core.components.surface.KNetSurface
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 import com.devuloopers.knet.ui.desktop.traffic.banner.TrafficErrorBanner
+import com.devuloopers.knet.ui.desktop.traffic.filter.SavedTrafficFilterActions
+import com.devuloopers.knet.ui.desktop.traffic.filter.SavedTrafficFiltersMenu
 import com.devuloopers.knet.ui.desktop.traffic.filter.TrafficFilterBar
 import com.devuloopers.knet.ui.desktop.traffic.filter.TrafficFilterBarActions
 import com.devuloopers.knet.ui.desktop.traffic.filter.TrafficFilterBarState
@@ -31,6 +35,7 @@ import com.devuloopers.knet.domain.protectedtraffic.ProtectedTrafficAction
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.runtime.rememberCoroutineScope
 import com.devuloopers.knet.ui.core.foundation.clipboard.setPlainText
+import org.koin.compose.koinInject
 
 /**
  * Top-level Live Traffic Workspace Screen composable bound strictly to :ui:core design tokens and parameter objects.
@@ -113,23 +118,15 @@ fun TrafficScreen(
         )
     }
 
+    val loadSavedFilters = koinInject<LoadSavedTrafficFiltersUseCase>()
+    val changeSavedFilters = koinInject<ChangeSavedTrafficFiltersUseCase>()
     val filterBarState = remember(
-        state.searchQuery,
-        state.selectedTypeFilter,
-        state.selectedSchemeFilter,
-        state.selectedHttpVersionFilter,
-        state.selectedMethodFilter,
-        state.selectedStatusFilter,
+        state.tabFilters.criteria,
         state.facetCounts,
         state.columnVisibility
     ) {
         TrafficFilterBarState(
-            searchQuery = state.searchQuery,
-            selectedType = state.selectedTypeFilter,
-            selectedScheme = state.selectedSchemeFilter,
-            selectedHttpVersion = state.selectedHttpVersionFilter,
-            selectedMethod = state.selectedMethodFilter,
-            selectedStatus = state.selectedStatusFilter,
+            criteria = state.tabFilters.criteria,
             totalCount = state.facetCounts.totalCount,
             httpCount = state.facetCounts.httpCount,
             httpsCount = state.facetCounts.httpsCount,
@@ -216,7 +213,18 @@ fun TrafficScreen(
             // 2. Quick Filters Row (40dp)
             TrafficFilterBar(
                 state = filterBarState,
-                actions = filterBarActions
+                actions = filterBarActions,
+                savedFilters = {
+                    SavedTrafficFiltersMenu(
+                        filters = state.tabFilters,
+                        actions = SavedTrafficFilterActions(
+                            load = loadSavedFilters::execute,
+                            change = changeSavedFilters::execute,
+                            apply = { filters -> viewModel.applyTabFilters(state.source, filters) },
+                        ),
+                        tabKey = state.source,
+                    )
+                },
             )
 
             // 3. Central Workspace (Table + Right Docked Resizable Inspector Split)

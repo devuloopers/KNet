@@ -26,8 +26,7 @@ import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 /**
  * Independent Floating Overlay Panel composable rendered in [KNetLayers.Navigation] layer (z = 100).
  *
- * Workspace, traffic controls and connection setup share one grouped order in expanded and collapsed modes.
- * Inset dividers separate those groups, while KNet branding remains in a passive footer below Settings.
+ * Workspace groups sit above the setup shortcuts, Settings, and the passive KNet branding footer.
  *
  * @param navigationState Single source of truth navigation interaction state.
  * @param presentation Animated presentation values (width, alpha, offset).
@@ -70,7 +69,7 @@ fun NavigationOverlay(
             .padding(top = spacing.sm),
         horizontalAlignment = Alignment.Start
     ) {
-        listOf(primaryNavigationItems, trafficControlNavigationItems, setupNavigationItems)
+        workspaceNavigationGroups
             .forEachIndexed { index, items ->
                 if (index > 0) {
                     HorizontalDivider(
@@ -96,8 +95,7 @@ fun NavigationOverlay(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // Bottom Section (Settings)
-        utilityNavigationItems.forEach { info ->
+        (setupNavigationItems + settingsNavigationItem).forEach { info ->
             NavigationRailRowItem(
                 info = info,
                 isSelected = currentDestination == info.destination,

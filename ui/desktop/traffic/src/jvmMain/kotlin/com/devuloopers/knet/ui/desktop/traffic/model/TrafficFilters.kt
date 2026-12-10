@@ -1,6 +1,13 @@
 package com.devuloopers.knet.ui.desktop.traffic.model
 
+import com.devuloopers.knet.application.contract.traffic.HttpVersionFilter
+import com.devuloopers.knet.application.contract.traffic.MethodFilter
+import com.devuloopers.knet.application.contract.traffic.SavedTrafficFilterId
+import com.devuloopers.knet.application.contract.traffic.SchemeFilter
+import com.devuloopers.knet.application.contract.traffic.StatusFilter
+import com.devuloopers.knet.application.contract.traffic.TrafficFilterCriteria
 import com.devuloopers.knet.application.contract.traffic.TrafficRecordFilter
+import com.devuloopers.knet.application.contract.traffic.TrafficTypeFilter
 import com.devuloopers.knet.traffic.model.ExchangeTerminalOutcome
 import com.devuloopers.knet.traffic.model.OpaqueSecurityProtocol
 import com.devuloopers.knet.traffic.model.OpaqueTransportProtocol
@@ -11,68 +18,63 @@ import com.devuloopers.knet.traffic.model.http.HttpStatus
 import com.devuloopers.knet.traffic.model.http.StandardApplicationProtocol
 import com.devuloopers.knet.traffic.model.http.StandardHttpScheme
 
-/** Semantic Traffic row filter spanning decrypted exchanges and payload-opaque flows. */
-enum class TrafficTypeFilter(val label: String) {
-    ALL("All traffic"),
-    DECRYPTED("Decrypted"),
-    TLS_TUNNEL("TLS tunnel"),
-    OPAQUE_TCP("Opaque TCP"),
-    UDP_QUIC("UDP / QUIC"),
-    PROTECTED("Protected"),
-    FAILED("Failed"),
-    ;
+/** The active filter snapshot and its optional preset identity for one open Traffic tab. */
+data class TrafficTabFilters(
+    /** All values shown on the filter bar. */ val criteria: TrafficFilterCriteria = TrafficFilterCriteria(),
+    /** The last explicitly applied preset, if the criteria came from one. */ val presetId: SavedTrafficFilterId? = null,
+)
 
-    /** Returns whether [row] belongs to this semantic category. */
-    fun matches(row: TrafficRowUiState): Boolean = when (this) {
-        ALL -> true
-        DECRYPTED -> row.rowKind == TrafficRowKind.HTTP_EXCHANGE
-        TLS_TUNNEL -> row.opaqueSecurity == OpaqueSecurityProtocol.TLS
-        OPAQUE_TCP -> row.opaqueTransport == OpaqueTransportProtocol.TCP &&
-            row.opaqueSecurity == OpaqueSecurityProtocol.UNKNOWN
-        UDP_QUIC -> row.opaqueTransport == OpaqueTransportProtocol.UDP ||
-            row.opaqueSecurity == OpaqueSecurityProtocol.QUIC
-        PROTECTED -> row.rowKind == TrafficRowKind.OPAQUE_FLOW &&
-            (row.policyAction != null || row.policyRuleId != null)
-        FAILED -> row.terminalOutcome is ExchangeTerminalOutcome.Failed
+/** The user-facing label for the typed semantic category. */
+val TrafficTypeFilter.label: String
+    get() = when (this) {
+        TrafficTypeFilter.ALL -> "All traffic"
+        TrafficTypeFilter.DECRYPTED -> "Decrypted"
+        TrafficTypeFilter.TLS_TUNNEL -> "TLS tunnel"
+        TrafficTypeFilter.OPAQUE_TCP -> "Opaque TCP"
+        TrafficTypeFilter.UDP_QUIC -> "UDP / QUIC"
+        TrafficTypeFilter.PROTECTED -> "Protected"
+        TrafficTypeFilter.FAILED -> "Failed"
     }
+
+/** Returns whether [row] belongs to this semantic category. */
+fun TrafficTypeFilter.matches(row: TrafficRowUiState): Boolean = when (this) {
+    TrafficTypeFilter.ALL -> true
+    TrafficTypeFilter.DECRYPTED -> row.rowKind == TrafficRowKind.HTTP_EXCHANGE
+    TrafficTypeFilter.TLS_TUNNEL -> row.opaqueSecurity == OpaqueSecurityProtocol.TLS
+    TrafficTypeFilter.OPAQUE_TCP -> row.opaqueTransport == OpaqueTransportProtocol.TCP &&
+        row.opaqueSecurity == OpaqueSecurityProtocol.UNKNOWN
+    TrafficTypeFilter.UDP_QUIC -> row.opaqueTransport == OpaqueTransportProtocol.UDP ||
+        row.opaqueSecurity == OpaqueSecurityProtocol.QUIC
+    TrafficTypeFilter.PROTECTED -> row.rowKind == TrafficRowKind.OPAQUE_FLOW &&
+        (row.policyAction != null || row.policyRuleId != null)
+    TrafficTypeFilter.FAILED -> row.terminalOutcome is ExchangeTerminalOutcome.Failed
 }
 
-/** Request-scheme filter kept separate from the negotiated HTTP version. */
-enum class SchemeFilter(val label: String) {
-    ALL("All"),
-    HTTP("HTTP"),
-    HTTPS("HTTPS"),
-}
+/** The user-facing label for the selected HTTP version. */
+val HttpVersionFilter.label: String
+    get() = toCanonicalProtocols().singleOrNull()?.token ?: "Any version"
 
-/** HTTP application-version filter matching either observed proxy connection leg. */
-enum class HttpVersionFilter(val label: String) {
-    ALL("Any version"),
-    HTTP_1_0("HTTP/1.0"),
-    HTTP_1_1("HTTP/1.1"),
-    HTTP_2("HTTP/2"),
-    HTTP_3("HTTP/3"),
-}
+/** The user-facing label for the selected HTTP method. */
+val MethodFilter.label: String get() = if (this == MethodFilter.ALL) "All" else name
 
-/** HTTP method choices owned by the Traffic presentation. */
-enum class MethodFilter(val label: String) {
-    ALL("All"),
-    GET("GET"),
-    POST("POST"),
-    PUT("PUT"),
-    PATCH("PATCH"),
-    DELETE("DELETE"),
-    HEAD("HEAD"),
-    OPTIONS("OPTIONS"),
-}
+/** The user-facing label for a response status family. */
+val StatusFilter.label: String
+    get() = when (this) {
+        StatusFilter.ALL -> "All"
+        StatusFilter.STATUS_2XX -> "2xx"
+        StatusFilter.STATUS_3XX -> "3xx"
+        StatusFilter.STATUS_4XX -> "4xx"
+        StatusFilter.STATUS_5XX -> "5xx"
+    }
 
-/** HTTP response-status ranges owned by the Traffic presentation. */
-enum class StatusFilter(val label: String, val range: IntRange? = null) {
-    ALL("All"),
-    STATUS_2XX("2xx", 200..299),
-    STATUS_3XX("3xx", 300..399),
-    STATUS_4XX("4xx", 400..499),
-    STATUS_5XX("5xx", 500..599),
-}
+internal val StatusFilter.range: IntRange?
+    get() = when (this) {
+        StatusFilter.ALL -> null
+        StatusFilter.STATUS_2XX -> 200..299
+        StatusFilter.STATUS_3XX -> 300..399
+        StatusFilter.STATUS_4XX -> 400..499
+        StatusFilter.STATUS_5XX -> 500..599
+    }
 
 /** Converts the selected method to the canonical index filter. */
 fun MethodFilter.toCanonicalMethods(): Set<HttpMethod> = when (this) {

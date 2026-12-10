@@ -397,6 +397,7 @@ internal fun KNetDropdownAnchor(
     description: String? = null,
     onExpandedKeyDown: ((Key) -> Boolean)? = null,
     animateSelection: Boolean = false,
+    highlighted: Boolean = false,
 ) {
     val colors = KNetTheme.colors
     val typography = KNetTheme.typography
@@ -406,17 +407,19 @@ internal fun KNetDropdownAnchor(
     val focused by interactionSource.collectIsFocusedAsState()
     val fieldHeight = KNetDropdownDefaults.fieldHeight(size)
     val chevronWidth = KNetDropdownDefaults.chevronWidth(size)
-    val active = expanded || focused
+    val active = expanded || focused || highlighted
     val anchorTextStyle = typography.labelMedium.copy(
         color = textColor,
         fontWeight = fontWeight
     )
     val duration = if (motion.animationsEnabled) motion.durationFast else motion.durationInstant
+    val surfaceColor = if (highlighted) colors.interaction.selectedOverlay.compositeOver(colors.surfaceVariant)
+    else colors.surfaceVariant
     val containerColor by animateColorAsState(
         targetValue = if (hovered && enabled) {
-            colors.interaction.hoverOverlay.compositeOver(colors.surfaceVariant)
+            colors.interaction.hoverOverlay.compositeOver(surfaceColor)
         } else {
-            colors.surfaceVariant
+            surfaceColor
         },
         animationSpec = tween(duration),
         label = "dropdownContainer"
@@ -463,6 +466,7 @@ internal fun KNetDropdownAnchor(
             }
             .semantics {
                 stateDescription = if (expanded) "Expanded" else "Collapsed"
+                if (highlighted) selected = true
                 if (!description.isNullOrBlank()) contentDescription = description
             }
             .handCursor(enabled),
@@ -522,7 +526,11 @@ internal fun KNetDropdownAnchor(
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
                 contentDescription = null,
-                tint = if (enabled) colors.textSecondary else colors.textMuted,
+                tint = when {
+                    !enabled -> colors.textMuted
+                    highlighted -> colors.accent
+                    else -> colors.textSecondary
+                },
                 modifier = Modifier.size(17.dp).rotate(chevronRotation)
             )
         }

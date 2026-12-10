@@ -1,0 +1,78 @@
+package com.devuloopers.knet.products.ideplugin
+
+import androidx.compose.runtime.remember
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.use
+import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
+import com.devuloopers.knet.ui.desktop.app.navigation.DesktopDestination
+import com.devuloopers.knet.ui.desktop.app.navigation.NavigationState
+import java.awt.EventQueue
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** Verifies setup shortcut placement and reachability in a resized IDE tool window. */
+@OptIn(ExperimentalComposeUiApi::class)
+class DockedNavigationRailTest {
+    @Test
+    fun `setup shortcuts sit above Settings and can be reached by scrolling a short rail`() = EventQueue.invokeAndWait {
+        for (height in listOf(500, 190)) {
+            var activated: DesktopDestination? = null
+            ImageComposeScene(250, height, content = {
+                KNetTheme {
+                    DockedNavigationRail(
+                        navigation = remember { NavigationState() },
+                        collapsedWidth = KNetTheme.dimensions.navigationWidth,
+                        topPadding = KNetTheme.spacing.sm,
+                        pluginVersion = null,
+                        onShowTraffic = {},
+                        onConnectDevice = { activated = DesktopDestination.ConnectDevice },
+                        onApiStudio = {},
+                        additionalDestinations = mapOf(
+                            DesktopDestination.Certificate to { activated = DesktopDestination.Certificate },
+                            DesktopDestination.Settings to {},
+                        ),
+                    )
+                }
+            }).use { scene ->
+                scene.render(1_000_000_000L).close()
+                val settings = scene.item("Settings").boundsInWindow
+                if (height == 190) {
+                    val scroll = scene.nodes().single { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
+                    assertTrue(assertNotNull(scroll.config.getOrNull(SemanticsActions.ScrollBy)?.action).invoke(0f, 500f))
+                    repeat(5) { scene.render((it + 2) * 1_000_000_000L).close() }
+                }
+
+                val certificates = scene.item("Certificates")
+                val connectDevice = scene.item("Connect Device")
+                val certificateBounds = certificates.boundsInWindow
+                val deviceBounds = connectDevice.boundsInWindow
+                assertTrue(certificateBounds.height > 0f)
+                assertEquals(certificateBounds.height, deviceBounds.height)
+                assertTrue(certificateBounds.bottom <= deviceBounds.top)
+                assertEquals(deviceBounds.top - certificateBounds.bottom, settings.top - deviceBounds.bottom)
+                assertEquals(settings, scene.item("Settings").boundsInWindow)
+
+                assertTrue(assertNotNull(certificates.config.getOrNull(SemanticsActions.OnClick)?.action).invoke())
+                assertEquals(DesktopDestination.Certificate, activated)
+                assertTrue(assertNotNull(connectDevice.config.getOrNull(SemanticsActions.OnClick)?.action).invoke())
+                assertEquals(DesktopDestination.ConnectDevice, activated)
+            }
+        }
+    }
+
+    private fun ImageComposeScene.item(label: String): SemanticsNode = nodes().single {
+        label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+    }
+
+    private fun ImageComposeScene.nodes(): List<SemanticsNode> =
+        semanticsOwners.flatMap { descendants(it.rootSemanticsNode) }
+
+    private fun descendants(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::descendants)
+}

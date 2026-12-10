@@ -1,5 +1,66 @@
 # KNet Implementation Plan
 
+## Sidebar setup shortcuts [COMPLETED]
+
+Desktop and the IDE plugin place Certificates and Connect Device directly above Settings.
+In a short IDE dock, the setup shortcuts remain reachable through scrolling while Settings
+stays pinned. All 57 Desktop and IDE plugin tests passed, including shortcut placement
+and activation. Desktop compilation, architecture checks, and plugin packaging passed.
+
+## Applied preset name in the Traffic toolbar [COMPLETED]
+
+The shared dropdown highlights the applied preset name while it matches the tab's current
+criteria. Resetting or changing the criteria restores the Saved filters label. The name
+updates after a rename, and long names use the standard overflow preview. All 348 tests
+passed, including tab switching, renaming, compact toolbar sizing, and hover. Desktop
+compilation, architecture checks, and plugin packaging passed.
+
+## Save preset availability [COMPLETED]
+
+The shared Save current filters action requires an active search or a nondefault Traffic
+filter. The disabled action explains how to enable it. All 346 tests passed, including
+blank and whitespace-only searches, each individual filter, and the disabled tooltip.
+Desktop compilation, architecture checks, and plugin packaging passed.
+
+## Save current Traffic filters dialog [COMPLETED]
+
+The shared dialog focuses the name field, previews the active criteria, and anchors Cancel
+and Save preset below the content. Enter submits a
+nonblank name, and a rejected save returns focus to the field. All 345 tests passed,
+including keyboard, duplicate-name, and short-window cases. Desktop compilation,
+architecture checks, and plugin packaging passed.
+
+## Saved Traffic filter dropdown layout [COMPLETED]
+
+The shared dropdown fits around six presets at standard density. Save stays at the top,
+with Manage and Reset pinned below the scrollable list. The list shrinks in short windows
+and shows a draggable scrollbar when it overflows. All 344 tests passed, including
+short-window layout, thumb dragging, wheel scrolling, and keyboard navigation. Desktop
+compilation, architecture checks, and plugin packaging passed.
+
+## Saved Traffic filter manager layout [COMPLETED]
+
+The shared manager shows a preset list and the selected criteria side by side, with a compact
+selector in narrow tool windows. Rename edits the selected name in place. Enter saves and
+Escape cancels the draft. Update and delete apply to the selected preset.
+All 342 tests passed, including rendered selection, inline rename, duplicate-name feedback,
+and compact layout checks. Desktop compilation, architecture checks, and plugin packaging passed.
+
+## Saved Traffic filters [COMPLETED]
+
+Desktop and the IDE plugin share **Saved filters** beside **Version**. **Save current filters**
+names a snapshot of the search text, scheme, type, method, status, and HTTP version. **Manage
+saved filters** can rename a preset, replace its criteria with the current tab's settings, or
+delete it. **Reset filters** restores the current tab's defaults.
+
+The saved catalog uses the `traffic_saved_filters` DataStore key in each product profile. The IDE reads and edits it
+through the shared runtime's private setup protocol. Current filter values live in each open
+Traffic tab for the session and survive switching tabs independently of cached row windows.
+All 450 tests passed, including tab isolation, regular and compact menu layouts, traffic clearing,
+and preset recovery after restarting the preferences store and the IDE child process. The
+architecture and plugin runtime isolation checks passed. Plugin Verifier reported compatibility
+with Android Studio 261.26222.65.2614.16379836 and IntelliJ IDEA 263.8311.190.
+
 ## IDE Network Conditions graph [COMPLETED]
 
 The docked graph reads the selected workspace's runtime samples, so device and Other traffic

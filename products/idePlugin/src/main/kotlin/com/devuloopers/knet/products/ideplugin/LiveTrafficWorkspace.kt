@@ -1,5 +1,9 @@
 package com.devuloopers.knet.products.ideplugin
 
+import com.devuloopers.knet.application.contract.traffic.TrafficFilterCriteria
+import com.devuloopers.knet.ui.desktop.traffic.filter.SavedTrafficFilterActions
+import com.devuloopers.knet.ui.desktop.traffic.filter.SavedTrafficFiltersMenu
+import com.devuloopers.knet.ui.desktop.traffic.model.ColumnVisibilityState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -74,7 +78,8 @@ internal fun LiveTrafficWorkspace(
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
     var splitRatio by remember { mutableFloatStateOf(0.6f) }
-    var filter by remember { mutableStateOf(TrafficFilterBarState()) }
+    val filter = feed.tabFilters.criteria
+    var columnVisibility by remember { mutableStateOf(ColumnVisibilityState()) }
     var columnWidths by remember { mutableStateOf(TrafficTableColumnWidths()) }
     var scrollSettings by remember { mutableStateOf(TrafficAutoScrollSettings()) }
     var layoutEdited by remember { mutableStateOf(false) }
@@ -160,10 +165,10 @@ internal fun LiveTrafficWorkspace(
         limit = 128,
         source = feed.source.toSource(),
         searchContains = runtimeFilters.search,
-        methods = filter.selectedMethod.toCanonicalMethods(),
-        statuses = filter.selectedStatus.toCanonicalStatuses(),
-        schemes = filter.selectedScheme.toCanonicalSchemes(),
-        protocols = filter.selectedHttpVersion.toCanonicalProtocols(),
+        methods = filter.method.toCanonicalMethods(),
+        statuses = filter.status.toCanonicalStatuses(),
+        schemes = filter.scheme.toCanonicalSchemes(),
+        protocols = filter.version.toCanonicalProtocols(),
         recordFilter = runtimeFilters.record,
     ))
     val selectedIds = feed.selection.records
@@ -250,24 +255,47 @@ internal fun LiveTrafficWorkspace(
         )
         TrafficErrorBanner(errorMessage = feed.error, onDismiss = { feed.error = null })
         TrafficFilterBar(
-            state = filter.copy(
+            state = TrafficFilterBarState(
+                criteria = filter,
+                columnVisibility = columnVisibility,
                 totalCount = feed.facets.total,
                 httpCount = feed.facets.http,
                 httpsCount = feed.facets.https,
             ),
             actions = TrafficFilterBarActions(
-                onSearchChange = { filter = filter.copy(searchQuery = it) },
-                onTypeSelected = { filter = filter.copy(selectedType = it) },
-                onSchemeSelected = { filter = filter.copy(selectedScheme = it) },
-                onHttpVersionSelected = { filter = filter.copy(selectedHttpVersion = it) },
-                onMethodSelected = { filter = filter.copy(selectedMethod = it) },
-                onStatusSelected = { filter = filter.copy(selectedStatus = it) },
-                onToggleColumn = { filter = filter.copy(columnVisibility = filter.columnVisibility.toggle(it)) },
+                onSearchChange = { value -> feed.editTabFilters { it.copy(search = value) } },
+                onTypeSelected = { value -> feed.editTabFilters { it.copy(type = value) } },
+                onSchemeSelected = { value -> feed.editTabFilters { it.copy(scheme = value) } },
+                onHttpVersionSelected = { value -> feed.editTabFilters { it.copy(version = value) } },
+                onMethodSelected = { value -> feed.editTabFilters { it.copy(method = value) } },
+                onStatusSelected = { value -> feed.editTabFilters { it.copy(status = value) } },
+                onToggleColumn = { columnVisibility = columnVisibility.toggle(it) },
                 onResetColumnWidths = {
                     columnWidths = TrafficTableColumnWidths()
                     saveLayout(widths = columnWidths)
                 },
             ),
+            savedFilters = {
+                if (active) {
+                    SavedTrafficFiltersMenu(
+                        filters = feed.tabFilters,
+                        actions = SavedTrafficFilterActions(
+                            load = {
+                                val reply = runtime.request(RuntimeRequest.Setup(RuntimeSetupCommand.ReadSavedTrafficFilters))
+                                val result = (reply as? RuntimeReply.Setup)?.value as? RuntimeSetupResult.SavedTrafficFilters
+                                checkNotNull(result).values
+                            },
+                            change = { change ->
+                                val reply = runtime.request(RuntimeRequest.Setup(RuntimeSetupCommand.ChangeSavedTrafficFilters(change)))
+                                val result = (reply as? RuntimeReply.Setup)?.value as? RuntimeSetupResult.SavedTrafficFiltersChanged
+                                checkNotNull(result).result
+                            },
+                            apply = feed::replaceTabFilters,
+                        ),
+                        tabKey = feed,
+                    )
+                }
+            },
         )
         HorizontalSplitPane(
             splitRatio = splitRatio,
@@ -288,7 +316,7 @@ internal fun LiveTrafficWorkspace(
                         }, scopeDescription = "Observed proxy bytes for the selected device or Other traffic, including protocol framing.")
                     },
                     modifier = modifier,
-                    columnVisibility = filter.columnVisibility,
+                    columnVisibility = columnVisibility,
                     columnWidths = columnWidths,
                     columnResizeActions = TrafficTableColumnResizeActions(
                         onResize = { column, width ->
@@ -404,13 +432,14 @@ private fun RuntimeTrafficRecord.toRow(): TrafficRowUiState = when (this) {
     is RuntimeTrafficRecord.Opaque -> toSnapshot().toTrafficRowUiState(sequence)
 }
 
-private fun TrafficFilterBarState.toRuntimeFilters(): RuntimeTrafficFilters = RuntimeTrafficFilters(
-    search = searchQuery.trim().takeIf(String::isNotEmpty),
-    method = selectedMethod.toCanonicalMethods().singleOrNull()?.token,
-    statuses = selectedStatus.toCanonicalStatuses().map { it.code }.toSet(),
-    scheme = selectedScheme.toCanonicalSchemes().singleOrNull()?.token,
-    protocol = selectedHttpVersion.toCanonicalProtocols().singleOrNull()?.token,
-    record = selectedType.toCanonicalRecordFilter(),
+/** Encodes an entire tab's criteria for one private runtime page query. */
+internal fun TrafficFilterCriteria.toRuntimeFilters(): RuntimeTrafficFilters = RuntimeTrafficFilters(
+    search = search.trim().takeIf(String::isNotEmpty),
+    method = method.toCanonicalMethods().singleOrNull()?.token,
+    statuses = status.toCanonicalStatuses().map { it.code }.toSet(),
+    scheme = scheme.toCanonicalSchemes().singleOrNull()?.token,
+    protocol = version.toCanonicalProtocols().singleOrNull()?.token,
+    record = type.toCanonicalRecordFilter(),
 )
 
 private fun inspect(id: String, detail: RuntimeReply.Detail?): InspectorPreparedState {

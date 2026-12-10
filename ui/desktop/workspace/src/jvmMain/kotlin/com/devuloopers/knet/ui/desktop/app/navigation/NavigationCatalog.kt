@@ -36,14 +36,18 @@ val trafficControlNavigationItems = listOf(
     NavigationDestinationInfo(DesktopDestination.ProtectedTraffic, "Protected Traffic", KNetIcons.Security),
 )
 
-/** Device onboarding, certificate setup, and local utilities. */
-val setupNavigationItems = listOf(
-    NavigationDestinationInfo(DesktopDestination.ConnectDevice, "Connect Device", Icons.Default.Devices),
-    NavigationDestinationInfo(DesktopDestination.Certificate, "Certificates", Icons.Default.Lock),
-    NavigationDestinationInfo(DesktopDestination.Tools, "Tools", KNetIcons.Tools),
+/** Ordered groups shown at the top of the Desktop and IDE navigation rails. */
+val workspaceNavigationGroups = listOf(
+    primaryNavigationItems,
+    trafficControlNavigationItems,
+    listOf(NavigationDestinationInfo(DesktopDestination.Tools, "Tools", KNetIcons.Tools)),
 )
 
-/** Settings at the bottom of the navigation rail. */
-val utilityNavigationItems = listOf(
-    NavigationDestinationInfo(DesktopDestination.Settings, "Settings", Icons.Default.Settings),
+/** Certificate setup and device onboarding shortcuts shown above Settings. */
+val setupNavigationItems = listOf(
+    NavigationDestinationInfo(DesktopDestination.Certificate, "Certificates", Icons.Default.Lock),
+    NavigationDestinationInfo(DesktopDestination.ConnectDevice, "Connect Device", Icons.Default.Devices),
 )
+
+/** The Settings destination shown directly above the branding footer. */
+val settingsNavigationItem = NavigationDestinationInfo(DesktopDestination.Settings, "Settings", Icons.Default.Settings)

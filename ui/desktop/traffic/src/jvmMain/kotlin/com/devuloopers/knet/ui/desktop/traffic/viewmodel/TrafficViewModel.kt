@@ -29,6 +29,12 @@ import com.devuloopers.knet.application.contract.breakpoint.PendingProtocolMessa
 import com.devuloopers.knet.application.usecase.inspection.ObserveInspectionAnnotationsUseCase
 import com.devuloopers.knet.application.contract.traffic.TrafficSortDirection
 import com.devuloopers.knet.application.contract.traffic.TrafficSource
+import com.devuloopers.knet.application.contract.traffic.TrafficFilterCriteria
+import com.devuloopers.knet.application.contract.traffic.HttpVersionFilter
+import com.devuloopers.knet.application.contract.traffic.MethodFilter
+import com.devuloopers.knet.application.contract.traffic.SchemeFilter
+import com.devuloopers.knet.application.contract.traffic.StatusFilter
+import com.devuloopers.knet.application.contract.traffic.TrafficTypeFilter
 import com.devuloopers.knet.application.contract.traffic.captureWorkspace
 import com.devuloopers.knet.domain.policy.PolicyWorkspace
 import com.devuloopers.knet.application.contract.traffic.TrafficPageQuery
@@ -135,6 +141,7 @@ class TrafficViewModel(
     // Reading checkpoints survive eviction of expensive dormant row windows.
     private val sourceReadings = mutableMapOf<TrafficSource, TrafficReadingState>()
     private val sourceViewports = mutableMapOf<TrafficSource, TrafficViewport>()
+    private val sourceFilters = mutableMapOf<TrafficSource, TrafficTabFilters>()
     private val readingRefreshSignals = MutableSharedFlow<Unit>(extraBufferCapacity = 1,
         onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
     private var scrollPreferenceRevision = 0L
@@ -146,10 +153,10 @@ class TrafficViewModel(
         val state = uiState.value
         return com.devuloopers.knet.application.contract.export.CaptureExportSource.Traffic(TrafficPageQuery(
             source = state.source, limit = 128,
-            searchContains = state.searchQuery.trim().takeIf { it.isNotBlank() },
-            methods = state.selectedMethodFilter.toCanonicalMethods(), statuses = state.selectedStatusFilter.toCanonicalStatuses(),
-            schemes = state.selectedSchemeFilter.toCanonicalSchemes(), protocols = state.selectedHttpVersionFilter.toCanonicalProtocols(),
-            recordFilter = state.selectedTypeFilter.toCanonicalRecordFilter(),
+            searchContains = state.tabFilters.criteria.search.trim().takeIf { it.isNotBlank() },
+            methods = state.tabFilters.criteria.method.toCanonicalMethods(), statuses = state.tabFilters.criteria.status.toCanonicalStatuses(),
+            schemes = state.tabFilters.criteria.scheme.toCanonicalSchemes(), protocols = state.tabFilters.criteria.version.toCanonicalProtocols(),
+            recordFilter = state.tabFilters.criteria.type.toCanonicalRecordFilter(),
         ))
     }
 
@@ -172,6 +179,9 @@ class TrafficViewModel(
         sourceViewports[previous.source] = previous.viewport
         // Remove the target before admitting the departing view, preserving three dormant windows plus the active one.
         val restored = sourceWorkspaces.remove(source) ?: TrafficState(source = source, reading = sourceReadings[source] ?: TrafficReadingState(), viewport = sourceViewports[source] ?: TrafficViewport())
+        // Filter snapshots outlive the bounded cache of dormant row windows.
+        if (previous.tabFilters == TrafficTabFilters()) sourceFilters.remove(previous.source)
+        else sourceFilters[previous.source] = previous.tabFilters
         sourceWorkspaces[previous.source] = previous.copy(preparedState = InspectorPreparedState(),
             protocolMessages = ProtocolMessagesUiState(), activeBreakpointRules = emptyList(),
             prefilledBreakpointRule = null, prefilledBreakpointProtocolValues = emptyList(), isBreakpointDrawerVisible = false)
@@ -180,6 +190,7 @@ class TrafficViewModel(
         durableAnnotationJob?.cancel()
         durableTransactions = restored.transactions.filter { row -> row.interception !is TrafficInterceptionUiState.Paused }
         _uiState.value = restored.copy(source = source, sessionId = previous.sessionId,
+            tabFilters = sourceFilters[source] ?: TrafficTabFilters(),
             captureState = trafficCaptureStates.value.stateFor(source.captureWorkspace()).toUiCaptureState(),
             engineState = previous.engineState, localIpAddress = previous.localIpAddress,
             engineErrorMessage = previous.engineErrorMessage, activeBreakpointRules = emptyList(),
@@ -190,6 +201,22 @@ class TrafficViewModel(
             isPageLoading = false, isClearingHistory = previous.isClearingHistory)
         publishTrafficProjection()
         filterRefreshJob = viewModelScope.launch { loadTrafficPage(TrafficPageLoadMode.REFRESH_NEWEST) }
+    }
+
+    /** Applies the full [filters] snapshot only while [source] is the active Traffic tab. */
+    fun applyTabFilters(source: TrafficSource, filters: TrafficTabFilters) {
+        val current = _uiState.value
+        if (current.source != source || current.tabFilters == filters) return
+        _uiState.value = current.copy(tabFilters = filters)
+        if (current.tabFilters.criteria != filters.criteria) {
+            publishTrafficProjection()
+            scheduleFilteredPageRefresh()
+        }
+    }
+
+    private fun editTabFilters(transform: (TrafficFilterCriteria) -> TrafficFilterCriteria) {
+        val current = _uiState.value
+        applyTabFilters(current.source, current.tabFilters.copy(criteria = transform(current.tabFilters.criteria)))
     }
 
     /**
@@ -214,10 +241,12 @@ class TrafficViewModel(
                     sourceReadings.clear()
                     sourceViewports.clear()
                     sourceWorkspaces.clear()
+                    sourceFilters.clear()
                 } else {
                     sourceReadings.remove(clearedSource)
                     sourceViewports.remove(clearedSource)
                     sourceWorkspaces.remove(clearedSource)
+                    sourceFilters.remove(clearedSource)
                 }
                 val clearedCurrent = pageLoadMutex.withLock {
                     if (clearedSource != TrafficSource.All && _uiState.value.source != clearedSource) return@withLock false
@@ -813,41 +842,12 @@ class TrafficViewModel(
                     viewModelScope.launch { loadTrafficPage(TrafficPageLoadMode.LOAD_NEWER) }
             }
 
-            is TrafficIntent.Search -> {
-                _uiState.update { current -> current.copy(searchQuery = intent.query) }
-                publishTrafficProjection()
-                scheduleFilteredPageRefresh()
-            }
-
-            is TrafficIntent.FilterByType -> {
-                _uiState.update { current -> current.copy(selectedTypeFilter = intent.type) }
-                publishTrafficProjection()
-                scheduleFilteredPageRefresh()
-            }
-
-            is TrafficIntent.FilterByScheme -> {
-                _uiState.update { current -> current.copy(selectedSchemeFilter = intent.scheme) }
-                publishTrafficProjection()
-                scheduleFilteredPageRefresh()
-            }
-
-            is TrafficIntent.FilterByHttpVersion -> {
-                _uiState.update { current -> current.copy(selectedHttpVersionFilter = intent.version) }
-                publishTrafficProjection()
-                scheduleFilteredPageRefresh()
-            }
-
-            is TrafficIntent.FilterByMethod -> {
-                _uiState.update { current -> current.copy(selectedMethodFilter = intent.method) }
-                publishTrafficProjection()
-                scheduleFilteredPageRefresh()
-            }
-
-            is TrafficIntent.FilterByStatus -> {
-                _uiState.update { current -> current.copy(selectedStatusFilter = intent.status) }
-                publishTrafficProjection()
-                scheduleFilteredPageRefresh()
-            }
+            is TrafficIntent.Search -> editTabFilters { it.copy(search = intent.query) }
+            is TrafficIntent.FilterByType -> editTabFilters { it.copy(type = intent.type) }
+            is TrafficIntent.FilterByScheme -> editTabFilters { it.copy(scheme = intent.scheme) }
+            is TrafficIntent.FilterByHttpVersion -> editTabFilters { it.copy(version = intent.version) }
+            is TrafficIntent.FilterByMethod -> editTabFilters { it.copy(method = intent.method) }
+            is TrafficIntent.FilterByStatus -> editTabFilters { it.copy(status = intent.status) }
 
             is TrafficIntent.SelectTransaction -> {
                 _uiState.update { current ->
@@ -1120,12 +1120,12 @@ class TrafficViewModel(
         val current = _uiState.value
         val ordinarilyFiltered = applyFilters(
             transactions = rows,
-            query = current.searchQuery,
-            type = current.selectedTypeFilter,
-            scheme = current.selectedSchemeFilter,
-            httpVersion = current.selectedHttpVersionFilter,
-            method = current.selectedMethodFilter,
-            status = current.selectedStatusFilter,
+            query = current.tabFilters.criteria.search,
+            type = current.tabFilters.criteria.type,
+            scheme = current.tabFilters.criteria.scheme,
+            httpVersion = current.tabFilters.criteria.version,
+            method = current.tabFilters.criteria.method,
+            status = current.tabFilters.criteria.status,
         )
         val activeRows = rows.filter { row -> row.interception is TrafficInterceptionUiState.Paused }
         val visibleRows = (activeRows + ordinarilyFiltered)
@@ -1183,12 +1183,12 @@ class TrafficViewModel(
                         newerThan = if (mode == TrafficPageLoadMode.LOAD_NEWER) durableTransactions.mapNotNull(TrafficRowUiState::readPoint).maxOrNull() else null,
                         olderThan = if (mode == TrafficPageLoadMode.LOAD_OLDER) before.olderPageAnchor else null,
                         seenThrough = before.reading.seenThrough,
-                        searchContains = before.searchQuery.trim().takeIf { it.isNotBlank() },
-                        methods = before.selectedMethodFilter.toCanonicalMethods(),
-                        statuses = before.selectedStatusFilter.toCanonicalStatuses(),
-                        schemes = before.selectedSchemeFilter.toCanonicalSchemes(),
-                        protocols = before.selectedHttpVersionFilter.toCanonicalProtocols(),
-                        recordFilter = before.selectedTypeFilter.toCanonicalRecordFilter(),
+                        searchContains = before.tabFilters.criteria.search.trim().takeIf { it.isNotBlank() },
+                        methods = before.tabFilters.criteria.method.toCanonicalMethods(),
+                        statuses = before.tabFilters.criteria.status.toCanonicalStatuses(),
+                        schemes = before.tabFilters.criteria.scheme.toCanonicalSchemes(),
+                        protocols = before.tabFilters.criteria.version.toCanonicalProtocols(),
+                        recordFilter = before.tabFilters.criteria.type.toCanonicalRecordFilter(),
                         arrivalsAfter = before.reading.acknowledged,
                         windowThrough = if (!before.autoScroll && (mode == TrafficPageLoadMode.LOAD_OLDER ||
                             (mode == TrafficPageLoadMode.REFRESH_NEWEST && durableTransactions.isEmpty()))) before.reading.windowThrough else null,
@@ -1201,10 +1201,10 @@ class TrafficViewModel(
                         TrafficFacetQuery(
                             source = before.source,
                             sessionId = null,
-                            searchContains = before.searchQuery.trim().takeIf { it.isNotBlank() },
-                            methods = before.selectedMethodFilter.toCanonicalMethods(),
-                            statuses = before.selectedStatusFilter.toCanonicalStatuses(),
-                            protocols = before.selectedHttpVersionFilter.toCanonicalProtocols(),
+                            searchContains = before.tabFilters.criteria.search.trim().takeIf { it.isNotBlank() },
+                            methods = before.tabFilters.criteria.method.toCanonicalMethods(),
+                            statuses = before.tabFilters.criteria.status.toCanonicalStatuses(),
+                            protocols = before.tabFilters.criteria.version.toCanonicalProtocols(),
                         ),
                     )
                 }
@@ -1233,12 +1233,7 @@ class TrafficViewModel(
                     val refreshedById = refreshedRows.associateBy(TrafficRowUiState::transactionId)
                     durableTransactions.map { refreshedById[it.transactionId] ?: it }
                 } else mergePageRows(mode, refreshedRows)
-                val filtersStillMatch = latestState.searchQuery == before.searchQuery &&
-                    latestState.selectedTypeFilter == before.selectedTypeFilter &&
-                    latestState.selectedSchemeFilter == before.selectedSchemeFilter &&
-                    latestState.selectedHttpVersionFilter == before.selectedHttpVersionFilter &&
-                    latestState.selectedMethodFilter == before.selectedMethodFilter &&
-                    latestState.selectedStatusFilter == before.selectedStatusFilter
+                val filtersStillMatch = latestState.tabFilters.criteria == before.tabFilters.criteria
                 if (!filtersStillMatch) return
                 durableTransactions = sortedRows
                 observeDurableRequestKinds()
@@ -1503,12 +1498,6 @@ class TrafficViewModel(
             selectedTransactionId = null,
             captureState = CaptureState.STOPPED,
             engineState = ProxyRuntimeState.Stopped,
-            searchQuery = "",
-            selectedTypeFilter = TrafficTypeFilter.ALL,
-            selectedSchemeFilter = SchemeFilter.ALL,
-            selectedHttpVersionFilter = HttpVersionFilter.ALL,
-            selectedMethodFilter = MethodFilter.ALL,
-            selectedStatusFilter = StatusFilter.ALL,
             activeInspectorTab = InspectorTab.OVERVIEW,
         )
     }

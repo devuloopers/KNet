@@ -1,5 +1,13 @@
 package com.devuloopers.knet.products.desktop.runtime
 
+import com.devuloopers.knet.application.contract.traffic.HttpVersionFilter
+import com.devuloopers.knet.application.contract.traffic.MethodFilter
+import com.devuloopers.knet.application.contract.traffic.SavedTrafficFilterChange
+import com.devuloopers.knet.application.contract.traffic.SavedTrafficFilterChangeResult
+import com.devuloopers.knet.application.contract.traffic.SchemeFilter
+import com.devuloopers.knet.application.contract.traffic.StatusFilter
+import com.devuloopers.knet.application.contract.traffic.TrafficFilterCriteria
+import com.devuloopers.knet.application.contract.traffic.TrafficTypeFilter
 import com.devuloopers.knet.application.contract.desktopruntime.*
 import com.devuloopers.knet.application.contract.apistudio.ApiStudioProtocolMessageDirection
 import com.devuloopers.knet.application.contract.breakpoint.BreakpointDecision
@@ -55,6 +63,44 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaDuration
 
 class RuntimeProcessTest {
+    @OptIn(ExperimentalPathApi::class)
+    @Test
+    fun savedTrafficPresetsSurviveClearAndRestartAcrossThePrivatePipe() {
+        val profile = Files.createTempDirectory("knet-runtime-saved-filters")
+        val port = java.net.ServerSocket(0).use { it.localPort }
+        val criteria = TrafficFilterCriteria(
+            "/checkout", TrafficTypeFilter.DECRYPTED, SchemeFilter.HTTPS,
+            HttpVersionFilter.HTTP_2, MethodFilter.POST, StatusFilter.STATUS_5XX,
+        )
+        fun ChildRuntime.setup(command: RuntimeSetupCommand): RuntimeSetupResult =
+            assertIs<RuntimeReply.Setup>(request(RuntimeRequest.Setup(command))).value
+
+        try {
+            val saved = ChildRuntime(profile, port).use { child ->
+                val result = child.setup(RuntimeSetupCommand.ChangeSavedTrafficFilters(
+                    SavedTrafficFilterChange.Create("Checkout errors", criteria),
+                ))
+                val changed = assertIs<RuntimeSetupResult.SavedTrafficFiltersChanged>(result)
+                val preset = assertIs<SavedTrafficFilterChangeResult.Saved>(changed.result).presets.single()
+                assertEquals(criteria, preset.criteria)
+                assertIs<RuntimeReply.State>(child.request(RuntimeRequest.Capture(RuntimeTrafficSource(), RuntimeCaptureAction.CLEAR)))
+                assertEquals(listOf(preset), assertIs<RuntimeSetupResult.SavedTrafficFilters>(
+                    child.setup(RuntimeSetupCommand.ReadSavedTrafficFilters),
+                ).values)
+                assertEquals(0, child.shutdown())
+                preset
+            }
+            ChildRuntime(profile, port, "test-runtime-restarted.log").use { restarted ->
+                assertEquals(listOf(saved), assertIs<RuntimeSetupResult.SavedTrafficFilters>(
+                    restarted.setup(RuntimeSetupCommand.ReadSavedTrafficFilters),
+                ).values)
+                assertEquals(0, restarted.shutdown())
+            }
+        } finally {
+            awaitCondition { runCatching { profile.deleteRecursively() }.isSuccess }
+        }
+    }
+
     @Test
     fun studioMessageKeepsItsMediaTypeAndBytesOverThePipe() {
         val message = RuntimeStudioProtocolEvent.Message(

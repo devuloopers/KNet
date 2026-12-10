@@ -18,7 +18,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.devuloopers.knet.ui.core.foundation.motion.Motion
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
-import com.devuloopers.knet.ui.desktop.traffic.model.TrafficTypeFilter
+import com.devuloopers.knet.application.contract.traffic.TrafficTypeFilter
+import com.devuloopers.knet.ui.desktop.traffic.model.label
 import java.awt.EventQueue
 import java.io.File
 import kotlin.test.*
@@ -37,7 +38,7 @@ class TrafficTypeFilterWidthTest {
                 Box(Modifier.fillMaxSize()) {
                     TrafficFilterBar(state.value, TrafficFilterBarActions(onTypeSelected = { selected ->
                         selections++
-                        state.value = state.value.copy(selectedType = selected)
+                        state.value = state.value.copy(criteria = state.value.criteria.copy(type = selected))
                     }))
                 }
             }
@@ -86,7 +87,7 @@ class TrafficTypeFilterWidthTest {
         }).use { scene ->
             scene.frame()
             val initial = scene.anchor().boundsInRoot.width
-            state.value = state.value.copy(selectedType = TrafficTypeFilter.OPAQUE_TCP)
+            state.value = state.value.copy(criteria = state.value.criteria.copy(type = TrafficTypeFilter.OPAQUE_TCP))
             scene.advanceBy(1); scene.advanceBy(1)
             val immediate = scene.anchor().boundsInRoot.width
             scene.frame()
@@ -94,7 +95,7 @@ class TrafficTypeFilterWidthTest {
             assertEquals(immediate, scene.anchor().boundsInRoot.width)
             scene.assertLabelFits(TrafficTypeFilter.OPAQUE_TCP.label)
             scene.save("type-large-text")
-            state.value = state.value.copy(selectedType = TrafficTypeFilter.ALL)
+            state.value = state.value.copy(criteria = state.value.criteria.copy(type = TrafficTypeFilter.ALL))
             scene.advanceBy(1); scene.advanceBy(1)
             assertEquals(initial, scene.anchor().boundsInRoot.width)
         }

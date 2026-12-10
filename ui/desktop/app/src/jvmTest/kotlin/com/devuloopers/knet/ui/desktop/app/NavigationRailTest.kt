@@ -7,10 +7,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import com.devuloopers.knet.ui.desktop.app.navigation.DesktopDestination
 import com.devuloopers.knet.ui.desktop.app.navigation.NavigationController
 import com.devuloopers.knet.ui.desktop.app.navigation.NavigationState
-import com.devuloopers.knet.ui.desktop.app.navigation.primaryNavigationItems
+import com.devuloopers.knet.ui.desktop.app.navigation.settingsNavigationItem
 import com.devuloopers.knet.ui.desktop.app.navigation.setupNavigationItems
-import com.devuloopers.knet.ui.desktop.app.navigation.trafficControlNavigationItems
-import com.devuloopers.knet.ui.desktop.app.navigation.utilityNavigationItems
+import com.devuloopers.knet.ui.desktop.app.navigation.workspaceNavigationGroups
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,41 +21,26 @@ import kotlin.test.assertTrue
 class NavigationRailTest {
 
     @Test
-    fun `verify destination list contains expected desktop destinations`() {
-        val primaryDestinations = primaryNavigationItems.map { it.destination }
-        val trafficControlDestinations = trafficControlNavigationItems.map { it.destination }
-        val setupDestinations = setupNavigationItems.map { it.destination }
-        val utilityDestinations = utilityNavigationItems.map { it.destination }
-        val destinations = primaryDestinations + trafficControlDestinations + setupDestinations + utilityDestinations
-
-        assertEquals(9, destinations.size)
-        assertEquals(listOf(DesktopDestination.Settings), utilityDestinations)
-        assertTrue(destinations.contains(DesktopDestination.Traffic))
-        assertTrue(destinations.contains(DesktopDestination.ConnectDevice))
-        assertTrue(destinations.contains(DesktopDestination.ApiStudio))
-        assertTrue(destinations.contains(DesktopDestination.NetworkConditions))
-        assertTrue(destinations.contains(DesktopDestination.ProtectedTraffic))
-        assertTrue(destinations.contains(DesktopDestination.Breakpoints))
-        assertTrue(destinations.contains(DesktopDestination.Certificate))
-        assertTrue(destinations.contains(DesktopDestination.Settings))
+    fun `shared rail keeps setup shortcuts directly above Settings`() {
         assertEquals(
             listOf(
-                DesktopDestination.Traffic,
-                DesktopDestination.ApiStudio,
+                listOf(DesktopDestination.Traffic, DesktopDestination.ApiStudio),
+                listOf(
+                    DesktopDestination.Breakpoints,
+                    DesktopDestination.NetworkConditions,
+                    DesktopDestination.ProtectedTraffic,
+                ),
+                listOf(DesktopDestination.Tools),
             ),
-            primaryDestinations,
+            workspaceNavigationGroups.map { group -> group.map { it.destination } },
         )
         assertEquals(
             listOf(
-                DesktopDestination.Breakpoints,
-                DesktopDestination.NetworkConditions,
-                DesktopDestination.ProtectedTraffic,
+                DesktopDestination.Certificate,
+                DesktopDestination.ConnectDevice,
+                DesktopDestination.Settings,
             ),
-            trafficControlDestinations,
-        )
-        assertEquals(
-            listOf(DesktopDestination.ConnectDevice, DesktopDestination.Certificate, DesktopDestination.Tools),
-            setupDestinations
+            (setupNavigationItems + settingsNavigationItem).map { it.destination },
         )
     }
 

@@ -13,10 +13,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.devuloopers.knet.ui.core.components.button.ButtonVariant
 import com.devuloopers.knet.ui.core.components.button.KNetButton
 import com.devuloopers.knet.ui.core.components.surface.KNetSurface
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
+
+/** Surface layouts for a dialog with standard padding or full-width sections. */
+enum class KNetDialogLayout {
+    Standard,
+    CompactPanel,
+    Panel,
+}
 
 /**
  * Responsive KNet dialog shell.
@@ -24,6 +32,7 @@ import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
  * @param onDismissRequest Invoked for outside-click, Escape, and explicit dismissal.
  * @param modifier Modifier applied inside the responsive dialog width bound.
  * @param title Optional dialog heading.
+ * @param layout Panel layouts provide a bounded surface for dialogs that supply their own header and footer.
  * @param content Dialog body.
  */
 @Composable
@@ -31,32 +40,39 @@ fun KNetDialog(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
+    layout: KNetDialogLayout = KNetDialogLayout.Standard,
     content: @Composable () -> Unit
 ) {
     val themeColors = KNetTheme.colors
     val typography = KNetTheme.typography
     val shapes = KNetTheme.shapes
+    val isPanel = layout != KNetDialogLayout.Standard
 
-    Dialog(onDismissRequest = onDismissRequest) {
-        KNetSurface(
-            modifier = Modifier
-                .fillMaxWidth(0.9f)
-                .widthIn(max = KNetTheme.dimensions.dialogWidthMedium)
-                .then(modifier),
-            color = themeColors.surface,
-            border = BorderStroke(1.dp, themeColors.border),
-            shape = shapes.medium
-        ) {
-            Column(modifier = Modifier.padding(KNetTheme.spacing.lg)) {
-                if (title != null) {
-                    Text(
-                        text = title,
-                        style = typography.titleMedium.copy(color = themeColors.textPrimary),
-                        modifier = Modifier.padding(bottom = KNetTheme.spacing.md)
-                    )
-                }
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    content()
+    Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = !isPanel)) {
+        Box(if (isPanel) Modifier.fillMaxWidth(0.9f) else Modifier, contentAlignment = Alignment.Center) {
+            val dimensions = KNetTheme.dimensions
+            val surfaceWidth = when (layout) {
+                KNetDialogLayout.Standard -> Modifier.fillMaxWidth(0.9f).widthIn(max = dimensions.dialogWidthMedium)
+                KNetDialogLayout.CompactPanel -> Modifier.widthIn(max = dimensions.dialogWidthCompact).fillMaxWidth()
+                KNetDialogLayout.Panel -> Modifier.widthIn(max = dimensions.dialogWidthLarge).fillMaxWidth()
+            }
+            KNetSurface(
+                modifier = surfaceWidth.then(modifier),
+                color = themeColors.surface,
+                border = BorderStroke(1.dp, themeColors.border),
+                shape = shapes.medium
+            ) {
+                Column(modifier = if (isPanel) Modifier else Modifier.padding(KNetTheme.spacing.lg)) {
+                    if (title != null) {
+                        Text(
+                            text = title,
+                            style = typography.titleMedium.copy(color = themeColors.textPrimary),
+                            modifier = Modifier.padding(bottom = KNetTheme.spacing.md)
+                        )
+                    }
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        content()
+                    }
                 }
             }
         }

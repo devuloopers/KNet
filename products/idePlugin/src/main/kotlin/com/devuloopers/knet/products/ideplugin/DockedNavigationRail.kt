@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,18 +55,10 @@ import com.devuloopers.knet.ui.desktop.app.navigation.NavigationBrandingFooter
 import com.devuloopers.knet.ui.desktop.app.navigation.NavigationDestinationInfo
 import com.devuloopers.knet.ui.desktop.app.navigation.NavigationPresentation
 import com.devuloopers.knet.ui.desktop.app.navigation.NavigationState
-import com.devuloopers.knet.ui.desktop.app.navigation.primaryNavigationItems
 import com.devuloopers.knet.ui.desktop.app.navigation.rememberNavigationPresentation
+import com.devuloopers.knet.ui.desktop.app.navigation.settingsNavigationItem
 import com.devuloopers.knet.ui.desktop.app.navigation.setupNavigationItems
-import com.devuloopers.knet.ui.desktop.app.navigation.trafficControlNavigationItems
-import com.devuloopers.knet.ui.desktop.app.navigation.utilityNavigationItems
-
-private val navigationGroups = listOf(
-    primaryNavigationItems,
-    trafficControlNavigationItems,
-    setupNavigationItems,
-)
-private val settingsNavigationItem = utilityNavigationItems.single { it.destination == DesktopDestination.Settings }
+import com.devuloopers.knet.ui.desktop.app.navigation.workspaceNavigationGroups
 
 /** Expands over the docked workspace on hover using Desktop's shared navigation transition. */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -101,28 +94,47 @@ internal fun DockedNavigationRail(
     ) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(top = topPadding)) {
-                    navigationGroups.forEachIndexed { index, group ->
-                        if (index > 0) {
-                            HorizontalDivider(
-                                Modifier.padding(horizontal = spacing.sm, vertical = spacing.xxs),
-                                thickness = dimensions.dividerThickness,
-                                color = colors.border,
-                            )
-                        }
-                        group.forEach { item ->
-                            val onActivate = when (item.destination) {
-                                DesktopDestination.Traffic -> onShowTraffic
-                                DesktopDestination.ConnectDevice -> onConnectDevice
-                                DesktopDestination.ApiStudio -> onApiStudio
-                                else -> additionalDestinations[item.destination]
+                Column(
+                    Modifier.fillMaxHeight().fillMaxWidth().verticalScroll(scroll).padding(top = topPadding),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column {
+                        workspaceNavigationGroups.forEachIndexed { index, group ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    Modifier.padding(horizontal = spacing.sm, vertical = spacing.xxs),
+                                    thickness = dimensions.dividerThickness,
+                                    color = colors.border,
+                                )
                             }
+                            group.forEach { item ->
+                                val onActivate = when (item.destination) {
+                                    DesktopDestination.Traffic -> onShowTraffic
+                                    DesktopDestination.ApiStudio -> onApiStudio
+                                    else -> additionalDestinations[item.destination]
+                                }
+                                DockedRailItem(
+                                    item = item,
+                                    navigation = navigation,
+                                    presentation = presentation,
+                                    selected = item.destination == currentDestination,
+                                    onActivate = onActivate,
+                                )
+                            }
+                        }
+                    }
+                    Column {
+                        setupNavigationItems.forEach { item ->
                             DockedRailItem(
                                 item = item,
                                 navigation = navigation,
                                 presentation = presentation,
                                 selected = item.destination == currentDestination,
-                                onActivate = onActivate,
+                                onActivate = if (item.destination == DesktopDestination.ConnectDevice) {
+                                    onConnectDevice
+                                } else {
+                                    additionalDestinations[item.destination]
+                                },
                             )
                         }
                     }

@@ -3,6 +3,8 @@ package com.devuloopers.knet.products.desktop.runtime
 import com.devuloopers.knet.application.contract.certificate.CertificateManagement
 import com.devuloopers.knet.application.contract.desktopruntime.RuntimeSetupCommand
 import com.devuloopers.knet.application.contract.desktopruntime.RuntimeSetupResult
+import com.devuloopers.knet.application.usecase.traffic.ChangeSavedTrafficFiltersUseCase
+import com.devuloopers.knet.application.usecase.traffic.LoadSavedTrafficFiltersUseCase
 import com.devuloopers.knet.domain.settings.usecase.ObserveApplicationSettingsUseCase
 import com.devuloopers.knet.domain.settings.usecase.UpdateApplicationSettingsUseCase
 import com.devuloopers.knet.domain.workspace.usecase.GetWorkspaceLayoutUseCase
@@ -22,6 +24,12 @@ internal class RuntimeSetupServer(private val koin: Koin) {
         RuntimeSetupCommand.ReadSettings -> RuntimeSetupResult.Settings(readSettings())
         RuntimeSetupCommand.ReadTrafficLayout -> RuntimeSetupResult.TrafficLayout(
             koin.get<GetWorkspaceLayoutUseCase>().execute().first(),
+        )
+        RuntimeSetupCommand.ReadSavedTrafficFilters -> RuntimeSetupResult.SavedTrafficFilters(
+            koin.get<LoadSavedTrafficFiltersUseCase>().execute(),
+        )
+        is RuntimeSetupCommand.ChangeSavedTrafficFilters -> RuntimeSetupResult.SavedTrafficFiltersChanged(
+            koin.get<ChangeSavedTrafficFiltersUseCase>().execute(command.change),
         )
         is RuntimeSetupCommand.UpdateTrafficLayout -> {
             koin.get<UpdateWorkspaceLayoutUseCase>().execute { current ->
