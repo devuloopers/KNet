@@ -1,5 +1,17 @@
 # KNet Implementation Plan
 
+## Shared desktop module layout [COMPLETED]
+
+Desktop and the IDE plugin use `:runtime:desktop` for service assembly and
+`:ui:desktop:apiStudio:bindings` for the shared API Studio bindings. The IDE runtime distribution
+uses the launcher’s existing `desktopRuntime.jar` name. The architecture checks recognize both
+composition modules and prevent reusable UI from depending on the runtime.
+
+All 190 Desktop, API Studio, runtime, and IDE plugin tests passed. The Windows app image and IDE
+plugin ZIP contain the rebuilt modules. The runtime process tests passed against the packaged
+runtime. Plugin Verifier reported compatibility with Android Studio Quail 4 Patch 1 and IntelliJ
+IDEA 2026.3.1. The architecture foundation and network protection ledger checks passed.
+
 ## Desktop and IDE plugin 0.2.6 release [COMPLETED]
 
 Devuloopers published [Desktop 0.2.6](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.6)

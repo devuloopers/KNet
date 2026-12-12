@@ -52,7 +52,7 @@ dependencies {
     implementation(project(":ui:desktop:protectedTraffic"))
     implementation(project(":ui:desktop:networkConditions"))
     implementation(project(":ui:desktop:breakpointManager"))
-    implementation(project(":products:desktopPresentation"))
+    implementation(project(":ui:desktop:apiStudio:bindings"))
     implementation(project(":engine:formatter"))
     implementation(project(":engine:sse"))
     implementation(project(":engine:protocol")) { isTransitive = false }
@@ -64,7 +64,7 @@ dependencies {
     implementation(libs.koin.compose)
     implementation(libs.koin.compose.viewmodel)
     implementation(libs.androidx.lifecycle.viewmodelCompose)
-    knetRuntimeDistribution(project(path = ":products:desktopRuntime", configuration = "desktopRuntimeDistribution"))
+    knetRuntimeDistribution(project(path = ":runtime:desktop", configuration = "desktopRuntimeDistribution"))
     // Compile the shared UI against the same Compose API as Desktop.
     compileOnly(libs.compose.ui)
     compileOnly(libs.compose.foundation)
@@ -147,6 +147,9 @@ abstract class VerifyKNetRuntimeIsolation : DefaultTask() {
                 }
             }
             check(misplaced.isEmpty()) { "Proxy transport is on the IDE classpath: ${misplaced.joinToString()}" }
+            check("idePlugin/runtime/lib/desktopRuntime.jar" in entries) {
+                "The child runtime archive is missing its entry point jar."
+            }
             check(entries.any { it == "idePlugin/runtime/lib/engine-proxy-proxy.jar" }) {
                 "The child runtime archive is missing the proxy engine."
             }

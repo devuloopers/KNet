@@ -166,7 +166,8 @@ Dependency arrows always point inward:
 UI -> application APIs/use cases -> core values/policy
 application services -> application contracts -> core values/policy
 runtime/adapters -> application contracts + core values
-products:desktop -> every concrete implementation strictly for composition
+products:desktop -> shared runtime + UI composition
+products:idePlugin -> local runtime distribution + UI composition
 ```
 
 There are no reverse arrows from core/application to Netty, Room, Ktor, Graal, Compose, filesystem, OS process, or platform-network implementations.
@@ -175,7 +176,9 @@ There are no reverse arrows from core/application to Netty, Room, Ktor, Graal, C
 
 | Module/group | Target responsibility | Must not contain/depend on |
 |---|---|---|
-| `:products:desktop` | Koin bindings, process start/close, configuration loading, top-level window | business policy, Netty handlers, Room queries, feature coordination |
+| `:products:desktop` | Standalone launcher, native packaging, window lifecycle, and host-specific bindings | business policy, Netty handlers, Room queries, feature coordination |
+| `:runtime:desktop` | Shared desktop service assembly, lifecycle, and headless entry point | product windows, IDE integration, feature UI |
+| `:ui:desktop:apiStudio:bindings` | Shared API Studio view-model and protocol contribution bindings | proxy, storage, and host-specific runtime implementations |
 | `:application:desktop` | JVM desktop session/proxy/connectivity orchestration, command/query use cases, lifecycle state machines, application contracts, typed failures | Netty, Room, files, Compose, Ktor, Graal, OS commands, mobile-companion workflows |
 | `:application:companion` | portable companion pairing, registration, connection, certificate, inspection, recovery, and forget workflows plus platform contracts | platform APIs, sockets, persistence implementations, UI state, desktop proxy internals |
 | `:core:companion` | validated companion invitation/registration/endpoints and connection/certificate/inspection/network/failure state | credentials, private keys, persistence, sockets, VPN handles, UI |
@@ -215,7 +218,7 @@ There are no reverse arrows from core/application to Netty, Room, Ktor, Graal, C
 8. Gradle dependencies use `implementation` by default. `api` is limited to deliberately versioned contracts.
 9. Public declarations are opt-in and API-reported; implementation packages are `internal` where module boundaries permit.
 10. Architecture tests fail CI for forbidden imports and project dependency edges.
-11. Koin binding declarations live only in `:products:desktop`, grouped by feature; reusable modules expose constructors/contracts and may use product-provided instances but never define product assembly.
+11. Product roots own host-specific Koin bindings. `:runtime:desktop` assembles shared services, and `:ui:desktop:apiStudio:bindings` assembles shared Studio presentation. Other reusable modules expose constructors and contracts for these composition modules to use.
 
 The repository rule that ViewModels receive use cases rather than repositories remains in force. Pure business use cases stay in `:core:domain`; cross-engine/session orchestration use cases live in `:application:desktop`. Both are injected through Koin, and neither permits a ViewModel to inject a repository or concrete runtime directly.
 

@@ -23,7 +23,7 @@
 
 - Depends on protocol-neutral contracts in `:core:traffic`, `:core:domain`, and `:application:desktop`.
 - The proxy, traffic core, persistence, and UI modules never depend on SSE implementation details.
-- `:products:desktopRuntime` registers the SSE transport contributions at the composition root.
+- `:runtime:desktop` registers the SSE transport contributions at the composition root.
 
 ## Extension Rule
 

@@ -34,7 +34,10 @@ dependencies {
 
 // Several project dependencies otherwise share the same desktop-jvm.jar filename.
 val runtimeDependencies = configurations.runtimeClasspath.get().incoming.artifacts.resolvedArtifacts
-val runtimeJar = tasks.named<Jar>("jar")
+val runtimeJar = tasks.named<Jar>("jar") {
+    // The IDE launcher expects this filename inside the runtime distribution.
+    archiveBaseName.set("desktopRuntime")
+}
 val runtimeDistribution = tasks.register<Zip>("runtimeDistribution") {
     archiveFileName.set("knet-runtime.zip")
     into("lib") {

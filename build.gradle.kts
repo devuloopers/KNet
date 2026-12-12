@@ -293,7 +293,7 @@ abstract class VerifyUiRuntimeIsolationTask : DefaultTask() {
                 ) "${source.relativeTo(project.rootDir)}:${index + 1} imports $imported" else null
             }
         }
-        val projectPattern = Regex("project\\(\"(:engine:[^\"]+)\"\\)")
+        val projectPattern = Regex("project\\(\\s*(?:path\\s*=\\s*)?\"(:(?:engine|runtime):[^\"]+)\"")
         val allowedProjects = allowedEngineProjects.get().toSet()
         val buildViolations = buildScripts.files.sortedBy { it.path }.flatMap { script ->
             projectPattern.findAll(script.readText())
@@ -312,9 +312,9 @@ abstract class VerifyUiRuntimeIsolationTask : DefaultTask() {
     }
 }
 
-/** Keeps dependency-injection binding declarations in executable product composition roots. */
+/** Keeps dependency-injection binding declarations in product and shared composition modules. */
 abstract class VerifyCompositionOwnershipTask : DefaultTask() {
-    /** Production sources outside executable products. */
+    /** Production sources outside product and shared composition modules. */
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val productionSources: ConfigurableFileCollection
@@ -329,7 +329,7 @@ abstract class VerifyCompositionOwnershipTask : DefaultTask() {
             source.readLines().mapIndexedNotNull { index, line ->
                 val trimmed = line.trim()
                 if (bindingImports.any(trimmed::startsWith)) {
-                    "${source.relativeTo(project.rootDir)}:${index + 1} declares Koin bindings outside a product composition root"
+                    "${source.relativeTo(project.rootDir)}:${index + 1} declares Koin bindings outside a composition module"
                 } else {
                     null
                 }
@@ -602,20 +602,20 @@ subprojects {
 
 val allowedArchitectureDependencies = mapOf(
     ":products:idePlugin" to setOf(
-        ":application:desktop", ":core:traffic", ":products:desktopPresentation", ":products:desktopRuntime",
+        ":application:desktop", ":core:traffic", ":ui:desktop:apiStudio:bindings", ":runtime:desktop",
         ":ui:core", ":ui:desktop:httpPanel", ":ui:desktop:codeEditor", ":ui:desktop:traffic",
         ":ui:desktop:workspace", ":ui:desktop:tools", ":data:tools", ":ui:desktop:connectivity", ":ui:desktop:apiStudio", ":ui:desktop:certificate",
         ":ui:desktop:settings", ":ui:desktop:protectedTraffic", ":ui:desktop:networkConditions",
         ":ui:desktop:breakpointManager", ":engine:formatter", ":engine:sse", ":engine:protocol",
         ":engine:grpc", ":engine:websocket", ":engine:graphqlWebSocket",
     ),
-    ":products:desktopRuntime" to setOf(
+    ":runtime:desktop" to setOf(
         ":application:desktop", ":core:domain", ":core:http", ":core:logger", ":core:serialization",
         ":core:traffic", ":data:desktop", ":connectivity:desktop", ":engine:certificate", ":engine:formatter",
         ":engine:grpc", ":engine:graphqlWebSocket", ":engine:websocket", ":engine:protocol", ":engine:proxy",
         ":engine:session", ":engine:simulator", ":engine:sse", ":engine:sse:transport", ":storage",
     ),
-    ":products:desktopPresentation" to setOf(
+    ":ui:desktop:apiStudio:bindings" to setOf(
         ":application:desktop", ":core:domain", ":ui:desktop:apiStudio", ":ui:desktop:apiStudio:grpc",
         ":ui:desktop:apiStudio:websocket", ":ui:desktop:apiStudio:graphqlWebSocket", ":ui:desktop:httpPanel",
     ),
@@ -737,7 +737,7 @@ val verifyUiRuntimeIsolation by tasks.registering(VerifyUiRuntimeIsolationTask::
     group = "verification"
     description = "Verifies that UI production code does not depend on concrete KNet runtimes or storage."
     productionSources.from(fileTree("ui") {
-        include("**/src/commonMain/**/*.kt", "**/src/jvmMain/**/*.kt")
+        include("**/src/main/**/*.kt", "**/src/commonMain/**/*.kt", "**/src/jvmMain/**/*.kt")
         exclude("**/build/**")
     })
     buildScripts.from(fileTree("ui") {
@@ -754,14 +754,19 @@ val verifyUiRuntimeIsolation by tasks.registering(VerifyUiRuntimeIsolationTask::
 
 val verifyCompositionOwnership by tasks.registering(VerifyCompositionOwnershipTask::class) {
     group = "verification"
-    description = "Verifies that Koin binding declarations live only in executable product roots."
+    description = "Verifies that Koin binding declarations live in product and shared composition modules."
     productionSources.from(fileTree(".") {
         include(
             "**/src/main/**/*.kt",
             "**/src/commonMain/**/*.kt",
             "**/src/jvmMain/**/*.kt",
         )
-        exclude("products/**", "**/build/**")
+        exclude(
+            "products/**",
+            "runtime/desktop/src/main/**",
+            "ui/desktop/apiStudio/bindings/src/main/**",
+            "**/build/**",
+        )
     })
 }
 
@@ -798,11 +803,13 @@ val verifyKotlinFirstSources by tasks.registering(VerifyKotlinFirstSourcesTask::
             "engine/src/**/*.kt",
             "engine/*/src/**/*.kt",
             "products/**/src/**/*.kt",
+            "runtime/desktop/src/**/*.kt",
             "storage/src/**/*.kt",
             "testingServer/src/**/*.kt",
             "ui/src/**/*.kt",
             "ui/core/src/**/*.kt",
             "ui/desktop/*/src/**/*.kt",
+            "ui/desktop/apiStudio/bindings/src/**/*.kt",
         )
         exclude(
             "**/build/**",
@@ -1072,7 +1079,7 @@ tasks.register("networkConditionsQualification") {
         ":application:companion:jvmTest",
         ":connectivity:companion:testAndroidHostTest",
         ":products:desktop:test",
-        ":products:desktopRuntime:test",
+        ":runtime:desktop:test",
     )
 }
 
@@ -1098,7 +1105,7 @@ tasks.register("protectedTrafficQualification") {
         ":application:companion:jvmTest",
         ":connectivity:companion:testAndroidHostTest",
         ":products:desktop:test",
-        ":products:desktopRuntime:test",
+        ":runtime:desktop:test",
     )
 }
 
@@ -1122,7 +1129,7 @@ tasks.register<VerifyNetworkProtectionReportsTask>("networkProtectionQualificati
         "ui/desktop/apiStudio/build/test-results/jvmTest", "ui/desktop/apiStudio/websocket/build/test-results/jvmTest",
         "ui/desktop/apiStudio/graphqlWebSocket/build/test-results/jvmTest", "ui/desktop/apiStudio/grpc/build/test-results/jvmTest",
         "ui/desktop/app/build/test-results/jvmTest", "products/desktop/build/test-results/test",
-        "products/desktopRuntime/build/test-results/test",
+        "runtime/desktop/build/test-results/test",
         "connectivity/companion/build/test-results/testAndroidHostTest",
     ))
     reports.from(reportDirectories.map { directories -> directories.map { relative -> layout.projectDirectory.dir(relative).asFileTree.matching { include("TEST-*.xml") } } })

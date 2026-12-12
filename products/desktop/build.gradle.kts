@@ -22,8 +22,8 @@ kotlin {
 
 dependencies {
     implementation(project(":data:tools"))
-    implementation(project(":products:desktopRuntime"))
-    implementation(project(":products:desktopPresentation"))
+    implementation(project(":runtime:desktop"))
+    implementation(project(":ui:desktop:apiStudio:bindings"))
     implementation(project(":application:desktop"))
     implementation(project(":ui:desktop:app"))
     implementation(project(":ui:desktop:traffic"))

@@ -17,8 +17,8 @@ capabilities exposed by that Desktop build at the same maturity level.
 | --- | --- |
 | `:products:desktop` | Standalone entry point, desktop window, and native packaging. Starts the shared runtime in-process and hosts the shared workspace. |
 | `:products:idePlugin` | Android Studio tool window, IDE theme mapping, IDE-specific actions and dialogs, background process launch, and runtime client. Packages the runtime for the developer during plugin installation. |
-| `:products:desktopRuntime` | Proposed shared module for service assembly, startup, and shutdown. Reuses KNet’s existing application, proxy, storage, and connectivity modules. Supplies an entry point that can start without opening a window. |
-| `:products:desktopPresentation` | Shared API Studio view-model and protocol contribution bindings for both products. |
+| [`:runtime:desktop`](../runtime/desktop/MODULE.md) | Shared service assembly, startup, and shutdown. Reuses KNet’s application, proxy, storage, and connectivity modules. The plugin launches its entry point in a separate JVM. |
+| [`:ui:desktop:apiStudio:bindings`](../ui/desktop/apiStudio/bindings/MODULE.md) | Shared API Studio view-model and protocol contribution bindings for both products. |
 | `:ui:desktop:app` and feature UI modules | Shared workspace scaffold, Traffic, API Studio, and feature screens. Accept theme and host services from the product entry point. |
 | `:application:desktop` | Existing application contracts and use cases. Hosts the shared operations that the local runtime interface exposes. |
 
