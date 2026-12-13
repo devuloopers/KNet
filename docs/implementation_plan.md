@@ -1,9 +1,19 @@
 # KNet Implementation Plan
 
-## Desktop and IDE plugin 0.2.7 release [IN PROGRESS]
+## Desktop and IDE plugin 0.2.7 release [COMPLETED]
 
-Build and verify the versioned Desktop packages and IDE plugin ZIP. Publish the verified
-Desktop draft as Latest and place the plugin ZIP on the Windows Desktop.
+[Desktop 0.2.7](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.7) was published as Latest
+from `66da1be9`. [CI](https://github.com/devuloopers/KNet/actions/runs/49138046250) and
+[Desktop packaging](https://github.com/devuloopers/KNet/actions/runs/49138046083) passed.
+All 13 packages matched the attested checksum manifest. The Windows MSI retained the
+machine-wide installation scope and UpgradeCode, and the Windows ZIP contained the
+0.2.7 app image and profile schema 40. All 14 public download URLs responded successfully.
+KNet's updater downloaded the published Windows MSI and verified its SHA-256 digest and
+Sigstore attestation.
+
+Plugin tests, archive structure and runtime isolation checks passed. Plugin Verifier reported
+compatibility with Android Studio Quail 4 Patch 1 and IntelliJ IDEA 2026.3.1.
+`KNet-Android-Studio-0.2.7.zip` on the Windows Desktop matches the verified plugin build.
 
 ## IDE sidebar highlight spacing [COMPLETED]
 
