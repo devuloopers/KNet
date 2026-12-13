@@ -1,5 +1,10 @@
 # KNet Implementation Plan
 
+## Desktop and IDE plugin 0.2.7 release [IN PROGRESS]
+
+Build and verify the versioned Desktop packages and IDE plugin ZIP. Publish the verified
+Desktop draft as Latest and place the plugin ZIP on the Windows Desktop.
+
 ## IDE sidebar highlight spacing [COMPLETED]
 
 Match the gap below Settings to the current inset above Traffic. Render tests verified
