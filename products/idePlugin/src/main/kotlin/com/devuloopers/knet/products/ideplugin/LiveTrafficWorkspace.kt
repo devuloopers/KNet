@@ -216,6 +216,7 @@ internal fun LiveTrafficWorkspace(
                 engineState = feed.status?.proxy ?: ProxyRuntimeState.Stopped,
                 scrollSettings = scrollSettings,
                 isClearingHistory = feed.mutating,
+                hasTraffic = feed.facets.hasSourceTraffic,
                 exportAvailable = feed.count > 0,
                 selectedCount = selectedIds.size,
                 source = feed.source.toSource(),
@@ -223,7 +224,7 @@ internal fun LiveTrafficWorkspace(
             actions = TrafficToolbarActions(
                 onStartCapture = { scope.launch { feed.capture(RuntimeCaptureAction.START) } },
                 onPauseCapture = { scope.launch { feed.capture(RuntimeCaptureAction.PAUSE) } },
-                onClearFeed = { scope.launch { feed.capture(RuntimeCaptureAction.CLEAR) } },
+                onClearFeed = { feed.capture(RuntimeCaptureAction.CLEAR) },
                 onImport = onOpenImport,
                 onExport = policies?.let { host ->
                     {

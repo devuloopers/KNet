@@ -209,7 +209,16 @@ class RuntimeProcessTest {
                 ))
                 assertEquals(0L, omitted.count)
                 assertEquals(matches.facets, omitted.facets)
+                val hidden = RuntimeRequest.Page(source, filters = requestFilter.copy(search = "unmatched"))
+                assertEquals(
+                    RuntimeTrafficFacets(hasSourceTraffic = true),
+                    assertIs<RuntimeReply.Traffic>(child.request(hidden)).facets,
+                )
                 val otherSource = RuntimeTrafficSource("different-device")
+                assertEquals(
+                    RuntimeTrafficFacets(),
+                    assertIs<RuntimeReply.Traffic>(child.request(hidden.copy(source = otherSource))).facets,
+                )
                 assertEquals(null, assertIs<RuntimeReply.Detail>(child.request(RuntimeRequest.Inspect(otherSource, key))).record)
                 assertIs<RuntimeReply.State>(child.request(RuntimeRequest.Capture(otherSource, RuntimeCaptureAction.CLEAR)))
                 assertEquals(1L, page().count)

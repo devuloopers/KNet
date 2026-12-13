@@ -50,6 +50,8 @@ data class CodeEditorHeaderConfiguration(
  * @property replace Replace-current action label.
  * @property replaceAll Replace-all action label.
  * @property noMatches Empty search-result label.
+ * @property searchOptions Label for the compact search options menu.
+ * @property invalidRegularExpression Short label for a search pattern that cannot be compiled.
  */
 data class CodeEditorStrings(
     val singularLine: String = "line",
@@ -72,7 +74,9 @@ data class CodeEditorStrings(
     val regularExpression: String = "Regular expression",
     val replace: String = "Replace",
     val replaceAll: String = "Replace All",
-    val noMatches: String = "No matches"
+    val noMatches: String = "No matches",
+    val searchOptions: String = "Search options",
+    val invalidRegularExpression: String = "Invalid regex",
 )
 
 /**

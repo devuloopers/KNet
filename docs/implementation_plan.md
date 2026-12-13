@@ -1,5 +1,179 @@
 # KNet Implementation Plan
 
+## Desktop sidebar highlight spacing [COMPLETED]
+
+Use the same inset above Traffic and below Settings. Render tests verified both insets
+and the aligned footer dividers at 100% and 125% scaling with the sidebar collapsed and expanded.
+
+## Clear availability for empty traffic [COMPLETED]
+
+Disable Clear when the current workspace has no retained traffic. Keep Clear available
+when filters hide stored records. Shared toolbar, source isolation, runtime, IDE plugin, and
+architecture checks passed.
+
+## Standalone Desktop minimum width [COMPLETED]
+
+Set the native minimum width to 90% of the owning display's usable area. Share the sizing policy
+with startup bounds and refresh the minimum when the window changes graphics configuration.
+The window sizing, native title bar, and architecture tests passed.
+
+## Traffic Clear feedback [COMPLETED]
+
+Clear starts immediately for the clicked workspace. The fixed-size icon shows progress after
+250 ms and one second of feedback after confirmed deletion. Export keeps its presentation until
+the updated traffic list is ready. Toolbar render tests, scoped Desktop clear and close
+end-to-end tests, IDE runtime reply tests, and architecture checks passed.
+
+## Shared editor Find toolbar [COMPLETED]
+
+Replace the fixed-width Find panel with a compact toolbar above the editor header. Keep search
+navigation visible in narrow panes and group search options in the shared action menu. Animate
+opening and closing with the design system’s motion settings. Preserve Replace for editable
+documents. Compose regression tests cover intermediate opening and closing heights, keyboard
+focus, match navigation, options in a narrow pane, and revealing matches inside collapsed JSON.
+UI Core, Code Editor, HTTP Panel, and architecture checks passed. Desktop and the IDE plugin
+compiled with the shared toolbar.
+
+## Versioned Windows Desktop updates [IN PROGRESS]
+
+Keep the whole routine update in **Settings → Updates**. The running KNet version stays usable
+while the next version downloads, verifies, and installs into a separate directory. Once KNet
+can close safely, it restarts into the new version and returns to Updates with the installed version.
+
+### Local Windows qualification [COMPLETED]
+
+- Installed a disposable per-user MSI containing the existing 0.2.6 binaries, then upgraded it with
+  the locally built 0.2.7 migration MSI. Windows Installer kept one product registration at the
+  same install path. The fixture used a separate MSI UpgradeCode, installation directory, and profile.
+- Applied a locally built 0.2.8 app image from **Settings → Updates**. Download progress reached 92%
+  during observation, and installation progress advanced from 19% to 89%. KNet automatically
+  reopened into Updates on 0.2.8 and showed **KNet 0.2.8 installed**.
+- The proxy port, API Studio request timeout, and two saved collections with their requests and
+  metadata matched exactly across the seeded profile, MSI migration, and routine update.
+- A deliberately unlaunchable candidate reopened 0.2.8 with a recovery message. MSI repair
+  preserved the active version and the Start Menu shortcut still launched 0.2.8. MSI uninstall
+  removed the fixture registration and version directories and preserved the profile.
+
+Production qualification remains pending for the machine-wide MSI, administrator approval and
+cancellation, and post-update Companion pairing.
+
+### 1. Package the launcher and migrate existing MSI installations
+
+- Extend the Windows packaging in `:products:desktop` so the MSI owns a stable launcher,
+  shortcuts, uninstall registration, and a baseline app version. Store each later app image and its
+  bundled runtime in its own version directory. The launcher selects the active version through
+  a durable version record. Keep MSI repair and uninstall ownership explicit before publishing
+  the migration installer.
+- Deliver a one-time major upgrade with KNet’s existing MSI UpgradeCode. Verify that it replaces
+  the published 0.2.6 machine-wide MSI, preserves the installation scope, and leaves a single
+  Windows uninstall entry with working shortcuts. A user starting from an older MSI can run the
+  migration MSI manually or use its existing in-app MSI path where supported.
+- Keep the per-user `~/.knet` profile at its current location throughout migration and future
+  updates. Settings stay in DataStore and saved API Studio collections stay in the existing Room
+  database. Keep user data outside app staging, cleanup, and MSI repair or uninstall.
+- Preserve Windows installation permissions. For machine-wide installations, use a narrowly
+  scoped, on-demand elevated writer when Program Files must change. It independently verifies
+  the package and writes only to the registered KNet installation. KNet restarts in the original
+  user session. Test Companion reachability because Windows firewall access can depend on the
+  executable path. Use the existing firewall policy and repair flow for any required changes.
+
+### 2. Stage verified versions and activate them on restart
+
+- Qualify the existing Windows x64 ZIP app image as the update payload. Reuse the stable GitHub
+  release filtering and size, SHA-256, and Sigstore verification against the expected release tag
+  and workflow. Validate the package version, architecture, archive paths, and required app
+  files before making a staged version eligible to launch.
+- Extract into a temporary directory beside the version directories and publish the staged
+  version only after extraction and validation finish. Persist the active and staged versions
+  and serialize changes with a per-installation lock. Keep the active version launchable until
+  the replacement passes startup. A cancelled, interrupted, or failed update leaves it available.
+- After the user starts **Update and restart**, continue staging in the background. Restart
+  automatically when capture is idle. If capture is active when staging finishes, show
+  **Ready to restart** with an explicit restart action that uses KNet’s normal capture shutdown.
+  Drain pending profile writes and release the runtime lock before launching the next version.
+- Commit activation after the new process acknowledges that the workspace and existing profile
+  loaded. If startup fails, restore the previous active version and report the result in Updates.
+  Require a compatible profile schema or a tested restore path for migrations that cannot be
+  reopened by the previous version. Keep the previous binaries until the new version passes
+  startup validation.
+
+### 3. Integrate with the existing Desktop Settings architecture
+
+- Reuse `DesktopUpdates` for release discovery and the existing `WorkspaceUpdates` slot,
+  `DesktopUpdatesTab`, and Settings components for presentation. Keep the update session alive
+  across navigation. Model discovery, transfer, verification, staging, activation, and results as
+  typed states. Report bytes downloaded and extracted where totals are known, and show named
+  indeterminate steps where an accurate percentage is unavailable.
+- Keep native Windows packaging, permission handling, process launch, and filesystem activation
+  in `:products:desktop` behind small interfaces wired by Koin. Use the existing runtime lifecycle
+  and storage APIs from their current modules. The Compose UI observes state and sends actions.
+  The IDE plugin continues to use its existing Marketplace update integration.
+- Carry a one-time update result into Desktop startup so it opens **Settings → Updates**.
+  Show **Updated to …** only after the intended version is running with the profile loaded.
+  Report an already active version as up to date, and keep the pending badges tied to update
+  availability.
+
+### 4. Qualify migration and routine updates on Windows
+
+| Coverage | Verification |
+| --- | --- |
+| Unit and integration | Exercise release selection, digest and attestation rejection, archive validation, staged publication, concurrent requests, resume after interruption, startup acknowledgment, and rollback. Test with temporary install roots and injected test dependencies. |
+| Compose Settings | Drive the real Settings screen through Downloading, Verifying, Installing, Ready to restart, Updated, and Failed. Use a deliberately paced transfer and extraction to verify visible progress while KNet keeps running. Navigate away and back during the update and verify the state and badges. |
+| Existing MSI user | Install the published 0.2.6 MSI on an isolated Windows runner, create profile data in KNet, and run the locally built migration MSI. Verify the MSI registration, shortcuts, same profile, and unchanged saved data. Repeat with a cancelled migration and verify 0.2.6 still opens. Also qualify a fresh installation of the new MSI. |
+| Routine update and restart | From the migrated install, apply a later local versioned package through Settings. Record the old PID, progress phases, new PID, running version, and installed result in Settings. Verify KNet reopens automatically without a manual launch. Check the active-capture deferral separately. |
+| Settings and collections | Set a non-default proxy port and request timeout and create at least two named API Studio collections with saved requests and metadata. Reopen and compare the values, collection names, ordering, request contents, and IDs after both migration and routine restart using the normal app and storage entry points. |
+| Recovery and Windows integration | Inject an invalid download, insufficient space, interrupted staging, elevation denial, and a new-version startup failure. Verify that the previous version and profile reopen. Test shortcut launch, MSI repair and uninstall, and Companion pairing after migration and a routine update. Exercise the machine-wide package from an account without administrator privileges. |
+
+Run the Desktop and Settings tests plus `verifyArchitectureFoundation` and
+`verifyUiRuntimeIsolation`. Use local qualification artifacts on a disposable Windows runner or test
+machine and capture the Settings progress states, MSI registration, exit codes, and relaunch evidence
+before release. The separate updater window prototype is paused while this design is qualified.
+
+## Standalone Desktop download and install [COMPLETED]
+
+Packaged Windows x64 builds download and verify the published MSI. After confirmation, a separate
+KNet updater window waits for the main app to close, displays progress from Windows Installer,
+and opens the installed version on success. The Settings gear and Updates tab show a pending
+release, and the panel shows release notes and download progress.
+
+The live smoke test transferred the published 0.2.6 MSI and verified its SHA-256 and GitHub
+attestation. A disposable per-user Windows MSI upgrade verified progress callbacks, staging
+cleanup, and automatic launch of the newly registered executable. The Desktop and Settings
+tests passed. An end-to-end upgrade of the published KNet package remains to be qualified.
+
+## IDE plugin update badge placement [COMPLETED]
+
+The Settings gear indicates a pending update throughout the workspace. The Updates tab also shows
+the indicator while Settings is open.
+An Android Studio sandbox confirmed both indicators are visible together for the update from 0.2.5
+to 0.2.6. The up-to-date state and the Open Plugin Settings action were also verified. All 22 Settings
+and IDE plugin tests passed, covering both Settings layouts and the selected sidebar item.
+
+## IDE plugin update badge [COMPLETED]
+
+The host IDE confirms compatible plugin updates, and KNet Settings shows the installed and
+available versions. An Android Studio Quail 4 Patch 1 sandbox confirmed the Marketplace update
+from 0.2.5 to 0.2.6. All 10 plugin tests passed, along with the architecture foundation, plugin
+structure, and runtime isolation checks.
+Plugin Verifier reported compatibility with Android Studio Quail 4 Patch 1 and IntelliJ IDEA 2026.3.1.
+
+## Standalone Desktop updates [COMPLETED]
+
+Desktop checks the public GitHub Desktop release at startup and on demand. The local profile
+stores the automatic-check preference and check history. Settings shows the available release,
+and both update indicators stay visible while the installed version is older.
+The Windows app image completed both live checks for 0.2.6, including a manual check with
+automatic checks disabled and another during active capture. A sample 0.2.7 validated the update
+card and footer shortcut. The 96 Desktop tests passed, including release filtering, throttling,
+restart persistence, overlapping checks, and failure reporting.
+
+## IDE plugin update shortcuts [COMPLETED]
+
+KNet's IDE Updates section shows the installed plugin version and uses the IDE theme. Both
+shortcuts were verified in Android Studio Quail 4 Patch 1. Open Plugin Settings showed the IDE's
+Plugins page and View on Marketplace opened the KNet listing. The 23 Settings, workspace, and
+IDE plugin tests passed with architecture, plugin structure, and runtime isolation checks.
+
 ## Shared desktop module layout [COMPLETED]
 
 Desktop and the IDE plugin use `:runtime:desktop` for service assembly and

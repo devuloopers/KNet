@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
+import com.devuloopers.knet.application.contract.traffic.TrafficSource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
@@ -64,14 +65,23 @@ import org.koin.compose.koinInject
 
 /**
  * IDE Workspace Host composable routing active destinations to feature workspaces.
+ *
+ * @param updatesContent Optional content supplied by the host for Settings → Updates.
+ * @param updatesIndicatorDescription Accessible description of the pending update shown on the Updates tab.
+ * @param openInitialUpdateTab Selects Updates when the desktop reopens after installing a release.
+ * @param onInitialUpdateTabOpened Consumes the one-time update navigation request.
  */
 @Composable
 fun KNetWorkspaceHost(
     destination: DesktopDestination,
     onNavigateToDestination: (DesktopDestination) -> Unit = {},
     modifier: Modifier = Modifier,
-    onClearTraffic: (() -> Unit)? = null,
+    onClearTraffic: (suspend (TrafficSource) -> Boolean)? = null,
     importDialogViewModel: com.devuloopers.knet.ui.desktop.traffic.importcapture.CaptureImportDialogViewModel = koinViewModel(key = "capture-import-dialog"),
+    updatesContent: (@Composable (compact: Boolean) -> Unit)? = null,
+    updatesIndicatorDescription: String? = null,
+    openInitialUpdateTab: Boolean = false,
+    onInitialUpdateTabOpened: () -> Unit = {},
 ) {
     val apiStudioViewModel: ApiStudioViewModel = koinViewModel()
     val collectionsViewModel: CollectionsViewModel = koinViewModel()
@@ -259,9 +269,19 @@ fun KNetWorkspaceHost(
             DesktopDestination.Settings -> {
                 val settingsViewModel: com.devuloopers.knet.ui.desktop.settings.viewmodel.SettingsViewModel =
                     koinViewModel()
+                androidx.compose.runtime.LaunchedEffect(openInitialUpdateTab) {
+                    if (openInitialUpdateTab) {
+                        settingsViewModel.processIntent(com.devuloopers.knet.ui.desktop.settings.model.SettingsIntent.SelectTab(
+                            com.devuloopers.knet.ui.desktop.settings.model.SettingsTab.UPDATES,
+                        ))
+                        onInitialUpdateTabOpened()
+                    }
+                }
                 com.devuloopers.knet.ui.desktop.settings.view.SettingsScreen(
                     viewModel = settingsViewModel,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    updatesContent = updatesContent,
+                    updatesIndicatorDescription = updatesIndicatorDescription,
                 )
             }
 

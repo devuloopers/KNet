@@ -223,17 +223,18 @@ class TrafficViewModel(
      * Clears the explicit source captured by Clear or a confirmed background-tab Close.
      * The target never follows selection changes; duplicate clicks during deletion are ignored.
      * Storage owns capture rotation and full-history deletion, independent of the active search filters.
+     * @return The operation's success result, or null when another clear owns the operation.
      */
     fun clearSource(clearedSource: TrafficSource, beforeClear: suspend () -> Unit = {},
-        afterClear: suspend () -> Unit = {}, onFailure: () -> Unit = {}) {
-        if (_uiState.value.isClearingHistory) return
+        afterClear: suspend () -> Unit = {}, onFailure: () -> Unit = {}): Deferred<Boolean>? {
+        if (_uiState.value.isClearingHistory) return null
         clearingSource = clearedSource
         if (clearedSource == TrafficSource.All || _uiState.value.source == clearedSource) {
             sourceGeneration++ // Invalidate a page started before this clear; it cannot republish old rows.
             filterRefreshJob?.cancel()
         }
         _uiState.update { state -> state.copy(isClearingHistory = true, trafficErrorMessage = null) }
-        viewModelScope.launch {
+        return viewModelScope.async {
             try {
                 beforeClear()
                 clearTrafficHistoryUseCase.execute(clearedSource)
@@ -282,6 +283,7 @@ class TrafficViewModel(
                     loadTrafficPage(TrafficPageLoadMode.REPLACE, allowDuringClear = true)
                 }
                 afterClear()
+                true
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -295,6 +297,7 @@ class TrafficViewModel(
                 if (_uiState.value.source == clearedSource) {
                     loadTrafficPage(TrafficPageLoadMode.REFRESH_NEWEST, expectedSource = clearedSource, allowDuringClear = true)
                 }
+                false
             } finally {
                 clearingSource = null
                 _uiState.update { state -> state.copy(isClearingHistory = false) }

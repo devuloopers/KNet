@@ -59,6 +59,8 @@ internal fun DockedKNetWorkspace(
     importPicker: CaptureImportFilePicker,
     pluginVersion: String?,
     tools: ToolsWorkspaceSession,
+    updatesContent: @Composable (compact: Boolean) -> Unit,
+    updateIndicatorDescription: String? = null,
     runtime: KNetRuntimeClient? = null,
     headerActions: @Composable () -> Unit = {},
 ) {
@@ -164,7 +166,9 @@ internal fun DockedKNetWorkspace(
                                 if (showConnectDevice) {
                                     Box(Modifier.fillMaxSize()) { DockedConnectDeviceWorkspace(runtime::request) }
                                 }
-                                if (showSetup) DockedSetupWorkspace(runtime, destination)
+                                if (showSetup) {
+                                    DockedSetupWorkspace(runtime, destination, updatesContent, updateIndicatorDescription)
+                                }
                                 if (showPolicy && policies != null) DockedPolicyScreen(policies, destination)
                                 if (showTools) ToolsWorkspaceScreen(tools)
                             }) { children, constraints ->
@@ -181,6 +185,7 @@ internal fun DockedKNetWorkspace(
                             collapsedWidth = railWidth,
                             topPadding = railTopPadding,
                             pluginVersion = pluginVersion,
+                            updateIndicatorDescription = updateIndicatorDescription,
                             onShowTraffic = { destination = DesktopDestination.Traffic },
                             onApiStudio = if (runtime == null) null else {
                                 {

@@ -45,7 +45,7 @@ class TrafficThroughputFooterTest {
     private var frameNanos = 0L
 
     @Test
-    fun `navigation and traffic footer dividers align with the rail collapsed and expanded`() = onUiThread {
+    fun `navigation insets match and footer dividers align with the rail collapsed and expanded`() = onUiThread {
         for (density in listOf(Density(1f), Density(1.25f))) {
             val navigation = NavigationState()
             val railX = with(density) { 12.dp.roundToPx() }
@@ -65,6 +65,9 @@ class TrafficThroughputFooterTest {
                     if (expanded) navigation.onPointerEnter()
                     scene.frame()
                     val footerTop = scene.footer().boundsInRoot.top.toInt()
+                    val trafficTop = scene.railButton("Traffic").boundsInRoot.top
+                    val settingsBottom = scene.railButton("Settings").boundsInRoot.bottom
+                    assertEquals(trafficTop, footerTop - settingsBottom, "Rail insets at $density, expanded=$expanded")
                     frameNanos += 1_000_000_000L
                     scene.render(frameNanos).use { rendered ->
                         assertNotNull(rendered.encodeToData()).use { encoded ->
@@ -170,6 +173,9 @@ class TrafficThroughputFooterTest {
     private fun measured(download: Long, upload: Long) = NetworkThroughputHistory(
         LongArray(60) { download }, LongArray(60) { upload }, BooleanArray(60) { true }, 60)
     private fun ImageComposeScene.footer() = nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == "Traffic statistics" }
+    private fun ImageComposeScene.railButton(label: String) = nodes().first { node ->
+        node.config.contains(SemanticsActions.OnClick) && descendants(node).any { it.description() == label }
+    }
     private fun ImageComposeScene.indicator() = nodes().first { it.description().startsWith("Actual KNet throughput.") }
     private fun SemanticsNode.description() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")
     private fun SemanticsNode.text() = config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text }

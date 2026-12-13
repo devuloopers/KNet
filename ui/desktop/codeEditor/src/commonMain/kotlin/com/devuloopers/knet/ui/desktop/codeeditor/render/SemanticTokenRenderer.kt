@@ -39,8 +39,12 @@ internal object SemanticTokenRenderer {
             val start = match.start.column.coerceIn(0, lineText.length)
             val end = match.end.column.coerceIn(start, lineText.length)
             if (start < end) {
-                val background = if (match == activeSearchMatch) colors.activeSearchMatch else colors.searchMatch
-                builder.addStyle(SpanStyle(background = background), start, end)
+                val style = if (match == activeSearchMatch) {
+                    SpanStyle(color = colors.activeSearchMatchText, background = colors.activeSearchMatch)
+                } else {
+                    SpanStyle(background = colors.searchMatch)
+                }
+                builder.addStyle(style, start, end)
             }
         }
         return builder.toAnnotatedString()

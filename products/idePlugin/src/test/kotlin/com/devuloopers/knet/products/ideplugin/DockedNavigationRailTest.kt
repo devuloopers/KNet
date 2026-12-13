@@ -1,6 +1,9 @@
 package com.devuloopers.knet.products.ideplugin
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsActions
@@ -15,6 +18,7 @@ import java.awt.EventQueue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Verifies setup shortcut placement and reachability in a resized IDE tool window. */
@@ -64,6 +68,46 @@ class DockedNavigationRailTest {
                 assertTrue(assertNotNull(connectDevice.config.getOrNull(SemanticsActions.OnClick)?.action).invoke())
                 assertEquals(DesktopDestination.ConnectDevice, activated)
             }
+        }
+    }
+
+    @Test
+    fun `settings shortcut keeps its pending update indicator when selected`() = EventQueue.invokeAndWait {
+        var destination by mutableStateOf<DesktopDestination>(DesktopDestination.Traffic)
+        var updateIndicator by mutableStateOf<String?>(null)
+        ImageComposeScene(250, 500, content = {
+            KNetTheme {
+                DockedNavigationRail(
+                    navigation = remember { NavigationState() },
+                    collapsedWidth = KNetTheme.dimensions.navigationWidth,
+                    topPadding = KNetTheme.spacing.sm,
+                    pluginVersion = "0.2.5",
+                    onShowTraffic = { destination = DesktopDestination.Traffic },
+                    onConnectDevice = null,
+                    onApiStudio = null,
+                    currentDestination = destination,
+                    additionalDestinations = mapOf(DesktopDestination.Settings to { destination = DesktopDestination.Settings }),
+                    updateIndicatorDescription = updateIndicator,
+                )
+            }
+        }).use { scene ->
+            var timeNanos = 0L
+            fun render() { scene.render(++timeNanos * 1_000_000_000L).close() }
+            fun settingsIndicator() = scene.item("Settings").config.getOrNull(SemanticsProperties.StateDescription)
+
+            render()
+            assertNull(settingsIndicator())
+            updateIndicator = "Update available"
+            render()
+            assertEquals(updateIndicator, settingsIndicator())
+            val chooseSettings = assertNotNull(scene.item("Settings").config.getOrNull(SemanticsActions.OnClick)?.action)
+            assertTrue(chooseSettings())
+            render()
+            assertEquals(DesktopDestination.Settings, destination)
+            assertEquals(updateIndicator, settingsIndicator())
+            updateIndicator = null
+            render()
+            assertNull(settingsIndicator())
         }
     }
 

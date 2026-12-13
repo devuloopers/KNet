@@ -3,6 +3,7 @@ package com.devuloopers.knet.data.desktop.capture
 import com.devuloopers.knet.application.contract.traffic.TrafficPageQuery
 import com.devuloopers.knet.application.contract.traffic.TrafficRecordFilter
 import com.devuloopers.knet.application.contract.traffic.TrafficFacetQuery
+import com.devuloopers.knet.application.contract.traffic.TrafficFacetCounts
 import com.devuloopers.knet.engine.session.FileBodyStore
 import com.devuloopers.knet.data.desktop.traffic.repository.DesktopTrafficQueryAdapter
 import com.devuloopers.knet.storage.capture.dao.CanonicalCaptureDao
@@ -11,6 +12,7 @@ import com.devuloopers.knet.storage.capture.entity.CaptureSessionEntity
 import com.devuloopers.knet.storage.capture.entity.TrafficConnectionEntity
 import com.devuloopers.knet.storage.capture.entity.OpaqueFlowEntity
 import com.devuloopers.knet.storage.database.DatabaseFactory
+import com.devuloopers.knet.traffic.id.CaptureSessionId
 import com.devuloopers.knet.traffic.model.http.ApplicationProtocol
 import com.devuloopers.knet.traffic.model.http.HttpScheme
 import kotlinx.coroutines.test.runTest
@@ -98,6 +100,10 @@ class CanonicalTrafficHistoryQueryTest {
 
             dao.insertOpaqueFlow(opaqueFlow("opaque-live", "session", 2_000L))
 
+            assertEquals(
+                TrafficFacetCounts(hasSourceTraffic = true),
+                query.queryFacets(TrafficFacetQuery(searchContains = "unmatched")),
+            )
             assertEquals("session", withTimeout(5_000L) { updates.receive() }.sessionId.value)
             collector.cancel()
         } finally {
@@ -317,6 +323,9 @@ class CanonicalTrafficHistoryQueryTest {
                 assertEquals(4, records.size)
             }
             assertEquals(4, query.queryFacets(TrafficFacetQuery(source = source("b"))).httpsCount)
+            val hidden = TrafficFacetQuery(source = source("a"), searchContains = "unmatched")
+            assertEquals(TrafficFacetCounts(hasSourceTraffic = true), query.queryFacets(hidden))
+            assertEquals(TrafficFacetCounts(), query.queryFacets(hidden.copy(source = source("empty"))))
             assertEquals(8, query.query(TrafficPageQuery(limit = 100,
                 source = com.devuloopers.knet.application.contract.traffic.TrafficSource.Other)).totalCount)
             // Capturing into the replacement session is allowed while the drained history is cleared.
@@ -325,6 +334,8 @@ class CanonicalTrafficHistoryQueryTest {
             dao.insertExchange(exchange("a-new", "active", 200, "http", "HTTP/1.1", "/new"))
             com.devuloopers.knet.data.desktop.traffic.repository.DesktopTrafficMaintenanceAdapter(database)
                 .clearSourceTraffic(source("a"))
+            assertEquals(TrafficFacetCounts(), query.queryFacets(hidden.copy(sessionId = CaptureSessionId("shared"))))
+            assertEquals(TrafficFacetCounts(hasSourceTraffic = true), query.queryFacets(hidden))
             assertEquals(listOf("a-new"), query.query(TrafficPageQuery(limit = 100, source = source("a"))).items.map { row -> row.exchange.id.value })
             assertEquals(4, query.query(TrafficPageQuery(limit = 100, source = source("b"))).totalCount)
             assertEquals(8, query.query(TrafficPageQuery(limit = 100,

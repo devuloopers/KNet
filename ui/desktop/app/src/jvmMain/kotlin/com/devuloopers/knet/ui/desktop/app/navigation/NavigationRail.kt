@@ -23,13 +23,15 @@ import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
  * @param onDestinationSelected Callback when a destination is selected.
  * @param modifier Layout modifier.
  * @param navigationState Single source of truth interaction state coordinator.
+ * @param updateIndicatorDescription Accessible description of a pending update on Settings.
  */
 @Composable
 fun NavigationRail(
     currentDestination: DesktopDestination,
     onDestinationSelected: (DesktopDestination) -> Unit,
     modifier: Modifier = Modifier,
-    navigationState: NavigationState = rememberNavigationState()
+    navigationState: NavigationState = rememberNavigationState(),
+    updateIndicatorDescription: String? = null,
 ) {
     val themeColors = KNetTheme.colors
     val presentation = rememberNavigationPresentation(navigationState)
@@ -53,7 +55,8 @@ fun NavigationRail(
             navigationState = navigationState,
             presentation = presentation,
             currentDestination = currentDestination,
-            onDestinationSelected = onDestinationSelected
+            onDestinationSelected = onDestinationSelected,
+            updateIndicatorDescription = updateIndicatorDescription,
         )
     }
 }

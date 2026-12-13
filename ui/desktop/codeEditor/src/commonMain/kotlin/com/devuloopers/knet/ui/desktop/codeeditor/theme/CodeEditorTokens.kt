@@ -131,24 +131,6 @@ object CodeEditorTokens {
     /** Placeholder top alignment correction. */
     val PlaceholderTopPadding = 1.dp
 
-    /** Maximum width of the built-in find/replace panel. */
-    val SearchPanelMaximumWidth = 480.dp
-
-    /** Internal find/replace panel padding. */
-    val SearchPanelPadding = 8.dp
-
-    /** Gap between compact find/replace controls. */
-    val SearchControlSpacing = 4.dp
-
-    /** Compact find/replace field height. */
-    val SearchFieldHeight = KNetDimensions.inputHeightStandard
-
-    /** Preferred width of one find/replace text field. */
-    val SearchFieldWidth = KNetDimensions.searchFieldMinWidth
-
-    /** Compact find/replace action hit-target size. */
-    val SearchActionSize = KNetDimensions.buttonHeightCompact
-
     // ─── Shared TextStyle Factory ──────────────────────────────────────────────────
 
     /**

@@ -170,8 +170,10 @@ drives line splitting, and folding remains language-owned.
 Search is a projection over an immutable snapshot; it never filters the displayed lines. Literal,
 case-sensitive, whole-word, and line-oriented regular-expression modes return typed results and a
 typed invalid-regex failure. Replacement uses session edits, and replace-all is one atomic undo
-group. The built-in Ctrl/Cmd+F panel is a Compose adapter over this state and is available in both
-editable and read-only surfaces; mutation controls are hidden in read-only mode.
+group. The shared Ctrl/Cmd+F toolbar expands above the document with the design system's motion
+settings. Match navigation stays visible in narrow panes and search toggles move into the shared action
+menu. The active match opens any folds hiding it. Escape closes Find and restores document focus.
+Editable surfaces also show the Replace row.
 
 `EditorCommandDispatcher` converts platform-neutral commands to session operations. Selection deletion is a
 session-owned `DeleteSelection` command: it reads the authoritative directional selection at invocation time,

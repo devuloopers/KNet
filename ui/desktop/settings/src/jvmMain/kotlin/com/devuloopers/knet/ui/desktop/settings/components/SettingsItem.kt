@@ -23,6 +23,7 @@ import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
  * @param compact Whether the design-system compact layout is active.
  * @param modifier Modifier applied to the card.
  * @param titleAccessory Optional badge displayed beside the title.
+ * @param emphasized Whether to use the theme's accent for an actionable setting.
  * @param control Interactive setting control.
  */
 @Composable
@@ -32,9 +33,10 @@ fun SettingsItem(
     compact: Boolean,
     modifier: Modifier = Modifier,
     titleAccessory: (@Composable () -> Unit)? = null,
+    emphasized: Boolean = false,
     control: @Composable () -> Unit,
 ) {
-    SettingsCard(modifier) {
+    SettingsCard(modifier, emphasized = emphasized) {
         if (compact) {
             Column(
                 modifier = Modifier.fillMaxWidth(),

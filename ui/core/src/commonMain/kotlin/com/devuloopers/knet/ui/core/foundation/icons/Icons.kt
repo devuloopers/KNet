@@ -28,6 +28,8 @@ object KNetIcons {
     /** Wrench used for the Tools catalog in the workspace sidebar. */
     val Tools: ImageVector = Icons.Default.Build
     val ChevronDown: ImageVector = Icons.Default.KeyboardArrowDown
+    /** Points to the previous result in a vertical list. */
+    val ChevronUp: ImageVector = Icons.Default.KeyboardArrowUp
     val ChevronRight: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight
     val Info: ImageVector = Icons.Default.Info
     /** Question-mark outline for contextual help and hover explanations. */

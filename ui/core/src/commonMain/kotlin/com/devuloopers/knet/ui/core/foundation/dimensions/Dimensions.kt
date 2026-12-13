@@ -65,6 +65,8 @@ data class Dimensions(
     val actionDropdownMinimumHeight: Dp = 112.dp,
     val toolbarButtonMinWidth: Dp = 32.dp,
     val searchFieldMinWidth: Dp = 160.dp,
+    /** Space needed for a readable find field, match count and inline search options. */
+    val editorSearchToolbarExpandedMinWidth: Dp = 400.dp,
     val inspectorMinWidth: Dp = 320.dp,
     val inspectorMaxWidth: Dp = 500.dp,
     /** Message navigation and payload retain readable independent panes under shared horizontal overflow. */
@@ -104,7 +106,9 @@ data class Dimensions(
     /** Initial floating desktop window occupies this fraction of each usable screen dimension. */
     val initialWindowScreenFraction: Float = 0.8f,
     val minimumWindowWidth: Dp = 1024.dp,
-    val minimumWindowHeight: Dp = 600.dp
+    val minimumWindowHeight: Dp = 600.dp,
+    /** Narrowest native standalone window as a fraction of its monitor's usable width. */
+    val minimumFloatingWindowWidthFraction: Float = 0.9f,
 )
 
 /**

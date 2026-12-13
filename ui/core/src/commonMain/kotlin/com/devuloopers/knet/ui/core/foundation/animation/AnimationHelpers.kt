@@ -16,7 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /**
- * High-density IDE expansion/collapse animation wrapper composable.
+ * Expands and collapses content from its top edge, using the theme's reduced-motion preference.
+ * @param visible Whether the content should be expanded.
+ * @param modifier Placement of the animated region.
+ * @param content Content retained through the closing transition.
  */
 @Composable
 fun ExpandCollapseAnimation(
@@ -24,11 +27,18 @@ fun ExpandCollapseAnimation(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val motion = KNetTheme.motion
+    val duration = if (motion.animationsEnabled) motion.durationNormal else motion.durationInstant
+    val animationSpec = tween<Float>(duration, easing = motion.easingStandard)
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically()
+        enter = fadeIn(animationSpec) + expandVertically(
+            tween(duration, easing = motion.easingStandard), expandFrom = Alignment.Top
+        ),
+        exit = fadeOut(animationSpec) + shrinkVertically(
+            tween(duration, easing = motion.easingStandard), shrinkTowards = Alignment.Top
+        )
     ) {
         content()
     }

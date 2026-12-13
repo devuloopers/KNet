@@ -22,6 +22,16 @@ import com.devuloopers.knet.storage.capture.model.CanonicalOpaqueFlowPageRow
 import com.devuloopers.knet.storage.capture.model.CanonicalTrafficHistorySequenceRow
 import kotlinx.coroutines.flow.Flow
 
+private const val TRAFFIC_FACET_SCOPE =
+    "(:sessionId IS NULL OR sessionId = :sessionId) " +
+        "AND (:sourceKind = 'ALL' " +
+        "OR (:sourceKind = 'DEVICE' AND connectionId IN (SELECT id FROM traffic_connections " +
+        "WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') " +
+        "AND clientIdentity IS NOT NULL AND clientIdentity != '' AND clientIdentity = :sourceDeviceId)) " +
+        "OR (:sourceKind = 'OTHER' AND connectionId NOT IN (SELECT id FROM traffic_connections " +
+        "WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') " +
+        "AND clientIdentity IS NOT NULL AND clientIdentity != '')))"
+
 /** Ordered persistence operations used by one canonical session writer. */
 @Dao
 interface CanonicalCaptureDao {
@@ -184,13 +194,12 @@ interface CanonicalCaptureDao {
 
     /** Counts opaque flows matching a bounded Traffic search. */
     @Query(
-        "SELECT COUNT(*) FROM opaque_flows WHERE (:sessionId IS NULL OR sessionId = :sessionId) " +
+        "SELECT COUNT(*) FROM opaque_flows WHERE " + TRAFFIC_FACET_SCOPE + " " +
             "AND captureSequence <= :throughSequence " +
             "AND captureSequence > :afterSequence " +
             "AND (:seenAtSequence IS NULL OR captureSequence > :seenAtSequence " +
             "OR startedAtEpochMillis > :seenAtTimestamp " +
             "OR (startedAtEpochMillis = :seenAtTimestamp AND ('opaque:' || id) > :seenAtStableKey)) " +
-            "AND (:sourceKind = 'ALL' OR (:sourceKind = 'DEVICE' AND connectionId IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != '' AND clientIdentity = :sourceDeviceId)) OR (:sourceKind = 'OTHER' AND connectionId NOT IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != ''))) " +
             "AND (:searchPattern IS NULL OR destinationHost LIKE :searchPattern ESCAPE '\\' " +
             "OR serverName LIKE :searchPattern ESCAPE '\\' " +
             "OR sourceApplicationId LIKE :searchPattern ESCAPE '\\' " +
@@ -388,8 +397,7 @@ interface CanonicalCaptureDao {
         "SELECT COUNT(*) AS totalCount, " +
             "COALESCE(SUM(CASE WHEN scheme = 'http' THEN 1 ELSE 0 END), 0) AS httpCount, " +
             "COALESCE(SUM(CASE WHEN scheme = 'https' THEN 1 ELSE 0 END), 0) AS httpsCount " +
-            "FROM traffic_exchanges WHERE (:sessionId IS NULL OR sessionId = :sessionId) " +
-            "AND (:sourceKind = 'ALL' OR (:sourceKind = 'DEVICE' AND connectionId IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != '' AND clientIdentity = :sourceDeviceId)) OR (:sourceKind = 'OTHER' AND connectionId NOT IN (SELECT id FROM traffic_connections WHERE ingressKind IN ('LAN_PAIRED_DEVICE','COMPANION_DIRECT','COMPANION_RELAY') AND clientIdentity IS NOT NULL AND clientIdentity != ''))) " +
+            "FROM traffic_exchanges WHERE " + TRAFFIC_FACET_SCOPE + " " +
             "AND (:searchPattern IS NULL OR host LIKE :searchPattern ESCAPE '\\' " +
             "OR pathAndQuery LIKE :searchPattern ESCAPE '\\' " +
             "OR method LIKE :searchPattern ESCAPE '\\' " +
@@ -410,6 +418,13 @@ interface CanonicalCaptureDao {
         sourceKind: String = "ALL",
         sourceDeviceId: String? = null,
     ): CanonicalTrafficFacetRow
+
+    /** Checks for a retained exchange or opaque flow in the requested workspace before filtering. */
+    @Query(
+        "SELECT EXISTS (SELECT 1 FROM traffic_exchanges WHERE " + TRAFFIC_FACET_SCOPE +
+            " UNION ALL SELECT 1 FROM opaque_flows WHERE " + TRAFFIC_FACET_SCOPE + ")",
+    )
+    suspend fun hasTrafficInScope(sessionId: String?, sourceKind: String, sourceDeviceId: String?): Boolean
 
     /** Loads one database-filtered newest-first keyset page across one or every retained session. */
     @Query(

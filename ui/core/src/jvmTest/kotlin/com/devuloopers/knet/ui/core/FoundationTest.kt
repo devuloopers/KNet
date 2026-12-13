@@ -1,5 +1,6 @@
 package com.devuloopers.knet.ui.core
 
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.devuloopers.knet.ui.core.foundation.color.KNetDarkColors
 import com.devuloopers.knet.ui.core.foundation.color.KNetLightColors
@@ -8,6 +9,8 @@ import com.devuloopers.knet.ui.core.foundation.elevation.KNetElevation
 import com.devuloopers.knet.ui.core.foundation.motion.KNetMotion
 import com.devuloopers.knet.ui.core.foundation.responsive.WindowSizeClass
 import com.devuloopers.knet.ui.core.foundation.responsive.calculateWindowInfo
+import com.devuloopers.knet.ui.core.foundation.responsive.initialWindowBounds
+import com.devuloopers.knet.ui.core.foundation.responsive.minimumFloatingWindowWidth
 import com.devuloopers.knet.ui.core.foundation.shapes.KNetShapes
 import com.devuloopers.knet.ui.core.foundation.spacing.KNetSpacing
 import com.devuloopers.knet.ui.core.foundation.typography.KNetTypography
@@ -94,5 +97,21 @@ class FoundationTest {
         val expandedInfo = calculateWindowInfo(2560.dp, 1440.dp)
         assertEquals(WindowSizeClass.Expanded, expandedInfo.widthSizeClass)
         assertEquals(WindowSizeClass.Expanded, expandedInfo.heightSizeClass)
+    }
+
+    @Test
+    fun `floating window width follows the usable monitor width`() {
+        assertEquals(1728.dp, minimumFloatingWindowWidth(1920.dp))
+        assertEquals(1152.dp, minimumFloatingWindowWidth(1280.dp))
+        assertEquals(810.dp, minimumFloatingWindowWidth(900.dp))
+
+        assertEquals(
+            DpRect(96.dp, 104.dp, 1824.dp, 936.dp),
+            initialWindowBounds(DpRect(0.dp, 0.dp, 1920.dp, 1040.dp)),
+        )
+        assertEquals(
+            DpRect((-1216).dp, 104.dp, (-64).dp, 744.dp),
+            initialWindowBounds(DpRect((-1280).dp, 24.dp, 0.dp, 824.dp)),
+        )
     }
 }

@@ -260,7 +260,9 @@ internal class RuntimeCommandServer(
             statuses = criteria.statuses,
             protocols = criteria.protocols,
             source = criteria.source,
-        )).let { RuntimeTrafficFacets(it.totalCount, it.httpCount, it.httpsCount) } else null
+        )).let { counts ->
+            RuntimeTrafficFacets(counts.totalCount, counts.httpCount, counts.httpsCount, counts.hasSourceTraffic)
+        } else null
         val rows = page.items.map { it.readPoint to it.exchange.toRuntimeRecord(it.historySequence.value, detail = false) } +
             page.opaqueItems.map { it.readPoint to it.flow.toRuntimeRecord(it.historySequence.value) }
         val ordered = rows.sortedByDescending { it.first }

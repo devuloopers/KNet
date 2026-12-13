@@ -61,10 +61,14 @@ dependencies {
 
     // Align the composition root compile API with the Lifecycle version used by its UI modules at runtime.
     implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.compose.material3)
     implementation(libs.jbr.api)
     implementation(libs.jna)
+    implementation(libs.sigstore)
+    implementation(libs.okhttp.jvm)
     implementation(libs.datastore.preferences)
     implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.koin.core)
     implementation(libs.koin.compose.viewmodel)
     implementation(libs.compose.uiToolingPreview)
@@ -104,7 +108,13 @@ compose.desktop {
             "-Dsun.java2d.opengl=false"
         )
         if (desktopOs.startsWith("Windows", ignoreCase = true)) {
+            // A routine app-image update must be able to reopen the same Room profile on rollback.
+            val schemas = rootProject.file("storage/schemas/com.devuloopers.knet.storage.database.KNetDatabase")
+            val schemaVersion = requireNotNull(schemas.listFiles().orEmpty()
+                .mapNotNull { it.takeIf { file -> file.extension == "json" }?.nameWithoutExtension?.toIntOrNull() }
+                .maxOrNull())
             jvmArgs += listOf(
+                "-Dknet.windows.updateProfileSchema=$schemaVersion",
                 // Let G1 return unused capacity promptly after traffic is cleared.
                 "-Xms64m",
                 "-XX:MinHeapFreeRatio=10",

@@ -32,7 +32,12 @@ import org.koin.dsl.module
 
 /** Hosts the shared Desktop Settings and Certificates screens with IDE-owned lifecycle and runtime adapters. */
 @Composable
-internal fun DockedSetupWorkspace(runtime: KNetRuntimeClient, destination: DesktopDestination) {
+internal fun DockedSetupWorkspace(
+    runtime: KNetRuntimeClient,
+    destination: DesktopDestination,
+    updatesContent: @Composable (compact: Boolean) -> Unit,
+    updateIndicatorDescription: String?,
+) {
     val application = remember(runtime) { koinApplication { modules(setupBindings(SetupRuntimeClient(runtime))) } }
     val owner = remember(application) { object : ViewModelStoreOwner {
         override val viewModelStore = ViewModelStore()
@@ -48,7 +53,12 @@ internal fun DockedSetupWorkspace(runtime: KNetRuntimeClient, destination: Deskt
             if (destination == DesktopDestination.Certificate) {
                 CertificateManagerScreen(koinViewModel(), Modifier.fillMaxSize())
             } else {
-                SettingsScreen(koinViewModel(), Modifier.fillMaxSize())
+                SettingsScreen(
+                    viewModel = koinViewModel(),
+                    modifier = Modifier.fillMaxSize(),
+                    updatesContent = updatesContent,
+                    updatesIndicatorDescription = updateIndicatorDescription,
+                )
             }
         }
     }

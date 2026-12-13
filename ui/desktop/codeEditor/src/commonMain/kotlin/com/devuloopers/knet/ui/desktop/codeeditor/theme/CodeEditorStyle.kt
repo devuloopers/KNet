@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.TextUnit
  * @property searchMatch Search-match background color.
  * @property activeSearchMatch Active search-match background color.
  * @property custom Colors for namespaced custom token categories.
+ * @property activeSearchMatchText Foreground for the active match, or unspecified to retain syntax colors.
  */
 data class CodeEditorSemanticColors(
     val keyword: Color = Color(0xFFFF7B72),
@@ -39,9 +40,10 @@ data class CodeEditorSemanticColors(
     val variable: Color = Color(0xFFFFAB70),
     val type: Color = Color(0xFF79C0FF),
     val declaration: Color = Color(0xFFD2A8FF),
-    val searchMatch: Color = Color(0x665A4A00),
-    val activeSearchMatch: Color = Color(0xAA8A6D00),
-    val custom: Map<String, Color> = emptyMap()
+    val searchMatch: Color = Color(0xFF314255),
+    val activeSearchMatch: Color = Color(0xFF1558B0),
+    val custom: Map<String, Color> = emptyMap(),
+    val activeSearchMatchText: Color = Color.White,
 )
 
 /**

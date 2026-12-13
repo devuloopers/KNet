@@ -69,6 +69,40 @@ single Latest marker identifies the desktop download. Verify both public release
 Public release publication requires the maintainer's authorization; the coordinated 0.2.0 release and
 Desktop 0.2.1 patch were explicitly authorized in their active tasks.
 
+## In-app Desktop update checks
+
+Standalone KNet reads the public GitHub Latest release metadata and accepts stable `desktop-v` tags.
+Publishing a Desktop release as Latest makes it available to older installations at their next check.
+**Settings → Updates** provides the automatic startup toggle and a manual check. The profile preferences
+store the last attempt and last successful release. The Settings gear and Updates tab continue to show
+the pending update until the installed version catches up. Settings includes the release notes when
+the GitHub release body has a Changes section for the detected version.
+
+The Windows x64 migration MSI keeps the existing UpgradeCode and keeps the KNet profile in `~/.knet`.
+Install it once over the previous MSI. Its Start Menu shortcut points to a stable launcher.
+Earlier builds with MSI download support can use that flow for the migration.
+
+After migration, **Update and restart** downloads the matching Windows x64 app-image ZIP. KNet
+checks the published size and SHA-256 and verifies the Sigstore attestation against the exact release tag
+and Desktop workflow. Settings shows download and installation progress while KNet stages the
+image beside the running version. Windows can request administrator approval to write to a protected
+install location.
+
+KNet saves its state and restarts automatically when capture is inactive. With an active capture
+session, **Restart now** lets the user choose when to stop it. The launcher activates the new image
+after it opens the existing profile. Settings then shows the installed version. If the candidate
+cannot start, the launcher reopens the previous version. Releases that change the profile schema
+require a migration installer until there is a tested profile restore path. Portable Windows builds
+and other platforms can obtain packages from the official release page.
+
+The opt-in `KNET_TEST_DESKTOP_UPDATE_RELEASE` environment variable selects a published stable
+version for the live MSI download and attestation test. The test removes its downloaded package
+after verification. The Windows qualification entry point in the Desktop test sources uses local
+packages and an isolated profile to exercise migration and restart without a release.
+
+The IDE plugin displays its installed version in the same Settings category and opens the IDE's own
+Plugins page for updates. Its Marketplace link opens the plugin's release notes and version history.
+
 ## Native qualification diagnostics
 
 JVM test failures retain full assertion/cause text in hosted logs. Protocol and desktop CI jobs upload

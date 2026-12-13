@@ -199,7 +199,13 @@ public data class RuntimeTrafficFilters(
 
 /** Exact HTTP and HTTPS counts independent of the request-scheme selection. */
 @Serializable
-public data class RuntimeTrafficFacets(public val total: Long = 0, public val http: Long = 0, public val https: Long = 0)
+public data class RuntimeTrafficFacets(
+    public val total: Long = 0,
+    public val http: Long = 0,
+    public val https: Long = 0,
+    /** Whether the requested workspace has retained traffic before filtering. */
+    public val hasSourceTraffic: Boolean = total > 0L,
+)
 
 /** Keyset anchors and insertion checkpoints for the bounded Traffic table. */
 @Serializable

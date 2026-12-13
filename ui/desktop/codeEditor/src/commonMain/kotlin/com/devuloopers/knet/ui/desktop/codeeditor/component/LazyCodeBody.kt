@@ -114,6 +114,7 @@ internal fun LazyCodeBody(
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
     scrollingHeader: (@Composable () -> Unit)? = null,
+    focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     val horizontalScrollState = rememberScrollState()
     val visualLineMap = remember(snapshot.lineCount, foldRegions, collapsedFoldStartLines, isFoldingEnabled) {
@@ -159,7 +160,6 @@ internal fun LazyCodeBody(
     val autoScrollController = rememberAutoScrollController()
     val selectionGestureHandler = rememberSelectionGestureHandler()
     val isSelectionGestureActive = selectionGestureHandler.isGestureActive
-    val focusRequester = remember { FocusRequester() }
     var selectionInputOwnsFocus by remember { mutableStateOf(false) }
     var containerHeightPixels by remember { mutableStateOf(0f) }
     var containerWidthPixels by remember { mutableStateOf(0f) }
@@ -189,12 +189,14 @@ internal fun LazyCodeBody(
     val bottomGutter = if (isWordWrapEnabled) 0.dp else scrollbarGutter
     var caretRevealJob by remember { mutableStateOf<Job?>(null) }
     val currentMap by rememberUpdatedState(visualLineMap)
-    var lastRevealedCaret by remember { mutableStateOf(caret) }
+    // A scrolling header should stay visible until the user navigates the document.
+    var lastRevealedCaret by remember { mutableStateOf(caret.takeIf { headerItemCount > 0 }) }
+    val searchTargetRow = activeSearchMatch?.takeIf { it.end == caret }
+        ?.let { visualLineMap.toVisibleLine(it.end.line) }
 
-    // Only explicit caret movement navigates. Delayed syntax/fold analysis cannot replay an old reveal.
-    LaunchedEffect(caret) {
-        // Opening a document must leave its header visible until the user navigates the text.
-        if (headerItemCount > 0 && lastRevealedCaret == caret) return@LaunchedEffect
+    // Reveal search again when focus is inside a newly opened fold, even if the caret has not moved.
+    LaunchedEffect(caret, searchTargetRow) {
+        if (lastRevealedCaret == caret && searchTargetRow == null) return@LaunchedEffect
         lastRevealedCaret = caret
         if (isScrollbarDragged || isSelectionGestureActive) return@LaunchedEffect
         val documentEnd = EditorPosition(snapshot.lineCount - 1, snapshot.line(snapshot.lineCount - 1).length)

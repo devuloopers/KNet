@@ -90,6 +90,15 @@ adapter compatible with Studio 261 and the IDE's coroutine library.
 
 ## Marketplace package
 
+In the KNet tool window, **Settings → Updates** shows the installed plugin version. **Open Plugin
+Settings** opens the IDE's Plugins page, where the IDE offers compatible updates from the configured
+source. **View on Marketplace** opens [KNet's listing](https://plugins.jetbrains.com/plugin/37039-knet)
+for release notes and version history.
+
+When the IDE confirms a compatible KNet update, the sidebar's **Settings** gear shows a notification
+dot even when Settings is open. **Updates** shows a dot too, along with the available version and
+**Open Plugin Settings** action. The plugin follows the IDE's plugin update-check preference.
+
 The KNet plugin uses the shared IntelliJ Platform and Compose modules on branches 261 through 263.
 The Marketplace plugin ID remains `com.devuloopers.knet.androidstudio` for updates to existing installations.
 The ZIP contains the IDE workspace in `lib/` and the separate runtime in `runtime/lib/`. The package

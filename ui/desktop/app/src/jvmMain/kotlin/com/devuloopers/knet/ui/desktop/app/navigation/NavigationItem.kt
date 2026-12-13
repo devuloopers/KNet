@@ -27,9 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.devuloopers.knet.ui.core.components.badge.KNetIndicatorDot
 import com.devuloopers.knet.ui.core.foundation.pointer.handCursor
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 
@@ -46,6 +49,7 @@ import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
  * @param labelOffset Animated horizontal offset Dp for smooth sliding presentation.
  * @param onSelect Callback when item is clicked or selected.
  * @param modifier Layout modifier.
+ * @param indicatorDescription Accessible description of the pending status shown on the icon.
  */
 @Composable
 fun NavigationRailRowItem(
@@ -55,7 +59,8 @@ fun NavigationRailRowItem(
     labelAlpha: Float,
     labelOffset: Dp,
     onSelect: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    indicatorDescription: String? = null,
 ) {
     val themeColors = KNetTheme.colors
     val typography = KNetTheme.typography
@@ -86,6 +91,7 @@ fun NavigationRailRowItem(
                 onClick = onSelect
             )
             .focusable(interactionSource = interactionSource)
+            .semantics { if (indicatorDescription != null) stateDescription = indicatorDescription }
             .handCursor(),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -111,6 +117,9 @@ fun NavigationRailRowItem(
                 tint = iconColor,
                 modifier = Modifier.size(18.dp)
             )
+            if (indicatorDescription != null) {
+                KNetIndicatorDot(Modifier.align(Alignment.TopEnd).padding(top = KNetTheme.spacing.xs, end = KNetTheme.spacing.xs))
+            }
         }
 
         if (isExpanded) {

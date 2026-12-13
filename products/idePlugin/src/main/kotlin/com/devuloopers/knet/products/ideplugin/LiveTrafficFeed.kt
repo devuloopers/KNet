@@ -107,10 +107,13 @@ internal class LiveTrafficFeed(val source: RuntimeTrafficSource, private val run
         refresh()
     }
 
-    suspend fun refresh(loadHistory: Boolean = true) {
+    suspend fun refresh(loadHistory: Boolean = true) = refresh(loadHistory, duringMutation = false)
+
+    private suspend fun refresh(loadHistory: Boolean, duringMutation: Boolean) {
+        if (mutating && !duringMutation) return
         val started = revision
         val stateReply = runtime.request(RuntimeRequest.Status(source))
-        if (started != revision || mutating) return
+        if (started != revision || (mutating && !duringMutation)) return
         if (stateReply !is RuntimeReply.State) {
             status = null
             error = "KNet runtime unavailable. Reconnecting…"
@@ -120,7 +123,9 @@ internal class LiveTrafficFeed(val source: RuntimeTrafficSource, private val run
         status = stateReply.value
         if (!loadHistory) return
         val result = runtime.request(pageRequest())
-        if (started == revision && !mutating && !loading && result is RuntimeReply.Traffic) mergeLatest(result)
+        if (started == revision && (!mutating || duringMutation) && !loading && result is RuntimeReply.Traffic) {
+            mergeLatest(result)
+        }
     }
 
     /** Drops the visible and paged history after a successful workspace-level clear. */
@@ -165,16 +170,18 @@ internal class LiveTrafficFeed(val source: RuntimeTrafficSource, private val run
         }
     }
 
-    suspend fun capture(action: RuntimeCaptureAction) {
-        if (mutating) return
+    /** Applies the capture action and reports whether the Desktop runtime accepted it. */
+    suspend fun capture(action: RuntimeCaptureAction): Boolean {
+        if (mutating) return false
         mutating = true
         revision++
         error = null
-        try {
-            when (val result = runtime.request(RuntimeRequest.Capture(source, action))) {
+        return try {
+            val succeeded = when (val result = runtime.request(RuntimeRequest.Capture(source, action))) {
                 is RuntimeReply.State -> {
                     status = result.value
                     if (action == RuntimeCaptureAction.CLEAR) resetHistory()
+                    true
                 }
                 is RuntimeReply.Error -> {
                     error = when (action) {
@@ -182,13 +189,18 @@ internal class LiveTrafficFeed(val source: RuntimeTrafficSource, private val run
                         RuntimeCaptureAction.PAUSE -> "KNet could not pause capture."
                         RuntimeCaptureAction.CLEAR -> "KNet could not clear this traffic."
                     }
+                    false
                 }
-                else -> error = "KNet received an unexpected capture reply."
+                else -> {
+                    error = "KNet received an unexpected capture reply."
+                    false
+                }
             }
+            refresh(loadHistory = true, duringMutation = true)
+            succeeded
         } finally {
             mutating = false
         }
-        refresh()
     }
 
     private fun resetHistory() {

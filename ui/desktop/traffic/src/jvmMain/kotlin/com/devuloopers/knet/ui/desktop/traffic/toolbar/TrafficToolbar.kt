@@ -9,6 +9,11 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -18,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devuloopers.knet.application.contract.proxy.ProxyRuntimeState
+import com.devuloopers.knet.application.contract.traffic.TrafficSource
 import com.devuloopers.knet.ui.core.components.switch.KNetSwitch
 import com.devuloopers.knet.ui.core.components.dropdown.KNetDropdown
 import com.devuloopers.knet.ui.core.components.dropdown.KNetDropdownSize
@@ -30,6 +36,7 @@ import com.devuloopers.knet.ui.core.foundation.border.KNetBorderEdges
 import com.devuloopers.knet.ui.core.foundation.border.knetBorder
 import com.devuloopers.knet.ui.core.foundation.pointer.handCursor
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
+import com.devuloopers.knet.ui.desktop.httppanel.export.CaptureExportButton
 import com.devuloopers.knet.ui.desktop.traffic.model.CaptureState
 
 /**
@@ -41,12 +48,13 @@ data class TrafficToolbarState(
     val scrollSettings: TrafficAutoScrollSettings = TrafficAutoScrollSettings(),
     val localIpAddress: String = "127.0.0.1",
     val isClearingHistory: Boolean = false,
+    /** Whether this workspace has retained traffic before filtering. */
+    val hasTraffic: Boolean = false,
     val exportAvailable: Boolean = false,
     /** Explicit selection count; zero uses the ordinary source/filter export dialog. */
     val selectedCount: Int = 0,
     /** Source whose recording is controlled; the proxy listener itself remains shared. */
-    val source: com.devuloopers.knet.application.contract.traffic.TrafficSource =
-        com.devuloopers.knet.application.contract.traffic.TrafficSource.Other,
+    val source: TrafficSource = TrafficSource.Other,
 )
 
 /**
@@ -55,7 +63,8 @@ data class TrafficToolbarState(
 data class TrafficToolbarActions(
     val onStartCapture: () -> Unit = {},
     val onPauseCapture: () -> Unit = {},
-    val onClearFeed: () -> Unit = {},
+    /** Clears the source captured at click time and reports whether deletion succeeded. */
+    val onClearFeed: suspend (TrafficSource) -> Boolean = { false },
     val onExport: (() -> Unit)? = null,
     val onImport: (() -> Unit)? = null,
     val onAutoScrollToggle: () -> Unit = {},
@@ -87,7 +96,7 @@ fun TrafficToolbar(
     val isCapturing = state.captureState == CaptureState.CAPTURING
     val captureTransitioning = state.captureState == CaptureState.STARTING
     val canStartCapture = !isCapturing && !captureTransitioning
-    val captureScope = if (state.source is com.devuloopers.knet.application.contract.traffic.TrafficSource.Device)
+    val captureScope = if (state.source is TrafficSource.Device)
         "the selected device" else "Other traffic"
 
     KNetToolbar(
@@ -160,32 +169,7 @@ fun TrafficToolbar(
                     )
                 }
 
-                // Clear Button
-                Row(
-                    modifier = Modifier
-                        .clip(shapes.small)
-                        .background(themeColors.border)
-                        .clickable(enabled = !state.isClearingHistory) { actions.onClearFeed() }
-                        .padding(horizontal = spacing.sm, vertical = spacing.xs)
-                        .handCursor(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Clear",
-                        tint = themeColors.textSecondary,
-                        modifier = Modifier.size(dimensions.iconSizeSmall)
-                    )
-                    Text(
-                        text = if (state.isClearingHistory) "Clearing…" else "Clear",
-                        style = typography.bodySmall.copy(
-                            color = themeColors.textSecondary
-                        ),
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                TrafficClearButton(state.source, state.hasTraffic, state.isClearingHistory, actions.onClearFeed)
                 val engine = state.engineState
                 // Running endpoints use their full width in the shared horizontal scroll area.
                 val statusWidth = if (engine is ProxyRuntimeState.Running) Modifier
@@ -229,15 +213,10 @@ fun TrafficToolbar(
                 }
 
                 actions.onImport?.let { open ->
-                    com.devuloopers.knet.ui.desktop.httppanel.export.CaptureExportButton(enabled = true, onClick = open,
+                    CaptureExportButton(enabled = true, onClick = open,
                         label = "Import", description = "Open HAR, Charles XML or KNet Capture as separate historical traffic.")
                 }
-                actions.onExport?.let { export ->
-                    com.devuloopers.knet.ui.desktop.httppanel.export.CaptureExportButton(enabled = state.exportAvailable && !state.isClearingHistory, onClick = export,
-                        label = if (state.selectedCount > 0) "Export (${state.selectedCount})" else "Export",
-                        description = if (state.selectedCount > 0) "Export exactly ${state.selectedCount} selected items. Clear selection to export filtered results."
-                        else "Export retained traffic for this source or its current filters. Command/Ctrl-click adds rows; Shift-click selects a range.")
-                }
+                actions.onExport?.let { TrafficExportControl(state, it) }
             }
         },
         trailing = {
@@ -256,6 +235,27 @@ fun TrafficToolbar(
         content = {},
     )
 }
+
+@Composable
+private fun TrafficExportControl(state: TrafficToolbarState, onExport: () -> Unit) {
+    val current = ExportPresentation(state.exportAvailable, state.selectedCount)
+    var settled by remember(state.source) { mutableStateOf(current) }
+    // Clear can publish an empty projection before loading the final page of newly captured traffic.
+    SideEffect { if (!state.isClearingHistory) settled = current }
+    val shown = if (state.isClearingHistory) settled else current
+    CaptureExportButton(
+        enabled = shown.available,
+        onClick = { if (!state.isClearingHistory) onExport() },
+        label = if (shown.selectedCount > 0) "Export (${shown.selectedCount})" else "Export",
+        description = when {
+            state.isClearingHistory -> "Export is available when the current traffic action finishes."
+            shown.selectedCount > 0 -> "Export exactly ${shown.selectedCount} selected items. Clear selection to export filtered results."
+            else -> "Export retained traffic for this source or its current filters. Command/Ctrl-click adds rows; Shift-click selects a range."
+        },
+    )
+}
+
+private data class ExportPresentation(val available: Boolean, val selectedCount: Int)
 
 /** Shared-theme Auto scroll selector; the Manual strategy exposes its explicit switch beside the mode. */
 @Composable

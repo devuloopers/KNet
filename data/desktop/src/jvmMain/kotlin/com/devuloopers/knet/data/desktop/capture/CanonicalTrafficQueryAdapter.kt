@@ -309,15 +309,18 @@ internal class CanonicalTrafficQueryAdapter(
         if (sessionId != null && query.sessionId != null && query.sessionId != sessionId) {
             return@withContext TrafficFacetCounts()
         }
+        val selectedSessionId = (query.sessionId ?: sessionId)?.value
+        val sourceKind = query.source.storageKind()
+        val sourceDeviceId = (query.source as? TrafficSource.Device)?.id?.value
+        val searchPattern = query.searchContains?.takeIf(String::isNotBlank)?.let(::escapedContainsPattern)
         val methods = query.methods.map { method -> method.token }.ifEmpty { listOf(UNUSED_METHOD) }
         val statuses = query.statuses.map { status -> status.code }.ifEmpty { listOf(UNUSED_STATUS) }
         val protocols = query.protocols.map { protocol -> protocol.token }.ifEmpty { listOf(UNUSED_PROTOCOL) }
         val row = dao.getTrafficFacetCounts(
-            sourceKind = query.source.storageKind(),
-            sourceDeviceId = (query.source as? TrafficSource.Device)?.id?.value,
-            sessionId = (query.sessionId ?: sessionId)?.value,
-            searchPattern = query.searchContains?.takeIf { value -> value.isNotBlank() }
-                ?.let(::escapedContainsPattern),
+            sourceKind = sourceKind,
+            sourceDeviceId = sourceDeviceId,
+            sessionId = selectedSessionId,
+            searchPattern = searchPattern,
             filterMethods = if (query.methods.isEmpty()) 0 else 1,
             methods = methods,
             filterStatuses = if (query.statuses.isEmpty()) 0 else 1,
@@ -328,19 +331,23 @@ internal class CanonicalTrafficQueryAdapter(
         val includeOpaqueFlows = query.methods.isEmpty() && query.statuses.isEmpty() && query.protocols.isEmpty()
         val opaqueCount = if (includeOpaqueFlows) {
             dao.countOpaqueFlowPageMatches(
-                sessionId = (query.sessionId ?: sessionId)?.value,
-                searchPattern = query.searchContains?.takeIf(String::isNotBlank)?.let(::escapedContainsPattern),
+                sessionId = selectedSessionId,
+                searchPattern = searchPattern,
                 recordFilter = TrafficRecordFilter.ALL.name,
-                sourceKind = query.source.storageKind(),
-                sourceDeviceId = (query.source as? TrafficSource.Device)?.id?.value,
+                sourceKind = sourceKind,
+                sourceDeviceId = sourceDeviceId,
             )
         } else {
             0L
         }
+        val totalCount = row.totalCount + opaqueCount
+        val filtersApplied = searchPattern != null || !includeOpaqueFlows
         TrafficFacetCounts(
-            totalCount = row.totalCount + opaqueCount,
+            totalCount = totalCount,
             httpCount = row.httpCount,
             httpsCount = row.httpsCount + opaqueCount,
+            hasSourceTraffic = totalCount > 0 || (filtersApplied &&
+                dao.hasTrafficInScope(selectedSessionId, sourceKind, sourceDeviceId)),
         )
     }
 

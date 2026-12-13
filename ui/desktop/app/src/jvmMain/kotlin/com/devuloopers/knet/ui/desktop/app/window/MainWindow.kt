@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.devuloopers.knet.ui.core.foundation.theme.KNetApplicationTheme
 import com.devuloopers.knet.ui.desktop.app.workspace.KNetApplicationWorkspace
+import com.devuloopers.knet.ui.desktop.app.workspace.WorkspaceUpdates
 
 /**
  * Hosts the shared KNet workspace inside the standalone desktop window.
@@ -17,6 +18,7 @@ import com.devuloopers.knet.ui.desktop.app.workspace.KNetApplicationWorkspace
  * @param titleBarInsetStart Space for native controls before the device tabs.
  * @param titleBarInsetEnd Space for native controls after the device tabs.
  * @param titleBarWrapper Places the device tabs in the desktop title bar.
+ * @param updates Optional update notice and Settings content supplied by the desktop host.
  */
 @Composable
 fun MainWindow(
@@ -26,6 +28,7 @@ fun MainWindow(
     titleBarInsetStart: Dp = 0.dp,
     titleBarInsetEnd: Dp = 0.dp,
     titleBarWrapper: @Composable (@Composable () -> Unit) -> Unit = { content -> content() },
+    updates: WorkspaceUpdates? = null,
 ) {
     KNetApplicationTheme {
         KNetApplicationWorkspace(
@@ -35,6 +38,7 @@ fun MainWindow(
             titleBarInsetStart = titleBarInsetStart,
             titleBarInsetEnd = titleBarInsetEnd,
             titleBarWrapper = titleBarWrapper,
+            updates = updates,
         )
     }
 }

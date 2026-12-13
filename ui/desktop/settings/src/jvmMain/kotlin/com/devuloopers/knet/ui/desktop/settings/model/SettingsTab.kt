@@ -7,4 +7,5 @@ enum class SettingsTab(val displayName: String) {
     NETWORK_PROXY("Network & Proxy"),
     TRAFFIC_STORAGE("Traffic & Storage"),
     SCRIPTING("Scripting"),
+    UPDATES("Updates"),
 }

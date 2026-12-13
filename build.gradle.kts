@@ -371,7 +371,7 @@ abstract class VerifyKotlinFirstSourcesTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val implicitApiSources: ConfigurableFileCollection
 
-    /** JVM platform adapters allowed to use AWT clipboard or native-window event subscription. */
+    /** JVM platform adapters allowed to use AWT clipboard or native-window integration. */
     @get:Input
     abstract val allowedAwtPlatformAdapterPaths: ListProperty<String>
 
@@ -822,6 +822,8 @@ val verifyKotlinFirstSources by tasks.registering(VerifyKotlinFirstSourcesTask::
             "ui/core/src/jvmMain/kotlin/com/devuloopers/knet/ui/core/foundation/clipboard/ClipboardText.jvm.kt",
             // Native desktop file transfers are decoded only in this design-system platform adapter.
             "ui/core/src/jvmMain/kotlin/com/devuloopers/knet/ui/core/foundation/drop/NativeFileDrop.jvm.kt",
+            // Read per-monitor work area insets at the standalone window boundary.
+            "products/desktop/src/jvmMain/kotlin/com/devuloopers/knet/products/desktop/window/DesktopWindowSizing.kt",
         ),
     )
 }

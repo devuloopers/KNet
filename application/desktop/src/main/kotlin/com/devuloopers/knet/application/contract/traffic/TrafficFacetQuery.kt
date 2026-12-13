@@ -27,6 +27,8 @@ public data class TrafficFacetCounts(
     public val totalCount: Long = 0L,
     public val httpCount: Long = 0L,
     public val httpsCount: Long = 0L,
+    /** Whether the requested source and session scope contain any traffic before filtering. */
+    public val hasSourceTraffic: Boolean = totalCount > 0L,
 ) {
     init {
         require(

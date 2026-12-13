@@ -40,10 +40,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.devuloopers.knet.ui.core.components.badge.KNetIndicatorDot
 import com.devuloopers.knet.ui.core.components.scrollbar.KNetVerticalScrollbar
 import com.devuloopers.knet.ui.core.components.tooltip.KNetTooltipHost
 import com.devuloopers.knet.ui.core.components.tooltip.KNetTooltipPlacement
@@ -73,6 +75,7 @@ internal fun DockedNavigationRail(
     onApiStudio: (() -> Unit)?,
     currentDestination: DesktopDestination = DesktopDestination.Traffic,
     additionalDestinations: Map<DesktopDestination, () -> Unit> = emptyMap(),
+    updateIndicatorDescription: String? = null,
 ) {
     val dimensions = KNetTheme.dimensions
     val colors = KNetTheme.colors
@@ -147,6 +150,7 @@ internal fun DockedNavigationRail(
                 presentation = presentation,
                 selected = currentDestination == DesktopDestination.Settings,
                 onActivate = additionalDestinations[DesktopDestination.Settings],
+                indicatorDescription = updateIndicatorDescription,
             )
             NavigationBrandingFooter(
                 presentation = presentation,
@@ -166,6 +170,7 @@ private fun DockedRailItem(
     presentation: NavigationPresentation,
     onActivate: (() -> Unit)?,
     selected: Boolean,
+    indicatorDescription: String? = null,
 ) {
     val colors = KNetTheme.colors
     val spacing = KNetTheme.spacing
@@ -175,8 +180,9 @@ private fun DockedRailItem(
     val label = item.label
     val enabled = onActivate != null
     val description = if (enabled) label else "$label · Unavailable in this build"
+    val visibleIndicator = indicatorDescription.takeIf { enabled }
     KNetTooltipHost(
-        description = description,
+        description = visibleIndicator?.let { "$description · $it" } ?: description,
         enabled = !enabled || presentation.labelAlpha == 0f,
         modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.xs, vertical = spacing.xxs),
         placement = KNetTooltipPlacement.Beside,
@@ -221,6 +227,7 @@ private fun DockedRailItem(
                 .semantics {
                     contentDescription = description
                     this.selected = selected
+                    if (visibleIndicator != null) stateDescription = visibleIndicator
                 },
             contentAlignment = Alignment.CenterStart,
         ) {
@@ -233,6 +240,9 @@ private fun DockedRailItem(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(item.icon, contentDescription = null, tint = foreground, modifier = Modifier.size(dimensions.iconSizeLarge))
+                    if (visibleIndicator != null) {
+                        KNetIndicatorDot(Modifier.align(Alignment.TopEnd).padding(top = spacing.xxs, end = spacing.xxs))
+                    }
                 }
                 if (presentation.labelAlpha > 0f) {
                     Text(

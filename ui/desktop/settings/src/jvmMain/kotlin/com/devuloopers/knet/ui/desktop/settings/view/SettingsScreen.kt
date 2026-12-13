@@ -30,17 +30,28 @@ import com.devuloopers.knet.ui.desktop.settings.model.SettingsState
 import com.devuloopers.knet.ui.desktop.settings.model.SettingsTab
 import com.devuloopers.knet.ui.desktop.settings.viewmodel.SettingsViewModel
 
-/** Connects the Settings ViewModel state and intent boundary to the desktop screen. */
+/**
+ * Connects the Settings ViewModel state and intent boundary to the desktop screen.
+ *
+ * @param viewModel Settings state and user intents.
+ * @param modifier Modifier applied to the screen.
+ * @param updatesContent Optional host-owned Updates content, receiving the compact layout state.
+ * @param updatesIndicatorDescription Accessible description of the pending update shown on the Updates tab.
+ */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     modifier: Modifier = Modifier,
+    updatesContent: (@Composable (compact: Boolean) -> Unit)? = null,
+    updatesIndicatorDescription: String? = null,
 ) {
     val state by viewModel.uiState.collectAsState()
     SettingsScreenContent(
         state = state,
         onIntent = viewModel::processIntent,
         modifier = modifier,
+        updatesContent = updatesContent,
+        updatesIndicatorDescription = updatesIndicatorDescription,
     )
 }
 
@@ -50,8 +61,12 @@ internal fun SettingsScreenContent(
     state: SettingsState,
     onIntent: (SettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
+    updatesContent: (@Composable (compact: Boolean) -> Unit)? = null,
+    updatesIndicatorDescription: String? = null,
 ) {
     val colors = KNetTheme.colors
+    val tabs = if (updatesContent == null) SettingsTab.entries - SettingsTab.UPDATES else SettingsTab.entries
+    val activeTab = state.activeTab.takeIf(tabs::contains) ?: SettingsTab.NETWORK_PROXY
 
     ResponsiveLayout(modifier.fillMaxSize()) { windowInfo ->
         val compact = windowInfo.widthSizeClass == WindowSizeClass.Compact
@@ -60,11 +75,12 @@ internal fun SettingsScreenContent(
                 KNetTabRow(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
-                    SettingsTab.entries.forEach { tab ->
+                    tabs.forEach { tab ->
                         KNetTab(
                             title = tab.displayName,
-                            selected = state.activeTab == tab,
+                            selected = activeTab == tab,
                             onClick = { onIntent(SettingsIntent.SelectTab(tab)) },
+                            indicatorDescription = updatesIndicatorDescription.takeIf { tab == SettingsTab.UPDATES },
                         )
                     }
                 }
@@ -73,12 +89,14 @@ internal fun SettingsScreenContent(
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 if (!compact) {
                     SettingsSidebar(
-                        activeTab = state.activeTab,
+                        activeTab = activeTab,
+                        tabs = tabs,
                         onTabSelected = { onIntent(SettingsIntent.SelectTab(it)) },
+                        updatesIndicatorDescription = updatesIndicatorDescription,
                     )
                 }
 
-                key(state.activeTab) {
+                key(activeTab) {
                     val scrollState = rememberScrollState()
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         Box(
@@ -90,7 +108,7 @@ internal fun SettingsScreenContent(
                                     vertical = 24.dp,
                                 ),
                         ) {
-                            when (state.activeTab) {
+                            when (activeTab) {
                                 SettingsTab.NETWORK_PROXY -> NetworkProxyTab(
                                     state = state,
                                     onIntent = onIntent,
@@ -106,6 +124,7 @@ internal fun SettingsScreenContent(
                                     onIntent = onIntent,
                                     compact = compact,
                                 )
+                                SettingsTab.UPDATES -> updatesContent?.invoke(compact)
                             }
                         }
                         KNetVerticalScrollbar(
@@ -116,7 +135,9 @@ internal fun SettingsScreenContent(
                 }
             }
 
-            SettingsFooterBar(state = state, onIntent = onIntent)
+            if (activeTab != SettingsTab.UPDATES) {
+                SettingsFooterBar(state = state, onIntent = onIntent)
+            }
         }
     }
 

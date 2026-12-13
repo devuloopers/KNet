@@ -17,7 +17,9 @@ data class Motion(
     val durationSlow: Int = 250,
     val durationFeedback: Int = 2_000,
     val easingStandard: Easing = FastOutSlowInEasing,
-    val easingLinear: Easing = LinearEasing
+    val easingLinear: Easing = LinearEasing,
+    /** One second of completion feedback for inline actions that can be repeated immediately. */
+    val durationConfirmation: Int = 1_000,
 )
 
 /**

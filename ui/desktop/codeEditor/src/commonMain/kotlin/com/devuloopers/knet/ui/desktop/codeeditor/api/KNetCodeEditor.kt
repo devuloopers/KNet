@@ -18,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import com.devuloopers.knet.ui.core.foundation.animation.ExpandCollapseAnimation
 import com.devuloopers.knet.ui.desktop.codeeditor.algorithm.FoldRegion
 import com.devuloopers.knet.ui.desktop.codeeditor.component.EditorHeaderToolbar
 import com.devuloopers.knet.ui.desktop.codeeditor.component.EditorSearchPanel
@@ -88,6 +90,13 @@ fun KNetCodeEditor(
     var collapsedFoldStarts by remember(state) { mutableStateOf<Set<Int>>(emptySet()) }
     val currentActions by rememberUpdatedState(actions)
     val commandDispatcher = remember { EditorCommandDispatcher() }
+    val findFocus = remember { FocusRequester() }
+    val documentFocus = remember { FocusRequester() }
+    val searchVisible = state.isSearchVisible && configuration.isSearchEnabled
+    val closeSearch: () -> Unit = {
+        state.closeSearch()
+        documentFocus.requestFocus()
+    }
 
     LaunchedEffect(snapshot.version, languageSupport) {
         val previous = completedTokenizedDocument
@@ -152,6 +161,22 @@ fun KNetCodeEditor(
         )
     }
 
+    val searchResult = state.searchResult?.takeIf {
+        searchVisible && it.documentVersion == snapshot.version && it.options == state.searchOptions
+    }
+    val activeMatch = searchResult?.matches?.getOrNull(state.activeSearchMatchIndex)?.range
+    fun revealMatch(match: EditorRange) {
+        if (collapsedFoldStarts.isEmpty()) return
+        // Open only folds that conceal the active match, including nested parent folds.
+        collapsedFoldStarts = collapsedFoldStarts - foldRegions.asSequence()
+            .filter { match.end.line > it.startLine && match.start.line <= it.endLine }
+            .map(FoldRegion::startLine).toSet()
+    }
+
+    LaunchedEffect(activeMatch, foldRegions) {
+        activeMatch?.let(::revealMatch)
+    }
+
     DisposableEffect(state.session, languageSupport) {
         val subscription = state.session.subscribe { event ->
             val changesDocument = event.documentChanges.isNotEmpty() ||
@@ -200,30 +225,23 @@ fun KNetCodeEditor(
             )
             .padding(CodeEditorTokens.ContainerPadding)
     ) {
+        ExpandCollapseAnimation(visible = searchVisible, modifier = Modifier.fillMaxWidth()) {
+            EditorSearchPanel(
+                state = state,
+                visible = searchVisible,
+                isEditable = configuration.mode == EditorMode.Editable,
+                strings = configuration.strings,
+                findFocus = findFocus,
+                onNavigate = { previous ->
+                    val match = if (previous) state.previousSearchMatch() else state.nextSearchMatch()
+                    match?.range?.let(::revealMatch)
+                },
+                onClose = closeSearch,
+            )
+        }
         if (scrollingHeader == null) toolbar()
 
         Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (state.isSearchVisible && configuration.isSearchEnabled) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    EditorSearchPanel(
-                        options = state.searchOptions,
-                        replacement = state.searchReplacement,
-                        result = state.searchResult,
-                        activeMatchIndex = state.activeSearchMatchIndex,
-                        isEditable = configuration.mode == EditorMode.Editable,
-                        strings = configuration.strings,
-                        onOptionsChange = state::updateSearchOptions,
-                        onReplacementChange = state::updateSearchReplacement,
-                        onPrevious = { state.previousSearchMatch() },
-                        onNext = { state.nextSearchMatch() },
-                        onReplace = { state.replaceActiveSearchMatch(state.searchReplacement) },
-                        onReplaceAll = { state.replaceAllSearchMatches(state.searchReplacement) },
-                        onClose = state::closeSearch,
-                        modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
-                    )
-                }
-            }
-
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 LazyCodeBody(
                 snapshot = snapshot,
@@ -233,8 +251,8 @@ fun KNetCodeEditor(
                     LazyCodeBodyMode.ReadOnly
                 },
                 tokenizedDocument = presentedTokenizedDocument,
-                searchResult = state.searchResult,
-                activeSearchMatch = state.activeSearchMatch?.range,
+                searchResult = searchResult,
+                activeSearchMatch = activeMatch,
                 semanticColors = style.semanticColors,
                 strings = configuration.strings,
                 foldRegions = foldRegions,
@@ -308,9 +326,12 @@ fun KNetCodeEditor(
                 } else {
                     null
                 },
-                shouldRequestEditorFocus = !state.isSearchVisible,
-                onOpenSearch = if (configuration.isSearchEnabled) state::openSearch else null,
-                onCloseSearch = if (state.isSearchVisible) state::closeSearch else null,
+                shouldRequestEditorFocus = !searchVisible,
+                onOpenSearch = if (configuration.isSearchEnabled) {
+                    { if (searchVisible) findFocus.requestFocus() else state.openSearch() }
+                } else null,
+                onCloseSearch = if (searchVisible) closeSearch else null,
+                focusRequester = documentFocus,
                     modifier = Modifier.fillMaxSize(),
                     scrollingHeader = scrollingHeader?.let { content ->
                         {

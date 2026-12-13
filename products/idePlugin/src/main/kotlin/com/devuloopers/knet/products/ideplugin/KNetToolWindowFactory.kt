@@ -1,6 +1,7 @@
 package com.devuloopers.knet.products.ideplugin
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -49,8 +50,10 @@ class KNetToolWindowFactory : ToolWindowFactory, DumbAware {
         toolWindow.contentManager.addContent(content)
         val toolbar = installDockedIdeToolbar(toolWindow, panel, lifetime)
         val pluginVersion = knetPluginDescriptor()?.version?.takeIf(String::isNotBlank)
+        val pluginUpdates = service<KNetPluginUpdates>()
         val dimensions = KNetDimensions.copy(workspaceTabGap = KNetSpacing.sm)
         panel.setContent {
+            val availableVersion by pluginUpdates.availableVersion.collectAsState()
             KNetTheme(themeMode = theme.mode, colors = theme.colors, typography = theme.typography, dimensions = dimensions) {
                 CompositionLocalProvider(LocalCodeEditorPalette provides theme.editor) {
                     DockedKNetWorkspace(
@@ -59,6 +62,8 @@ class KNetToolWindowFactory : ToolWindowFactory, DumbAware {
                         runtime = runtime,
                         tools = project.service<KNetToolsService>().session,
                         importPicker = IdeCaptureImportFilePicker(project),
+                        updatesContent = { compact -> PluginUpdatesSettings(project, pluginVersion, availableVersion, compact) },
+                        updateIndicatorDescription = availableVersion?.let { "Update available" },
                         headerActions = { toolbar?.Content() },
                     )
                 }

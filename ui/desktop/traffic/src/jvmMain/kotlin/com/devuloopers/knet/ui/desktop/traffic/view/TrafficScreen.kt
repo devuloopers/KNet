@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.devuloopers.knet.application.contract.apistudio.CapturedApiStudioRequest
+import com.devuloopers.knet.application.contract.traffic.TrafficSource
 import com.devuloopers.knet.application.usecase.traffic.ChangeSavedTrafficFiltersUseCase
 import com.devuloopers.knet.application.usecase.traffic.LoadSavedTrafficFiltersUseCase
 import com.devuloopers.knet.ui.core.components.split.SplitPaneDividerStyle
@@ -40,7 +41,7 @@ import org.koin.compose.koinInject
 /**
  * Top-level Live Traffic Workspace Screen composable bound strictly to :ui:core design tokens and parameter objects.
  * @param throughputIndicator Shell-composed actual throughput display; Traffic owns placement, not measurements.
- * @param onClearFeed Optional shell routing to retain the selected workspace during traffic deletion.
+ * @param onClearFeed Optional shell action that retains the workspace and reports whether deletion succeeded.
  * @param onImportCapture Opens the app-wide intake dialog without replacing this workspace.
  * @param interceptsControl Toolbar control for the current workspace's interception setting.
  */
@@ -53,7 +54,7 @@ fun TrafficScreen(
     modifier: Modifier = Modifier,
     networkConditionsControl: @Composable () -> Unit = {},
     throughputIndicator: (@Composable () -> Unit)? = null,
-    onClearFeed: (() -> Unit)? = null,
+    onClearFeed: (suspend (TrafficSource) -> Boolean)? = null,
     onImportCapture: () -> Unit = {},
     interceptsControl: @Composable () -> Unit = {},
 ) {
@@ -88,6 +89,7 @@ fun TrafficScreen(
             state.localIpAddress,
             state.isClearingHistory,
             state.facetCounts.totalCount,
+            state.facetCounts.hasSourceTraffic,
             state.selection,
         ) {
             TrafficToolbarState(
@@ -96,6 +98,7 @@ fun TrafficScreen(
                 scrollSettings = state.scrollSettings,
                 localIpAddress = state.localIpAddress,
                 isClearingHistory = state.isClearingHistory,
+                hasTraffic = state.facetCounts.hasSourceTraffic,
                 exportAvailable = state.facetCounts.totalCount > 0 || state.selection.records.isNotEmpty(),
                 selectedCount = state.selection.records.size,
                 source = state.source,
@@ -112,7 +115,7 @@ fun TrafficScreen(
             },
             onStartCapture = { viewModel.processIntent(TrafficIntent.StartCapture) },
             onPauseCapture = { viewModel.processIntent(TrafficIntent.PauseCapture) },
-            onClearFeed = onClearFeed ?: { viewModel.processIntent(TrafficIntent.ClearFeed) },
+            onClearFeed = onClearFeed ?: { source -> viewModel.clearSource(source)?.await() == true },
             onAutoScrollToggle = { viewModel.processIntent(TrafficIntent.ToggleAutoScroll) },
             onAutoScrollModeSelected = { viewModel.processIntent(TrafficIntent.SetAutoScrollMode(it)) },
         )

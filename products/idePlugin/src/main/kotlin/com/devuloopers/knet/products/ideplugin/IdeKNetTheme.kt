@@ -113,6 +113,8 @@ private fun readIdeEditorPalette(scheme: EditorColorsScheme, colors: Colors, fon
                 declaration = token(Syntax.CONSTANT),
                 searchMatch = match(EditorColors.TEXT_SEARCH_RESULT_ATTRIBUTES, colors.semantic.warning.copy(alpha = 0.3f)),
                 activeSearchMatch = match(EditorColors.SEARCH_RESULT_ATTRIBUTES, colors.semantic.warning.copy(alpha = 0.55f)),
+                activeSearchMatchText = scheme.getAttributes(EditorColors.SEARCH_RESULT_ATTRIBUTES)
+                    ?.foregroundColor?.let { Color(it.rgb) } ?: Color.Unspecified,
             ),
         ),
         surface = color(EditorColors.GUTTER_BACKGROUND, background),

@@ -2,6 +2,8 @@ package com.devuloopers.knet.products.desktop
 
 import com.devuloopers.knet.domain.config.AppMetadata
 import com.devuloopers.knet.products.desktop.bootstrap.DesktopBootstrap
+import com.devuloopers.knet.products.desktop.config.DesktopConfiguration
+import com.devuloopers.knet.products.desktop.updates.WindowsVersionedInstallation
 
 /**
  * Desktop JVM application entry point.
@@ -9,9 +11,12 @@ import com.devuloopers.knet.products.desktop.bootstrap.DesktopBootstrap
  * Configures platform-specific hardware acceleration and rendering pipeline properties
  * prior to Compose Desktop window creation, then starts the [DesktopBootstrap] lifecycle.
  */
-fun main() {
+suspend fun main(args: Array<String>) {
+    val configuration = DesktopConfiguration.load()
+    val installation = WindowsVersionedInstallation.detect(configuration.appDirectory)
+    if (installation?.handleCommand(args.toList()) == true) return
     configurePlatformRendering()
-    DesktopBootstrap.start()
+    DesktopBootstrap.start(configuration)
 }
 
 /**

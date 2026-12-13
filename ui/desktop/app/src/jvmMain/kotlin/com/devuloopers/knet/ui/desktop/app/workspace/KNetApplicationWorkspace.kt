@@ -1,9 +1,12 @@
 package com.devuloopers.knet.ui.desktop.app.workspace
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.unit.Dp
@@ -19,6 +22,20 @@ import com.devuloopers.knet.ui.core.components.dialog.ConfirmDialog
 import com.devuloopers.knet.ui.core.components.divider.HorizontalDivider
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 import com.devuloopers.knet.application.contract.device.DevicePresenceStatus
+import com.devuloopers.knet.ui.desktop.app.navigation.DesktopDestination
+
+/**
+ * Host-provided update presentation for the workspace.
+ *
+ * @property showNotice Whether Settings navigation indicates a pending update.
+ * @property openOnStartup Opens Settings → Updates once after an update relaunch.
+ * @property settings Content for the Updates category, receiving the compact layout state.
+ */
+data class WorkspaceUpdates(
+    val showNotice: Boolean,
+    val openOnStartup: Boolean = false,
+    val settings: @Composable (compact: Boolean) -> Unit,
+)
 
 /**
  * Shared application workspace. The caller supplies the theme and the product-scoped dependency container.
@@ -29,6 +46,7 @@ import com.devuloopers.knet.application.contract.device.DevicePresenceStatus
  * @param titleBarInsetStart Space reserved for host controls before the device tabs.
  * @param titleBarInsetEnd Space reserved for host controls after the device tabs.
  * @param titleBarWrapper Places the device tabs in the host-provided title bar.
+ * @param updates Optional update notice and Settings content supplied by the host.
  */
 @Composable
 fun KNetApplicationWorkspace(
@@ -38,8 +56,14 @@ fun KNetApplicationWorkspace(
     titleBarInsetStart: Dp = 0.dp,
     titleBarInsetEnd: Dp = 0.dp,
     titleBarWrapper: @Composable (@Composable () -> Unit) -> Unit = { content -> content() },
+    updates: WorkspaceUpdates? = null,
 ) {
     val destination by navigationController.currentDestination.collectAsState()
+    var openInitialUpdateTab by remember { mutableStateOf(updates?.openOnStartup == true) }
+    LaunchedEffect(Unit) {
+        if (openInitialUpdateTab) navigationController.navigate(DesktopDestination.Settings)
+    }
+    val updateIndicatorDescription = "Update available".takeIf { updates?.showNotice == true }
     val deviceWorkspaces: DeviceWorkspaceViewModel = koinViewModel()
     val devices by deviceWorkspaces.navigationState.collectAsState()
     val traffic: com.devuloopers.knet.ui.desktop.traffic.viewmodel.TrafficViewModel = koinViewModel()
@@ -78,7 +102,8 @@ fun KNetApplicationWorkspace(
                 navigationRail = {
                     NavigationRail(
                         currentDestination = destination,
-                        onDestinationSelected = { navigationController.navigate(it) }
+                        onDestinationSelected = { navigationController.navigate(it) },
+                        updateIndicatorDescription = updateIndicatorDescription,
                     )
                 },
                 dialogHost = {
@@ -95,12 +120,15 @@ fun KNetApplicationWorkspace(
                     importDialogViewModel = captureImport,
                     destination = destination,
                     onNavigateToDestination = { navigationController.navigate(it) },
-                    onClearTraffic = {
-                        if (!traffic.uiState.value.isClearingHistory) {
-                            deviceWorkspaces.requestClear(traffic.uiState.value.source)?.let { source ->
-                                traffic.clearSource(source, beforeClear = { deviceWorkspaces.retainForClear(source) })
-                            }
-                        }
+                    updatesContent = updates?.settings,
+                    updatesIndicatorDescription = updateIndicatorDescription,
+                    openInitialUpdateTab = openInitialUpdateTab,
+                    onInitialUpdateTabOpened = { openInitialUpdateTab = false },
+                    onClearTraffic = { clickedSource ->
+                        val source = deviceWorkspaces.requestClear(clickedSource)
+                        source?.let {
+                            traffic.clearSource(it, beforeClear = { deviceWorkspaces.retainForClear(it) })?.await()
+                        } == true
                     },
                 )
             }

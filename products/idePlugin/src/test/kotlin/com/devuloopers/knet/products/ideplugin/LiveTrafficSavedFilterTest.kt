@@ -1,6 +1,7 @@
 package com.devuloopers.knet.products.ideplugin
 
 import com.devuloopers.knet.application.contract.desktopruntime.RuntimeCaptureState
+import com.devuloopers.knet.application.contract.desktopruntime.RuntimeCaptureAction
 import com.devuloopers.knet.application.contract.desktopruntime.RuntimeReply
 import com.devuloopers.knet.application.contract.desktopruntime.RuntimeRequest
 import com.devuloopers.knet.application.contract.desktopruntime.RuntimeState
@@ -20,7 +21,9 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** Exercises the source-specific feed state used by the docked IDE workspace. */
 class LiveTrafficSavedFilterTest {
@@ -28,6 +31,46 @@ class LiveTrafficSavedFilterTest {
     fun `device preset and reset only alter the query of their own feed`() {
         var completion: Result<Unit>? = null
         suspend { verifyScopedFilters() }.startCoroutine(Continuation(EmptyCoroutineContext) { completion = it })
+        assertNotNull(completion).getOrThrow()
+    }
+
+    @Test
+    fun `clear reports the runtime outcome after refreshing the same feed`() {
+        var completion: Result<Unit>? = null
+        suspend {
+            val source = RuntimeTrafficSource("phone")
+            val stopped = RuntimeReply.State(RuntimeState(RuntimeCaptureState.STOPPED))
+            var acceptClear = false
+            var count = 3L
+            lateinit var feed: LiveTrafficFeed
+            feed = LiveTrafficFeed(source, KNetRuntimeClient { command ->
+                when (command) {
+                    is RuntimeRequest.Status -> stopped
+                    is RuntimeRequest.Page -> {
+                        assertEquals(source, command.source)
+                        if (acceptClear) assertTrue(feed.mutating)
+                        RuntimeReply.Traffic(emptyList(), count)
+                    }
+                    is RuntimeRequest.Capture -> {
+                        assertEquals(source, command.source)
+                        assertEquals(RuntimeCaptureAction.CLEAR, command.action)
+                        if (acceptClear) {
+                            count = 0L
+                            stopped
+                        } else RuntimeReply.Error("clear-failed")
+                    }
+                    else -> error("Unexpected runtime command")
+                }
+            })
+            feed.refresh()
+            assertFalse(feed.capture(RuntimeCaptureAction.CLEAR))
+            assertEquals(3L, feed.count)
+            assertNotNull(feed.error)
+            acceptClear = true
+            assertTrue(feed.capture(RuntimeCaptureAction.CLEAR))
+            assertEquals(0L, feed.count)
+            assertFalse(feed.mutating)
+        }.startCoroutine(Continuation(EmptyCoroutineContext) { completion = it })
         assertNotNull(completion).getOrThrow()
     }
 

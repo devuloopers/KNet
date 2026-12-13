@@ -3,6 +3,7 @@ package com.devuloopers.knet.ui.core.components.badge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,4 +40,14 @@ fun KNetBadge(
             softWrap = false
         )
     }
+}
+
+/**
+ * Small accent dot for a pending state. The containing control supplies its accessible description.
+ *
+ * @param modifier Modifier used to position the dot.
+ */
+@Composable
+fun KNetIndicatorDot(modifier: Modifier = Modifier) {
+    Box(modifier.size(6.dp).background(KNetTheme.colors.accent, KNetTheme.shapes.pill))
 }

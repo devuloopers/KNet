@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +34,7 @@ import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
  * @param currentDestination Currently active screen destination.
  * @param onDestinationSelected Callback when a destination is selected.
  * @param modifier Layout modifier.
+ * @param updateIndicatorDescription Accessible description of a pending update on Settings.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -41,10 +43,12 @@ fun NavigationOverlay(
     presentation: NavigationPresentation,
     currentDestination: DesktopDestination,
     onDestinationSelected: (DesktopDestination) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    updateIndicatorDescription: String? = null,
 ) {
     val themeColors = KNetTheme.colors
     val spacing = KNetTheme.spacing
+    val edgeInset = spacing.sm
 
     Column(
         modifier = modifier
@@ -66,7 +70,7 @@ fun NavigationOverlay(
                 border = BorderStroke(1.dp, themeColors.border),
                 shape = RoundedCornerShape(topEnd = 6.dp, bottomEnd = 6.dp)
             )
-            .padding(top = spacing.sm),
+            .padding(top = edgeInset),
         horizontalAlignment = Alignment.Start
     ) {
         workspaceNavigationGroups
@@ -102,6 +106,7 @@ fun NavigationOverlay(
                 isExpanded = navigationState.isExpanded,
                 labelAlpha = presentation.labelAlpha,
                 labelOffset = presentation.labelOffset,
+                indicatorDescription = updateIndicatorDescription.takeIf { info.destination == DesktopDestination.Settings },
                 onSelect = {
                     navigationState.onItemClick()
                     onDestinationSelected(info.destination)
@@ -109,6 +114,7 @@ fun NavigationOverlay(
             )
         }
 
+        Spacer(Modifier.height(edgeInset))
         NavigationBrandingFooter(presentation = presentation)
     }
 }

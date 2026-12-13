@@ -63,18 +63,16 @@ state and disposed the native caption. `NativeTitleBarHandle` provides a stable 
 uses the same non-reflexive proxy behavior and verifies one mount through repeated recompositions and one final
 disposal. No direct JBR proxy is used as a Compose key.
 
-## Initial floating window size (2026-11-18)
+## Floating window size
 
-Desktop startup seeds Compose's remembered native window state with 80% of the usable screen width and height,
-centered inside those bounds. The product reads `GraphicsEnvironment.maximumWindowBounds`, which excludes native
-taskbar/dock/menu reservations. AWT returns logical coordinates, so no additional display-scale division applies.
+Desktop opens centered in the default display's usable area. Its width starts at 90% of that area
+and its height starts at 80%, subject to the shared height minimum where it fits. The product reads
+AWT graphics bounds and screen insets in the same logical coordinate space.
 
-UI core owns the fraction, centering and minimum-size policy. Initial bounds respect the shared 1024 by 600 dp
-minimums where they fit and remain inside smaller work areas. These are startup values only; normal user resizing,
-maximization and restoration continue through Compose's existing remembered window state.
+UI core computes the minimum width. The product applies it through the native minimum size and
+updates it when AWT reports a new graphics configuration. The IDE controls the dimensions of its
+docked tool window. [AWT minimum size](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/java/awt/Window.html#setMinimumSize(java.awt.Dimension)),
+[AWT screen insets](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/java/awt/Toolkit.html#getScreenInsets(java.awt.GraphicsConfiguration)).
 
-Desktop/shared Android compilation, five existing foundation tests, six native title-bar tests and all six
-architecture checks passed. The JBR 21.0.11 screen probe at 125% scaling reported 1536 by 912 usable logical units
-and a centered initial size of 1228.8 by 729.6 dp. This verifies the native screen-to-startup-policy boundary
-without resizing the running app. Logs: `build/initial-window-size-verification.log` and
-`build/initial-window-size-native.log`.
+At 125% display scaling with 1536 by 912 usable logical units, the width floor rounds up to
+1383 logical units and the startup height is about 730.
