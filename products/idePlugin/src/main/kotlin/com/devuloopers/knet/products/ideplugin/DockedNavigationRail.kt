@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -152,6 +153,7 @@ internal fun DockedNavigationRail(
                 onActivate = additionalDestinations[DesktopDestination.Settings],
                 indicatorDescription = updateIndicatorDescription,
             )
+            Spacer(Modifier.height(topPadding))
             NavigationBrandingFooter(
                 presentation = presentation,
                 iconRailWidth = dimensions.navigationWidth,

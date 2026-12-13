@@ -1,5 +1,10 @@
 # KNet Implementation Plan
 
+## IDE sidebar highlight spacing [COMPLETED]
+
+Match the gap below Settings to the current inset above Traffic. Render tests verified
+matching insets in collapsed and expanded layouts and access to setup shortcuts in a short pane.
+
 ## Desktop sidebar highlight spacing [COMPLETED]
 
 Use the same inset above Traffic and below Settings. Render tests verified both insets

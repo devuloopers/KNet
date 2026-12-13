@@ -6,10 +6,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.devuloopers.knet.ui.core.foundation.theme.KNetTheme
 import com.devuloopers.knet.ui.desktop.app.navigation.DesktopDestination
@@ -21,19 +23,24 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Verifies setup shortcut placement and reachability in a resized IDE tool window. */
+/** Verifies docked sidebar spacing, setup shortcuts, and Settings update status. */
 @OptIn(ExperimentalComposeUiApi::class)
 class DockedNavigationRailTest {
     @Test
-    fun `setup shortcuts sit above Settings and can be reached by scrolling a short rail`() = EventQueue.invokeAndWait {
-        for (height in listOf(500, 190)) {
+    fun `rail insets match and setup shortcuts stay reachable when docked`() = EventQueue.invokeAndWait {
+        for (height in listOf(600, 190)) {
+            val compact = height == 190
+            val density = Density(if (compact) 1f else 1.25f)
+            val navigation = NavigationState().apply { if (!compact) onPointerEnter() }
+            var footerHeight = 0
             var activated: DesktopDestination? = null
-            ImageComposeScene(250, height, content = {
+            ImageComposeScene(300, height, density, content = {
                 KNetTheme {
+                    footerHeight = with(LocalDensity.current) { KNetTheme.dimensions.statisticsBarHeight.roundToPx() }
                     DockedNavigationRail(
-                        navigation = remember { NavigationState() },
+                        navigation = navigation,
                         collapsedWidth = KNetTheme.dimensions.navigationWidth,
-                        topPadding = KNetTheme.spacing.sm,
+                        topPadding = if (compact) KNetTheme.spacing.md else KNetTheme.spacing.sm,
                         pluginVersion = null,
                         onShowTraffic = {},
                         onConnectDevice = { activated = DesktopDestination.ConnectDevice },
@@ -47,7 +54,9 @@ class DockedNavigationRailTest {
             }).use { scene ->
                 scene.render(1_000_000_000L).close()
                 val settings = scene.item("Settings").boundsInWindow
-                if (height == 190) {
+                val trafficTop = scene.item("Traffic").boundsInWindow.top
+                assertEquals(trafficTop, height - footerHeight - settings.bottom, "Rail insets at $density")
+                if (compact) {
                     val scroll = scene.nodes().single { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
                     assertTrue(assertNotNull(scroll.config.getOrNull(SemanticsActions.ScrollBy)?.action).invoke(0f, 500f))
                     repeat(5) { scene.render((it + 2) * 1_000_000_000L).close() }
