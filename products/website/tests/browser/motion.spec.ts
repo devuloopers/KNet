@@ -1,263 +1,233 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-// Functional snapshots use reduced motion; these cases exercise real native browser effects.
-test.use({ reducedMotion: "no-preference" });
+const noonInIndia = new Date("2026-12-14T06:30:00Z");
 
-/** Avoid smooth-anchor travel while measuring the separate tab/reveal effects. */
-async function openFeatures(page: Page) {
-  await page.goto("/#features");
-  await page
-    .locator("#features")
-    .evaluate((node) =>
-      node.scrollIntoView({ behavior: "instant", block: "start" }),
-    );
-  await settle(page);
-}
+test("the browser clock selects lighting and a choice lasts for the current visit", async ({
+  browser,
+  baseURL,
+}) => {
+  for (const [timezoneId, expected] of [
+    ["Asia/Kolkata", "Day"],
+    ["America/Los_Angeles", "Night"],
+  ]) {
+    const context = await browser.newContext({
+      timezoneId,
+      baseURL,
+      reducedMotion: "reduce",
+    });
+    try {
+      const page = await context.newPage();
+      await page.clock.setFixedTime(noonInIndia);
+      await page.goto("/");
+      await expect(page.getByRole("radio", { name: expected })).toBeChecked();
+      await expect(page.getByRole("radio")).toHaveCount(2);
+      const other = expected === "Day" ? "Night" : "Day";
+      await page.getByText(other, { exact: true }).click();
+      await expect(page.getByRole("radio", { name: other })).toBeChecked();
+      await page.reload();
+      await expect(page.getByRole("radio", { name: expected })).toBeChecked();
+    } finally {
+      await context.close();
+    }
+  }
+});
 
-/** Completed/cancelled native effects must not remain running after an interaction. */
-async function settle(page: Page) {
+test("night and day artwork, slide indicator and arrow-key control", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/?light=night");
+  const control = page.getByRole("group", { name: "Galaxy lighting" });
+  await expect(control).toHaveAttribute("data-animated", "");
+  await expect(page.getByRole("radio", { name: "Night" })).toBeChecked();
+  await page.getByRole("radio", { name: "Night" }).press("ArrowLeft");
+  await expect(page.getByRole("radio", { name: "Day" })).toBeChecked();
   await expect
     .poll(() =>
-      page.evaluate(
-        () =>
-          document
-            .getAnimations()
-            .filter((animation) => animation.playState === "running").length,
+      control.evaluate(
+        (element) => getComputedStyle(element, "::before").transform,
       ),
     )
-    .toBe(0);
-}
-
-test("tab crossfade switches accessibility immediately without shifting the layout", async ({
-  page,
-}) => {
-  await openFeatures(page);
-  const transition = await page.evaluate(() => {
-    const previous = document.querySelector<HTMLElement>(
-      '[data-feature-panel="traffic"]',
-    )!;
-    const next = document.querySelector<HTMLElement>(
-      '[data-feature-panel="api-studio"]',
-    )!;
-    const height = previous.getBoundingClientRect().height;
-    document
-      .querySelector<HTMLAnchorElement>('[data-feature-tab="api-studio"]')!
-      .click();
-    return {
-      previousInert: previous.inert,
-      previousHidden: previous.getAttribute("aria-hidden"),
-      outgoing: previous.hasAttribute("data-exiting"),
-      incoming: next.getAnimations().length,
-      previousOpacity: Number(getComputedStyle(previous).opacity),
-      nextOpacity: Number(getComputedStyle(next).opacity),
-      height,
-      nextHeight: next.getBoundingClientRect().height,
-    };
-  });
-  expect(transition.previousInert).toBe(true);
-  expect(transition.previousHidden).toBe("true");
-  expect(transition.outgoing).toBe(true);
-  expect(transition.incoming).toBe(1);
-  expect(transition.previousOpacity).toBeGreaterThan(0);
-  expect(transition.nextOpacity).toBeLessThan(1);
-  expect(transition.nextHeight).toBeCloseTo(transition.height, 1);
-  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("API Studio");
-  await settle(page);
-  await expect(page.locator("[data-exiting]")).toHaveCount(0);
-  await expect(page.locator('[data-feature-panel="traffic"]')).toBeHidden();
-  expect(
-    await page
-      .getByRole("tabpanel")
-      .evaluate((node) => getComputedStyle(node).opacity),
-  ).toBe("1");
-});
-
-test("rapid changes and repeated clicks leave one selected panel and no stale transition", async ({
-  page,
-}) => {
-  await openFeatures(page);
-  const maximum = await page.evaluate(() => {
-    let maximum = 0;
-    for (const id of [
-      "api-studio",
-      "intercepts",
-      "traffic",
-      "protected-traffic",
-      "network-conditions",
-      "api-studio",
-      "traffic",
-      "traffic",
-    ]) {
-      document
-        .querySelector<HTMLAnchorElement>(`[data-feature-tab="${id}"]`)!
-        .click();
-      maximum = Math.max(
-        maximum,
-        [
-          ...document.querySelectorAll<HTMLElement>("[data-feature-panel]"),
-        ].reduce((count, panel) => count + panel.getAnimations().length, 0),
-      );
-    }
-    return maximum;
-  });
-  expect(maximum).toBeLessThanOrEqual(2);
-  await settle(page);
-  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Traffic");
-  await expect(page.locator("[data-exiting]")).toHaveCount(0);
-  await expect(
-    page.locator('[data-feature-panel][aria-hidden="false"]'),
-  ).toHaveCount(1);
-  await expect(page.locator("[data-feature-panel][inert]")).toHaveCount(4);
-});
-
-test("offscreen sections reveal only once and release their animations", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const closing = page.locator(".closing");
-  await expect(closing).toHaveAttribute("data-reveal-pending", "");
-  await closing.evaluate((node) => {
-    const element = node as HTMLElement;
-    const original = element.animate;
-    let count = 0;
-    element.animate = function (keyframes, options) {
-      element.dataset.testRevealCount = String(++count);
-      return original.call(element, keyframes, options);
-    };
-    element.scrollIntoView({ behavior: "instant", block: "center" });
-  });
-  await expect(closing).toHaveAttribute("data-revealed", "");
-  await expect(closing).toHaveAttribute("data-test-reveal-count", "1");
-  await settle(page);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await closing.evaluate((node) =>
-    node.scrollIntoView({ behavior: "instant", block: "center" }),
-  );
-  await settle(page);
-  await expect(closing).toHaveAttribute("data-test-reveal-count", "1");
-  expect(await closing.evaluate((node) => getComputedStyle(node).opacity)).toBe(
-    "1",
-  );
-});
-
-test("keyboard focus immediately reveals offscreen controls", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const closing = page.locator(".closing");
-  await expect(closing).toHaveAttribute("data-reveal-pending", "");
-  await closing.getByRole("link", { name: "Download on GitHub" }).focus();
-  await expect(closing).not.toHaveAttribute("data-reveal-pending");
-  expect(await closing.evaluate((node) => getComputedStyle(node).opacity)).toBe(
-    "1",
-  );
-});
-
-test("reduced motion works initially and cancels in-flight effects when changed", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await expect(page.locator("html")).not.toHaveAttribute("data-motion-enabled");
-  await expect(page.locator("[data-reveal-pending]")).toHaveCount(0);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(page.locator("html")).toHaveAttribute("data-motion-enabled", "");
-  await page.evaluate(() =>
-    document
-      .querySelector<HTMLAnchorElement>('[data-feature-tab="api-studio"]')!
-      .click(),
-  );
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await settle(page);
-  await expect(
-    page.locator("[data-exiting], [data-reveal-pending]"),
-  ).toHaveCount(0);
-  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("API Studio");
-  expect(
-    await page
-      .locator("html")
-      .evaluate((node) => getComputedStyle(node).scrollBehavior),
-  ).toBe("auto");
-  expect(
-    await page
-      .getByRole("tabpanel")
-      .evaluate((node) => getComputedStyle(node).opacity),
-  ).toBe("1");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(page.locator("html")).toHaveAttribute("data-motion-enabled", "");
-  await expect(page.locator("[data-reveal-pending]")).toHaveCount(0);
-});
-
-test("missing animation and observer APIs retain visible functional content", async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.addInitScript(() => {
-    Object.defineProperty(window, "IntersectionObserver", { value: undefined });
-    Object.defineProperty(Element.prototype, "animate", { value: undefined });
-  });
-  await page.goto("/");
-  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Traffic");
-  await expect(page.locator("[data-reveal-pending]")).toHaveCount(0);
-  await page.getByRole("tab", { name: "API Studio", exact: true }).click();
-  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("API Studio");
-  await expect(page.locator("[data-exiting]")).toHaveCount(0);
-  expect(errors).toEqual([]);
-});
-
-test("navigation anchors scroll smoothly to the requested section", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const positions = await page.evaluate(async () => {
-    const target = document.getElementById("features")!;
-    document
-      .querySelector<HTMLAnchorElement>('.site-header a[href="#features"]')!
-      .click();
-    const positions: number[] = [];
-    let stableFrames = 0;
-    for (let frame = 0; frame < 180; frame++) {
-      await new Promise(requestAnimationFrame);
-      stableFrames =
-        Math.abs(window.scrollY - (positions.at(-1) ?? 0)) < 0.1
-          ? stableFrames + 1
-          : 0;
-      positions.push(window.scrollY);
-      if (
-        stableFrames >= 3 &&
-        Math.abs(target.getBoundingClientRect().top - 24) < 2
-      )
-        break;
-    }
-    return { positions, finalTop: target.getBoundingClientRect().top };
-  });
-  expect(
-    positions.positions.some(
-      (position) => position > 0 && position < positions.positions.at(-1)! - 2,
-    ),
-  ).toBe(true);
-  expect(positions.finalTop).toBeCloseTo(24, 0);
-  await expect(page).toHaveURL(/#features$/);
-});
-
-test("interactive hover feedback settles after the pointer leaves", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const button = page.locator(".hero .download-link");
-  await button.hover();
+    .toBe("matrix(1, 0, 0, 1, 0, 0)");
   await expect
     .poll(() =>
-      button.evaluate((node) => {
-        const transform = getComputedStyle(node).transform;
-        return transform === "none" ? 0 : new DOMMatrix(transform).m42;
-      }),
+      page
+        .locator(".moon")
+        .evaluate((element) => getComputedStyle(element).opacity),
     )
-    .toBeLessThan(-1.5);
-  await page.mouse.move(0, 0);
-  await settle(page);
+    .toBe("0");
+  await expect
+    .poll(() =>
+      page
+        .locator(".sunrise")
+        .evaluate((element) => getComputedStyle(element).opacity),
+    )
+    .toBe("1");
   expect(
-    await button.evaluate((node) => getComputedStyle(node).transform),
-  ).toBe("none");
+    await control.evaluate(
+      (element) => getComputedStyle(element, "::before").transitionDuration,
+    ),
+  ).toBe("0.26s");
 });
+
+test("sample traffic loops on desktop and simplifies on mobile and reduced motion", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/?light=night");
+
+  const orbit = page.locator(".traffic-orbit");
+  const paths = orbit.locator(".traffic-flight:visible");
+  await expect(orbit).toHaveAttribute("aria-hidden", "true");
+  await expect(orbit).toHaveCSS("pointer-events", "none");
+  await expect(paths).toHaveCount(12);
+
+  const catalog = orbit.locator('[data-route="catalog"]');
+  const flight = await catalog.evaluate(async (element) => {
+    const animation = element.getAnimations()[0];
+    if (!animation?.effect) throw new Error("Missing catalog satellite animation");
+    animation.pause();
+    await animation.ready;
+    const { duration, iterations } = animation.effect.getComputedTiming();
+    animation.currentTime = 0;
+    const start = getComputedStyle(element).transform;
+    animation.currentTime = 4500;
+    const next = getComputedStyle(element).transform;
+    animation.currentTime = Number(duration);
+    return {
+      loops: iterations === Infinity,
+      moves: next !== start,
+      repeats: getComputedStyle(element).transform === start,
+    };
+  });
+  expect(flight).toEqual({ loops: true, moves: true, repeats: true });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(paths).toHaveCount(6);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(paths).toHaveCount(3);
+  await expect(catalog).toHaveCSS("animation-name", "none");
+  await expect(
+    page.getByRole("link", { name: "Download KNet Desktop" }),
+  ).toBeVisible();
+});
+
+test("traffic labels leave the hero copy and download buttons clear in a short window", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator("[data-launch]")).toHaveAttribute(
+    "data-motion",
+    "",
+  );
+
+  const overlaps = await page
+    .locator(".traffic-orbit")
+    .evaluate(async (orbit) => {
+      await document.fonts.ready;
+      const labels = Array.from(orbit.querySelectorAll(".traffic-label"));
+      const animations = orbit.getAnimations({ subtree: true });
+      animations.forEach((animation) => animation.pause());
+      await Promise.all(animations.map((animation) => animation.ready));
+
+      const heroContent = document.querySelectorAll(
+        ".hero h1, .hero-lead, .hero-actions, .platforms, .hero-workflows",
+      );
+      const bounds = Array.from(heroContent, (element) => {
+        const text = document.createRange();
+        text.selectNodeContents(element);
+        return Array.from(text.getClientRects());
+      }).flat();
+
+      for (let time = 0; time <= 45000; time += 500) {
+        animations.forEach((animation) => {
+          animation.currentTime = time;
+        });
+        for (const label of labels) {
+          if (Number(getComputedStyle(label.parentElement!).opacity) < 0.3)
+            continue;
+          const { left, right, top, bottom } = label.getBoundingClientRect();
+          if (
+            bounds.some(
+              (rect) =>
+                left < rect.right &&
+                right > rect.left &&
+                top < rect.bottom &&
+                bottom > rect.top,
+            )
+          ) {
+            return label.textContent;
+          }
+        }
+      }
+      return null;
+    });
+  expect(overlaps).toBeNull();
+});
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`the Traffic frame fades in with scrolling at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/?light=night");
+    const launch = page.locator("[data-launch]");
+    const preview = page.locator("[data-traffic-preview]");
+    await expect(launch).toHaveAttribute("data-motion", "");
+    await expect(preview).toHaveCSS("opacity", "0");
+    async function scrollToPhase(fraction: number) {
+      await launch.evaluate((element, fraction) => {
+        const stage = element.querySelector(".launch-stage")!;
+        window.scrollTo({
+          top:
+            window.scrollY +
+            element.getBoundingClientRect().top +
+            (element.clientHeight - stage.clientHeight) * fraction,
+          behavior: "instant",
+        });
+      }, fraction);
+    }
+    await scrollToPhase(0.4);
+    await expect
+      .poll(() =>
+        preview.evaluate((element) =>
+          Number(getComputedStyle(element).opacity),
+        ),
+      )
+      .toBeGreaterThan(0.05);
+    expect(
+      await preview.evaluate((element) =>
+        Number(getComputedStyle(element).opacity),
+      ),
+    ).toBeLessThan(1);
+    await scrollToPhase(0.98);
+    await expect(preview).toHaveCSS("opacity", "1");
+    await expect
+      .poll(() =>
+        launch.evaluate((element) =>
+          parseFloat(element.style.getPropertyValue("--moon-angle")),
+        ),
+      )
+      .toBe(-2);
+    await preview.getByRole("button", { name: "Add to Intercepts" }).click();
+    await expect(preview.getByRole("status")).toContainText(
+      "Prefilled breakpoint rule",
+    );
+    await scrollToPhase(0);
+    await expect(preview).toHaveCSS("opacity", "0");
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    await expect(launch).not.toHaveAttribute("data-motion");
+    await expect(preview).toHaveCSS("opacity", "1");
+    await expect(page.locator("html")).toHaveCSS(
+      "background-color",
+      "rgb(11, 16, 22)",
+    );
+  });
+}

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
 import { mkdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
 const image = process.env.KNET_WEBSITE_IMAGE || "knet-website:verification";
@@ -11,19 +12,13 @@ if (process.env.KNET_CONTAINER_SKIP_BUILD !== "true") {
   docker([
     "build",
     "-f",
-    new URL("../Dockerfile", import.meta.url).pathname,
+    fileURLToPath(new URL("../Dockerfile", import.meta.url)),
     "-t",
     image,
     "--build-arg",
     `KNET_SITE_ENV=${process.env.KNET_SITE_ENV || "preview"}`,
     "--build-arg",
     `KNET_SITE_ORIGIN=${process.env.KNET_SITE_ORIGIN || ""}`,
-    "--build-arg",
-    `KNET_ARTWORK_REQUIRE_FRESH=${process.env.KNET_ARTWORK_REQUIRE_FRESH || "false"}`,
-    "--build-arg",
-    `KNET_ARTWORK_SOURCE_SHA=${process.env.KNET_ARTWORK_SOURCE_SHA || ""}`,
-    "--build-arg",
-    `KNET_ARTWORK_SOURCE_DIGEST=${process.env.KNET_ARTWORK_SOURCE_DIGEST || ""}`,
     "../..",
   ]);
 }
@@ -60,7 +55,7 @@ try {
   const html = await response.text();
   assert.equal(response.status, 200);
   assert.match(html, /<main id="main">/);
-  assert.match(html, /Download on GitHub/);
+  assert.match(html, /Download KNet Desktop/);
   assert.match(response.headers.get("content-type"), /text\/html/);
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("x-frame-options"), "DENY");
@@ -78,7 +73,7 @@ try {
   assert.equal(
     (html.match(/<script\b/g) || []).length,
     1,
-    "Only the local tabs/motion enhancement ships.",
+    "Only the local homepage enhancement ships.",
   );
   for (const [path, type] of [
     [css, /text\/css/],
@@ -93,14 +88,18 @@ try {
     assert.equal(asset.headers.get("content-encoding"), "gzip");
     assert.equal(asset.headers.get("x-content-type-options"), "nosniff");
   }
-  const hero = html.match(/src="(\/generated\/[^"]+\.webp)"/)[1];
+  const stylesheet = await (await fetch(`${base}${css}`)).text();
+  const hero = stylesheet.match(
+    /\/assets\/india-night-2560-[A-Za-z0-9_-]+\.avif/,
+  )[0];
   const picture = await fetch(`${base}${hero}`);
-  assert.match(picture.headers.get("content-type"), /image\/webp/);
+  assert.equal(picture.status, 200);
+  assert.match(picture.headers.get("content-type"), /image\/avif/);
   assert.match(picture.headers.get("cache-control"), /immutable/);
   for (const path of [
     "/missing-page",
     "/assets/missing.js",
-    "/generated/missing.webp",
+    "/assets/missing.avif",
     "/api",
     "/ws",
     "/.env",
@@ -124,46 +123,44 @@ try {
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
     });
-    await page.goto(base);
-    await page
-      .getByRole("img", { name: /KNet Desktop showing/ })
-      .evaluate((image) => image.decode());
+    await page.goto(`${base}/?light=night`);
     assert.equal(
       await page
-        .getByRole("link", { name: "Download on GitHub" })
-        .last()
+        .getByRole("link", { name: "Download KNet Desktop", exact: true })
         .getAttribute("href"),
       "https://github.com/devuloopers/KNet/releases",
     );
-    assert.equal(
-      await page.getByRole("tabpanel").getAttribute("aria-labelledby"),
-      "tab-traffic",
+    assert(await page.getByRole("radio", { name: "Night" }).isChecked());
+    await page.getByText("Day", { exact: true }).click();
+    assert(await page.getByRole("radio", { name: "Day" }).isChecked());
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector(".sunrise")).opacity === "1",
     );
-    const nativeMotion = await page.evaluate(() => {
-      document.querySelector('[data-feature-tab="network-conditions"]').click();
-      const selected = document.querySelector(
-        '[data-feature-panel="network-conditions"]',
-      );
-      const previous = document.querySelector('[data-feature-panel="traffic"]');
-      return (
-        selected.getAnimations().length > 0 &&
-        previous.inert &&
-        previous.getAttribute("aria-hidden") === "true"
-      );
+    await page.evaluate(() => {
+      const launch = document.querySelector("[data-launch]");
+      window.scrollTo({
+        top: launch.offsetHeight - innerHeight - 2,
+        behavior: "instant",
+      });
     });
-    assert.ok(
-      nativeMotion,
-      "Native tab motion must execute under the production CSP.",
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector("[data-traffic-preview]"))
+          .opacity === "1",
     );
-    assert.equal(await page.getByRole("tabpanel").count(), 1);
-    await page.getByRole("tab", { name: "API Studio", exact: true }).click();
-    // Capture every static section, without preserving partially animated/offscreen reveal states.
+    const demo = page.locator("[data-traffic-preview]");
+    await demo.getByRole("button", { name: "Add to Intercepts" }).click();
+    assert.match(
+      await demo.getByRole("status").innerText(),
+      /Prefilled breakpoint rule/,
+    );
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForFunction(
       () =>
-        !document.documentElement.hasAttribute("data-motion-enabled") &&
-        document.getAnimations().length === 0,
+        !document.querySelector("[data-launch]").hasAttribute("data-motion"),
     );
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await mkdir("test-results/container", { recursive: true });
     await page.screenshot({
       path: "test-results/container/homepage-desktop.png",
@@ -189,7 +186,7 @@ try {
     await browser.close();
   }
   console.log(
-    "Production container checks passed: non-root/read-only runtime, health, headers, compression, caching, six 404 boundaries and accessible static-page tabs under CSP.",
+    "Production container checks passed: non-root/read-only runtime, health, headers, compression, caching, six 404 boundaries and the galaxy homepage under CSP.",
   );
 } finally {
   docker(["rm", "--force", container]);

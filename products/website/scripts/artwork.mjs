@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, lstat } from "node:fs/promises";
 
-/** One required source inventory is shared by image preparation, build checks and the Compose runner. */
+/** Required source inventory for the standalone Compose screenshot checks. */
 export const artworkIds = [
   "traffic",
   "multi-device",

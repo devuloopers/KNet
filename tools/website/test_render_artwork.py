@@ -1,5 +1,6 @@
 """Source freshness regressions use a temporary Git checkout and synthetic image bytes only."""
 import json
+from contextlib import nullcontext
 from pathlib import Path
 import struct
 import subprocess
@@ -94,8 +95,17 @@ class ArtworkFreshnessTests(unittest.TestCase):
     def test_output_symlink_is_rejected(self):
         safe = self.image.with_suffix('.backup')
         self.image.rename(safe)
-        self.image.symlink_to(safe)
-        with self.assertRaisesRegex(ValueError, 'symbolic link'):
+        symlink_check = nullcontext()
+        try:
+            self.image.symlink_to(safe)
+        except OSError as error:
+            if getattr(error, 'winerror', None) != 1314:
+                raise
+            # Exercise the guard on Windows hosts without the privilege to create a symlink.
+            safe.rename(self.image)
+            is_symlink = Path.is_symlink
+            symlink_check = patch.object(Path, 'is_symlink', lambda path: path == self.image or is_symlink(path))
+        with symlink_check, self.assertRaisesRegex(ValueError, 'symbolic link'):
             artwork.verify(self.root)
 
     def test_renderer_failure_does_not_publish_a_new_manifest(self):
@@ -124,11 +134,11 @@ class ArtworkFreshnessTests(unittest.TestCase):
         self.assertEqual((self.root / artwork.ARTWORK / 'manifest.json').read_bytes(), before)
         self.assertTrue(self.image.exists())
 
-    def test_workflow_paths_cover_every_render_input_for_pushes_and_prs(self):
+    def test_website_workflow_has_no_compose_artwork_dependency(self):
         workflow = (artwork.ROOT / '.github/workflows/website-deployment.yml').read_text()
-        for source in artwork.INPUTS:
-            pattern = source + '/**' if '.' not in source.split('/')[-1] and source not in ('gradlew',) else source
-            self.assertEqual(workflow.count("- '" + pattern + "'"), 2, source)
+        self.assertEqual(workflow.count("- 'products/website/**'"), 2)
+        self.assertNotIn('tools/website/', workflow)
+        self.assertNotIn('gradlew', workflow)
 
     def test_duplicate_or_traversal_scenario_is_rejected(self):
         path = self.root / 'tools/website/scenarios.json'

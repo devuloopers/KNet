@@ -113,9 +113,11 @@ describe("actual Compose image freshness boundary", () => {
   it("rejects symbolic links", async () => {
     const entry = manifest.images[0];
     await rm(new URL(entry.file, directory));
+    // Windows junctions exercise the same path check without developer-mode privileges.
     await symlink(
-      new URL(entry.file, original),
+      process.platform === "win32" ? original : new URL(entry.file, original),
       new URL(entry.file, directory),
+      process.platform === "win32" ? "junction" : "file",
     );
     await expect(readArtwork(directory, {})).rejects.toThrow("symbolic link");
   });

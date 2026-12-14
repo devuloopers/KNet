@@ -1,0 +1,414 @@
+.page-galaxy {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: clip;
+  background: var(--background);
+  pointer-events: none;
+}
+.nebula-layer {
+  position: absolute;
+  inset: -120px -80px;
+  background: url("../assets/galaxy/feature-galaxy.webp") center / cover
+    no-repeat;
+  transform: translate3d(
+      calc(var(--page-depth, 0) * -94px),
+      calc(var(--page-depth, 0) * -105px),
+      0
+    )
+    scale(1.045);
+}
+.starlight-layer {
+  position: absolute;
+  inset: -240px -100px;
+  background:
+    radial-gradient(circle, #bdd6ff9b 0.65px, transparent 1.35px) 27px 21px /
+      131px 151px,
+    radial-gradient(circle, #e5e7eb8c 0.7px, transparent 1.3px) 63px 47px /
+      217px 183px;
+  opacity: 0.58;
+  transform: translate3d(
+    calc(var(--page-depth, 0) * -70px),
+    calc(var(--page-depth, 0) * -225px),
+    0
+  );
+}
+.page-galaxy::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0b101650, #0b101679 44%, #0b10162f);
+  content: "";
+}
+
+.launch {
+  --scene-texture-width: 2560;
+  --earth-day-image: url("../assets/galaxy/india-day-2560.avif");
+  --earth-night-image: url("../assets/galaxy/india-night-2560.avif");
+  --sunlight: 0;
+  --solar-elevation: 0;
+  --solar-warmth: 0;
+  --moonlight: 1;
+  --solar-x: calc(
+    var(--sun-x, 81%) + var(--solar-offset, 0%) - 7% * var(--light-progress, 0)
+  );
+  --solar-lift: calc(130% - 54% * var(--light-progress, 0));
+  --solar-raise: var(--solar-elevation);
+  --sun-spot: var(--solar-x) var(--sun-horizon, 69%);
+  --moon-spot: var(--moonlight-x, 22%) var(--moonlight-horizon, 67%);
+}
+@media (min-resolution: 1.5dppx), (min-width: 2000px), (min-height: 1250px) {
+  .launch {
+    --scene-texture-width: 3840;
+    --earth-day-image: url("../assets/galaxy/india-day-3840.avif");
+    --earth-night-image: url("../assets/galaxy/india-night-3840.avif");
+  }
+}
+.launch-stage {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(var(--background) 64%, #0b1016dc 83%, #0b101644);
+}
+.launch-stage::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: min(900px, 95vw);
+  background: linear-gradient(
+    180deg,
+    #0b10162b,
+    transparent 45%,
+    #0b101622 70%,
+    transparent
+  );
+  content: "";
+  pointer-events: none;
+}
+.space-scene {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+.space-art {
+  --art-center: 50%;
+  position: relative;
+  left: var(--art-center);
+  width: max(100%, 1262px, 159svh);
+  aspect-ratio: 1672 / 941;
+  translate: calc(-1 * var(--art-center)) 0;
+}
+.star-field,
+.planet,
+.planet-atmosphere,
+.planet-surface {
+  position: absolute;
+  inset: 0;
+}
+.star-field,
+.planet-atmosphere,
+.planet-surface {
+  background: center / 100% 100% no-repeat;
+}
+.star-field,
+.nebula-layer {
+  filter: grayscale(1) sepia(0.55) hue-rotate(171deg) saturate(2.2)
+    brightness(0.9);
+}
+.star-field {
+  background-image: var(--earth-day-image);
+  mask-image: linear-gradient(#000 51%, transparent 63%);
+  transform-origin: var(--art-center) 29%;
+  translate: var(--sky-x, 0px) var(--sky-y, 0px);
+  scale: var(--sky-scale, 1);
+}
+.planet {
+  transform-origin: var(--art-center) 68%;
+  translate: var(--planet-x, 0px) var(--planet-y, 0px);
+  scale: var(--planet-scale, 1);
+  mask-image: linear-gradient(#000 88%, transparent);
+}
+.planet-atmosphere {
+  mask-image: linear-gradient(transparent 47%, #000 63%);
+  background-image:
+    radial-gradient(
+      ellipse 29% 12% at var(--moon-spot),
+      rgb(125 182 255 / calc(var(--moonlight) * 0.13)),
+      transparent
+    ),
+    linear-gradient(#030713a1 47%, #0307135c 55%, transparent 63%),
+    var(--earth-night-image);
+}
+.planet-surface {
+  background-image: var(--earth-night-image);
+  clip-path: polygon(
+    0 77.1%,
+    5% 73.8%,
+    10% 71.2%,
+    15% 68.9%,
+    20% 67%,
+    25% 65.5%,
+    30% 64.4%,
+    35% 63.7%,
+    40% 63.4%,
+    45% 63.2%,
+    50% 63.3%,
+    55% 63.7%,
+    60% 64.4%,
+    65% 65.4%,
+    70% 66.7%,
+    75% 68.3%,
+    80% 70.3%,
+    85% 72.5%,
+    90% 74.9%,
+    95% 77.6%,
+    100% 80.5%,
+    100% 100%,
+    0 100%
+  );
+}
+.star-field::after,
+.planet-atmosphere::after,
+.planet-surface::before,
+.planet-surface::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background-size: 100% 100%;
+  transition: opacity 1.5s ease;
+}
+.star-field::after {
+  opacity: var(--moonlight);
+  background-image:
+    radial-gradient(ellipse 20% 15% at 87% 34%, #749dff1b, transparent 79%),
+    radial-gradient(
+      ellipse 49% 44% at 46% 33%,
+      #030713ee 12%,
+      #030713bd 46%,
+      #0307135c 75%,
+      transparent 100%
+    ),
+    linear-gradient(
+      147deg,
+      #030713a3 8%,
+      #03071375 37%,
+      #03071319 61%,
+      transparent 74%
+    ),
+    var(--earth-night-image);
+}
+.planet-atmosphere::after {
+  opacity: var(--sunlight);
+  background-image:
+    radial-gradient(
+      ellipse 42% 13% at var(--sun-spot),
+      rgb(255 181 112 / calc(var(--solar-warmth) * 0.42)),
+      transparent
+    ),
+    linear-gradient(#040d1d57, #040d1db8), var(--earth-day-image);
+}
+.planet-surface::before {
+  opacity: var(--sunlight);
+  background-image:
+    linear-gradient(155deg, #06182aa8, #050b1bd9 91%), var(--earth-day-image);
+}
+.planet-surface::after {
+  opacity: var(--sunlight);
+  background-image:
+    linear-gradient(
+      146deg,
+      transparent 54%,
+      rgb(255 155 74 / calc(var(--solar-warmth) * 0.22)) 82%,
+      #0411254d
+    ),
+    var(--earth-day-image);
+  mask-image: radial-gradient(
+    ellipse calc(27% + 74% * var(--solar-elevation))
+      calc(14% + 45% * var(--solar-elevation)) at var(--sun-spot),
+    #000 35%,
+    #000b 72%,
+    transparent
+  );
+}
+.sunrise {
+  position: absolute;
+  isolation: isolate;
+  left: var(--solar-x);
+  top: var(--sun-horizon, 69%);
+  width: clamp(65px, 8vw, 136px);
+  aspect-ratio: 1;
+  translate: -50%
+    calc(var(--sun-lift, -23%) - var(--solar-lift) * var(--solar-raise));
+  opacity: var(--sunlight);
+  transition: opacity 1.5s ease;
+}
+.sunrise::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 360%;
+  height: 155%;
+  translate: -50% -50%;
+  background: radial-gradient(
+    ellipse closest-side,
+    #fff4d19e,
+    #ffc08240 38%,
+    #ed9a6b25 63%,
+    transparent
+  );
+  content: "";
+}
+.sun-disc {
+  position: absolute;
+  inset: 0;
+  background: url("../assets/galaxy/solar-disc.webp") center / contain no-repeat;
+  mask-image: radial-gradient(
+    circle closest-side,
+    #000 42%,
+    #000a 56%,
+    #0002 73%,
+    transparent 91%
+  );
+}
+.moon {
+  position: absolute;
+  z-index: -1;
+  top: clamp(127px, 25svh, 262px);
+  left: 12.5%;
+  width: clamp(68px, 7.8vw, 132px);
+  aspect-ratio: 1;
+  background: url("../assets/galaxy/crescent-moon.webp") center / contain
+    no-repeat;
+  translate: -50% -50%;
+  rotate: -14deg;
+  opacity: var(--moonlight);
+  filter: brightness(1.12) saturate(0.65) drop-shadow(0 0 12px #d8ecff38)
+    drop-shadow(0 0 30px #679eec3d);
+  transition: opacity 1.5s ease;
+  pointer-events: none;
+}
+.orbit {
+  position: absolute;
+  z-index: 0;
+  top: 24%;
+  left: 50%;
+  width: 115%;
+  height: 57%;
+  border: 1px solid #70a7fd4d;
+  border-radius: 50%;
+  transform: translateX(-50%) rotate(-12deg);
+  pointer-events: none;
+}
+.orbit::after {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #bdd9ff;
+  box-shadow: 0 0 13px 4px #5798ff9c;
+  content: "";
+}
+.orbit-near::after {
+  left: 5%;
+  top: 72%;
+}
+.orbit-far {
+  top: 17%;
+  width: 120%;
+  height: 71%;
+  border-color: #3b82f641;
+  transform: translateX(-50%) rotate(13deg);
+}
+.orbit-far::after {
+  right: 8%;
+  top: 78%;
+  background: #e1edff;
+  box-shadow: 0 0 13px 4px #90bbff82;
+}
+
+.launch[data-motion] {
+  --scroll-distance: clamp(420px, 82svh, 720px);
+  min-height: calc(100svh + var(--scroll-distance));
+}
+.launch[data-motion] .launch-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+.masthead:has(.launch[data-motion]) .site-header {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto;
+}
+.launch[data-motion] .moon {
+  translate: calc(-50% + var(--moon-x, 0px)) calc(-50% + var(--moon-y, 0px));
+  scale: var(--moon-scale, 1);
+  rotate: var(--moon-angle, -14deg);
+}
+.launch[data-motion] .hero {
+  height: 100%;
+  padding: 0;
+}
+.launch[data-motion] .hero-intro {
+  position: absolute;
+  top: max(100px, 21%);
+  inset-inline: 0;
+  opacity: var(--intro-opacity, 1);
+  transform: translate3d(0, var(--intro-y, 0px), 0) scale(var(--intro-scale, 1));
+}
+.launch[data-motion] .product-stage {
+  position: absolute;
+  top: 50%;
+  inset-inline: 0;
+  margin: 0;
+  translate: 0 -50%;
+  transform: perspective(1200px) translate3d(0, var(--product-y, 58svh), 0)
+    rotateX(var(--product-tilt, 10deg)) scale(var(--product-scale, 0.82));
+  opacity: var(--product-reveal, 0);
+}
+.launch[data-motion] .desktop-view {
+  width: min(100%, 960px, calc((100svh - 115px) * 1.57));
+}
+.launch[data-motion] :is(.hero-intro, .product-stage):has(:focus-visible) {
+  z-index: 4;
+  opacity: 1;
+  transform: none;
+}
+.launch[data-motion][data-phase="product"]
+  .hero-intro:not(:has(:focus-visible)),
+.launch[data-motion][data-phase="intro"]
+  .product-stage:not(:has(:focus-visible)) {
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .space-art {
+    --art-center: 58%;
+    width: max(100%, 1235px, 147svh);
+  }
+  .launch {
+    --solar-x: calc(
+      var(--sun-x, 56%) + 3.2% + var(--solar-offset, 0%) - 3% *
+        var(--light-progress, 0)
+    );
+    --solar-lift: calc(625% - 550% * var(--light-progress, 0));
+    --solar-raise: calc(var(--solar-elevation) * var(--solar-elevation));
+  }
+  .sunrise {
+    width: clamp(44px, 14.8vw, 65px);
+  }
+  .moon {
+    top: clamp(80px, 11.4svh, 112px);
+    left: 12%;
+    width: clamp(42px, 11.9vw, 70px);
+  }
+  .launch[data-motion] {
+    --scroll-distance: clamp(360px, 68svh, 570px);
+  }
+  .launch[data-motion] .hero-intro {
+    top: max(105px, 17%);
+  }
+  .launch[data-motion] .product-stage {
+    top: 55%;
+  }
+}

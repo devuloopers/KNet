@@ -15,7 +15,6 @@
     "preview": "node scripts/serve.mjs",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b",
-    "pretypecheck": "npm run prepare:assets",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:container": "node scripts/verify-container.mjs",

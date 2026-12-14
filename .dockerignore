@@ -16,6 +16,7 @@ products/website/dist/
 products/website/.generated/
 products/website/.prerender/
 products/website/public/
+products/website/artwork/
 products/website/test-results/
 products/website/playwright-report/
 products/website/.env*

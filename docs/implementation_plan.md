@@ -1,5 +1,16 @@
 # KNet Implementation Plan
 
+## Galaxy traffic animation [COMPLETED]
+
+Added staggered endpoint satellites and response trails to the homepage hero, with fewer paths on mobile and a still scene for reduced motion.
+All 54 browser checks, 34 website unit tests and the production Nginx container checks passed locally.
+
+## Galaxy website homepage [COMPLETED]
+
+Integrated the approved galaxy homepage into the statically rendered website and removed the Compose artwork dependency from website deployment.
+Verified local lighting, scroll motion, workflow examples, accessibility and release links across 48 Chromium, Firefox and WebKit checks.
+Website unit tests, the standalone artwork fixture tests, deployment guard tests and the production Nginx container checks passed locally.
+
 ## Traffic website artwork [COMPLETED]
 
 The Traffic and multi-device artwork checks require the demo request and its JSON response

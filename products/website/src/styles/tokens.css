@@ -1,4 +1,11 @@
-/* Mirrors :ui:core/foundation/color/Colors.kt; browser dimensions are owned by this web product. */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("../assets/galaxy/space-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* The core colors mirror KNet Desktop's dark design tokens. */
 :root {
   color-scheme: dark;
   --background: #0b1016;
@@ -7,20 +14,22 @@
   --text: #e5e7eb;
   --secondary: #9ca3af;
   --accent: #3b82f6;
-  --link: #73adff;
-  --button: #2563eb;
-  --button-hover: #1d4ed8;
-  --content-width: 1400px;
-  --site-header-height: 82px;
-  --surface-subtle: #0e151f;
-  --feature-preview-chrome-space: 160px;
-  --feature-preview-min-height: 180px;
-  --gutter: clamp(20px, 4vw, 56px);
-  --radius: 8px;
+  --link: #8ab9ff;
+  --accent-wash: #3b82f626;
+  --accent-hover: #172741;
+  --accent-border: #3b82f670;
+  --content-width: 1280px;
+  --gutter: 40px;
   --motion-fast: 180ms;
-  --motion-tab: 220ms;
-  --motion-reveal: 480ms;
-  --motion-easing: cubic-bezier(0.22, 1, 0.36, 1);
-  --font:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+}
+@media (max-width: 760px) {
+  :root {
+    --gutter: 20px;
+  }
+}
+@media (max-width: 520px) {
+  :root {
+    --gutter: 14px;
+  }
 }

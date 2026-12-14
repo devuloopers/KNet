@@ -1,0 +1,295 @@
+/* Paths are measured against the visible hero so they stay in its sky and margins. */
+.traffic-orbit {
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto;
+  block-size: min(100%, 100svh);
+  container-type: size;
+  overflow: clip;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+  opacity: calc(0.55 + 0.45 * var(--intro-opacity, 1));
+  pointer-events: none;
+}
+
+.traffic-flight {
+  --traffic-color: var(--link);
+  --brightness: 0.9;
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--traffic-color);
+  transform: translate(var(--near));
+  animation: traffic-pass var(--period) var(--phase) linear infinite;
+}
+
+@keyframes traffic-pass {
+  0% {
+    transform: translate(var(--entry)) scale(0.75);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--brightness);
+  }
+  38% {
+    transform: translate(var(--near)) scale(1);
+  }
+  65% {
+    transform: translate(var(--far)) scale(0.9);
+  }
+  78% {
+    opacity: var(--brightness);
+  }
+  100% {
+    transform: translate(var(--exit)) scale(0.72);
+    opacity: 0;
+  }
+}
+
+.traffic-label {
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+  border-radius: 5px;
+  background: #0b1524ed;
+  color: #c3d5ee;
+  font:
+    500 11px/1.25 ui-monospace,
+    monospace;
+  white-space: nowrap;
+}
+
+.traffic-label b {
+  color: var(--traffic-color);
+}
+
+.traffic-satellite {
+  position: relative;
+  width: 28px;
+  height: 10px;
+  rotate: -24deg;
+}
+
+/* Two paneled wings sit on either side of the brighter satellite body. */
+.traffic-satellite::before,
+.traffic-satellite::after {
+  position: absolute;
+  content: "";
+}
+
+.traffic-satellite::before {
+  inset: 2px 0;
+  border: 1px solid #6c98d4;
+  border-radius: 1px;
+  background: repeating-linear-gradient(90deg, #386db0 0 3px, #152b4f 3px 4px);
+  box-shadow: 0 0 9px #5393f680;
+}
+
+.traffic-satellite::after {
+  inset: -1px 10px;
+  border: 1px solid #d6e7ff;
+  border-radius: 2px;
+  background: linear-gradient(150deg, #ddeaff, #5287cd 52%, #284774);
+}
+
+.traffic-trail {
+  position: relative;
+  width: var(--trail-length, 33px);
+  height: 1px;
+  rotate: var(--trail-angle, 0deg);
+  background: linear-gradient(90deg, transparent, currentColor);
+  color: inherit;
+}
+
+.traffic-trail::after {
+  position: absolute;
+  inset: 50% 0 auto auto;
+  width: var(--head-size, 3px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: 0 -50%;
+  background: currentColor;
+  box-shadow: 0 0 7px 1px currentColor;
+  content: "";
+}
+
+.traffic-flight[data-route="catalog"] {
+  --period: 36s;
+  --phase: -14s;
+  --entry: -180px, 28cqh;
+  --near: 5cqw, max(280px, 41cqh);
+  --far: 8cqw, max(321px, 52cqh);
+  --exit: -160px, 67cqh;
+}
+
+.traffic-flight[data-route="session"] {
+  --period: 43s;
+  --phase: -21s;
+  --entry: 103cqw, 19cqh;
+  --near: calc(100cqw - 164px), 40cqh;
+  --far: calc(100cqw - 214px), 55cqh;
+  --exit: 102cqw, 73cqh;
+}
+
+.traffic-flight[data-route="success"] {
+  --traffic-color: #8be6ba;
+  --period: 23s;
+  --phase: -8s;
+  --entry: -140px, max(530px, 75cqh);
+  --near: 27cqw, max(518px, 69cqh);
+  --far: 66cqw, max(518px, 65cqh);
+  --exit: 104cqw, max(510px, 58cqh);
+  --trail-angle: -9deg;
+}
+
+.traffic-flight:is([data-route="unauthorized"], [data-route="limited"]) {
+  --traffic-color: #ffcb88;
+  --period: 32s;
+  --phase: -13s;
+  --entry: 104cqw, max(541px, 76cqh);
+  --near: 72cqw, max(539px, 67cqh);
+  --far: 36cqw, max(532px, 77cqh);
+  --exit: -222px, max(520px, 94cqh);
+  flex-direction: row-reverse;
+}
+
+.traffic-flight[data-route="limited"] {
+  --traffic-color: #f8ac80;
+  --phase: -29s;
+}
+
+.traffic-flight:is([data-route="unauthorized"], [data-route="limited"])
+  .traffic-trail {
+  rotate: 189deg;
+}
+
+.traffic-distant {
+  --brightness: 0.56;
+  --trail-length: 24px;
+  --head-size: 2px;
+}
+
+.traffic-flight[data-route="upper-left"] {
+  --period: 16s;
+  --phase: -5s;
+  --entry: -35px, 12cqh;
+  --near: 29cqw, 15cqh;
+  --far: 64cqw, 13cqh;
+  --exit: 102cqw, 9cqh;
+  --trail-angle: -8deg;
+}
+
+.traffic-flight[data-route="upper-right"] {
+  --period: 27s;
+  --phase: -7s;
+  --entry: 103cqw, 20cqh;
+  --near: 74cqw, 16cqh;
+  --far: 40cqw, 11cqh;
+  --exit: -33px, 8cqh;
+  --trail-angle: 187deg;
+}
+
+.traffic-flight[data-route="east"] {
+  --period: 12s;
+  --phase: -3s;
+  --entry: 103cqw, 25cqh;
+  --near: 92cqw, 34cqh;
+  --far: 88cqw, 42cqh;
+  --exit: 102cqw, 49cqh;
+  --trail-angle: 132deg;
+}
+
+.traffic-flight[data-route="west"] {
+  --period: 18s;
+  --phase: -8s;
+  --entry: -30px, 25cqh;
+  --near: 13cqw, 35cqh;
+  --far: 16cqw, 47cqh;
+  --exit: -40px, 59cqh;
+  --trail-angle: 36deg;
+}
+
+.traffic-flight[data-route="low-east"] {
+  --period: 15s;
+  --phase: -4s;
+  --entry: 103cqw, 62cqh;
+  --near: 82cqw, 51cqh;
+  --far: 73cqw, 47cqh;
+  --exit: 102cqw, 39cqh;
+  --trail-angle: 203deg;
+}
+
+.traffic-flight[data-route="low-west"] {
+  --period: 22s;
+  --phase: -15s;
+  --entry: -42px, 54cqh;
+  --near: 8cqw, 57cqh;
+  --far: 19cqw, 64cqh;
+  --exit: -33px, 84cqh;
+  --trail-angle: 19deg;
+}
+
+.traffic-flight[data-route="horizon"] {
+  --period: 19s;
+  --phase: -12s;
+  --entry: 102cqw, 87cqh;
+  --near: 77cqw, 82cqh;
+  --far: 37cqw, 75cqh;
+  --exit: -32px, 72cqh;
+  --trail-angle: 191deg;
+}
+
+@media (max-width: 1000px) {
+  .traffic-flight:is(
+    [data-route="session"],
+    [data-route="limited"],
+    [data-route="east"],
+    [data-route="west"],
+    [data-route="low-east"],
+    [data-route="low-west"]
+  ) {
+    display: none;
+  }
+  .traffic-flight[data-route="catalog"] {
+    --entry: 103cqw, max(76px, 10cqh);
+    --near: calc(100cqw - 155px), max(79px, 10cqh);
+    --far: 35cqw, max(79px, 11cqh);
+    --exit: -150px, max(85px, 13cqh);
+  }
+  .traffic-flight[data-route="success"] {
+    --entry: -140px, max(560px, 76cqh);
+    --near: 19cqw, max(530px, 70cqh);
+    --far: 62cqw, max(530px, 69cqh);
+    --exit: 103cqw, max(510px, 65cqh);
+  }
+  .traffic-flight[data-route="unauthorized"] {
+    --entry: 104cqw, max(665px, 87cqh);
+    --near: 51cqw, max(620px, 81cqh);
+    --far: 20cqw, max(585px, 77cqh);
+    --exit: -175px, max(575px, 73cqh);
+  }
+  .traffic-flight[data-route="horizon"] {
+    --entry: 102cqw, max(687px, 91cqh);
+    --near: 72cqw, max(664px, 88cqh);
+    --far: 37cqw, max(655px, 87cqh);
+    --exit: -32px, max(629px, 84cqh);
+  }
+  .traffic-distant {
+    --brightness: 0.38;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .traffic-flight {
+    opacity: 0.64;
+  }
+  .traffic-flight:is(.traffic-distant, [data-route="limited"]) {
+    display: none;
+  }
+}

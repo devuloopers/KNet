@@ -1,8 +1,9 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-/** The web product consumes only local brand assets and generated public artwork. */
+/** The web product bundles its own scene assets and projects the shared brand. */
 export default defineConfig({
+  publicDir: ".generated/public",
   plugins: [
     react(),
     {

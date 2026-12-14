@@ -1,89 +1,121 @@
-/** Public destinations; every download goes to the project's GitHub Releases page. */
+const repository = "https://github.com/devuloopers/KNet";
+const docs = `${repository}/blob/master/docs`;
+
+/** Public destinations for the three KNet products. */
 export const site = {
   name: "KNet",
-  repository: "https://github.com/devuloopers/KNet",
-  docs: "https://github.com/devuloopers/KNet/blob/master/docs/README.md",
-  releases: "https://github.com/devuloopers/KNet/releases",
-  downloadLabel: "Download on GitHub",
-  tagline: "Network Inspector & API Studio",
-  capabilityMatrix:
-    "https://github.com/devuloopers/KNet#protocol-capability-matrix",
+  repository,
+  docs: `${docs}/README.md`,
+  releases: `${repository}/releases`,
+  marketplace: "https://plugins.jetbrains.com/plugin/37039-knet",
+  capabilityMatrix: `${repository}#protocol-capability-matrix`,
+  protectedTraffic: `${docs}/automatic_tls_fallback.md`,
 } as const;
 
-/** Closed feature identities shared by the static panels and accessible local tab enhancement. */
-export const featureIds = [
-  "traffic",
-  "api-studio",
-  "intercepts",
-  "network-conditions",
-  "protected-traffic",
+/** Ordered hero links preserve a distinct destination and accessible product name. */
+export const products = [
+  { label: "Desktop", name: "Download KNet Desktop", href: site.releases },
+  {
+    label: "IDE plugin",
+    name: "Get the KNet IDE plugin",
+    href: site.marketplace,
+  },
+  { label: "Companion", name: "Download KNet Companion", href: site.releases },
 ] as const;
-export type FeatureId = (typeof featureIds)[number];
 
-/** Initial feature when a visitor has not followed an explicit feature permalink. */
-export const defaultFeatureId: FeatureId = "traffic";
+/** Shared content for the interactive Traffic action example and its accessible result. */
+export const trafficActions = {
+  studio: {
+    label: "Send to API Studio",
+    symbol: "↗",
+    title: "Editable API Studio draft",
+    description:
+      "The captured method, URL, headers, and body are ready to review and send.",
+    link: { label: "Explore API Studio", href: "#replay" },
+  },
+  intercept: {
+    label: "Add to Intercepts",
+    symbol: "Ⅱ",
+    title: "Prefilled breakpoint rule",
+    description:
+      "Review the match criteria from the captured request, then save the rule and enable Intercepts.",
+    link: { label: "Explore breakpoints", href: "#intercepts" },
+  },
+  conditions: {
+    label: "Add to Network Conditions",
+    symbol: "≋",
+    title: "Prefilled Network Conditions rule",
+    description:
+      "Review the destination and choose the latency or bandwidth profile before saving.",
+  },
+  export: {
+    label: "Export this item",
+    symbol: "⇩",
+    title: "Export traffic dialog",
+    description:
+      "Choose the format and export options for the clicked item or its selected group.",
+  },
+} as const;
 
-/** Capability-backed short copy; protocol maturity remains explicit in the linked capability matrix. */
-export const features = [
-  {
-    id: "traffic",
-    label: "Traffic",
-    title: "Every request. In context.",
+/** Static descriptions and links for the main product workflows. */
+export const chapters = {
+  traffic: {
+    id: "traffic-actions",
+    previousId: "feature-traffic",
+    label: "Traffic actions",
+    title: "Start with the traffic you already captured.",
     description:
-      "Inspect requests, responses and timing. Find the details that explain your app’s behavior.",
-    detail:
-      "HTTP, GraphQL, WebSocket, gRPC and SSE inspection, with protocol-specific views.",
-    docs: "https://github.com/devuloopers/KNet#desktop-traffic-inspection",
-    alt: "KNet Traffic showing sample requests and a formatted JSON response beside separate device tabs.",
+      "Right-click a traffic row to open a replay draft, prefill a breakpoint or Network Conditions rule, or export the item. The same menu offers copy formats and Protected Traffic options for future TLS connections.",
+    linkLabel: "View the Traffic menu guide",
+    href: `${docs}/traffic_context_menu.md`,
   },
-  {
-    id: "api-studio",
-    label: "API Studio",
-    title: "Replay. Edit. Verify.",
+  replay: {
+    id: "replay",
+    previousId: "feature-api-studio",
+    label: "Traffic · API Studio",
+    title: "From capture to an editable request.",
     description:
-      "Send captured requests to API Studio. Adjust inputs and inspect the response.",
-    detail:
-      "Collections, authentication and Kotlin scripts keep your workflow together.",
-    docs: "https://github.com/devuloopers/KNet#api-studio",
-    alt: "Actual KNet API Studio collections, request parameters and a successful JSON response.",
+      "Choose Send to API Studio on a captured request. The draft already includes its method, URL, headers, and body. Review, edit, and send it in API Studio.",
+    linkLabel: "Explore capture and replay",
+    href: `${repository}#api-studio`,
   },
-  {
+  intercepts: {
     id: "intercepts",
+    previousId: "feature-intercepts",
     label: "Intercepts",
-    title: "Pause at the right moment.",
+    title: "Pause traffic while it’s still in flight.",
     description:
-      "Stop matching requests or responses. Edit the details before they continue.",
-    detail: "Use protocol-aware breakpoint rules for focused debugging.",
-    docs: "https://github.com/devuloopers/KNet#breakpoints-and-live-interception",
-    alt: "KNet’s real interception drawer with a paused sample request and editing and forwarding controls.",
+      "Choose Add to Intercepts on a captured request to start a matching rule. Pause a request or response, review or edit it, and forward it when you’re ready.",
+    linkLabel: "Explore breakpoints",
+    href: `${repository}#breakpoints-and-live-interception`,
   },
-  {
-    id: "network-conditions",
+  devices: {
+    id: "devices",
+    previousId: "companion",
+    label: "KNet Companion",
+    title: "Give each device its own workspace.",
+    description:
+      "Pair your Android device and switch between traffic lists. Find which device generated a request without sorting through a combined feed. Android Companion is experimental.",
+    linkLabel: "Explore device testing",
+    href: `${repository}#knet-companion`,
+  },
+  conditions: {
+    id: "conditions",
+    previousId: "feature-network-conditions",
     label: "Network Conditions",
-    title: "Test beyond a perfect connection.",
+    title: "See what happens on a slower connection.",
     description:
-      "Control upload, download, latency and jitter. Apply a profile or create precise rules.",
-    detail: "Observe actual throughput for the selected device while testing.",
-    docs: "https://github.com/devuloopers/KNet/blob/master/docs/network_conditions_implementation_plan.md",
-    alt: "Actual Network Conditions workspace with the Streaming 100 kbps profile and a graph of authored sample throughput.",
+      "Choose Add to Network Conditions on a traffic row to prefill a rule for that destination. Apply latency or bandwidth limits to test loading states and retries.",
+    linkLabel: "Explore Network Conditions",
+    href: `${docs}/network_conditions_implementation_plan.md`,
   },
-  {
-    id: "protected-traffic",
-    label: "Protected Traffic",
-    title: "Choose how connections are handled.",
+  toolkit: {
+    id: "toolkit",
+    label: "Developer toolkit",
+    title: "Keep the small debugging jobs in KNet.",
     description:
-      "Inspect TLS traffic, tunnel encrypted connections or block destinations with saved rules.",
-    detail:
-      "Automatic fallback can learn explicit certificate rejection for later eligible connections.",
-    docs: "https://github.com/devuloopers/KNet/blob/master/docs/automatic_tls_fallback.md",
-    alt: "Actual Protected Traffic manager showing default TLS handling and sample inspect, tunnel and block rules.",
+      "Preview JWT claims, compare text, save a filter preset, or export the captured requests behind a bug report.",
+    linkLabel: "Explore developer tools",
+    href: site.docs,
   },
-] as const satisfies readonly {
-  id: FeatureId;
-  label: string;
-  title: string;
-  description: string;
-  detail: string;
-  docs: string;
-  alt: string;
-}[];
+} as const;
