@@ -28,34 +28,36 @@ export function Hero() {
         <TrafficOrbit />
         <div className="hero container">
           <div className="hero-intro">
-            <p className="eyebrow">
-              Network inspector <span aria-hidden="true">/</span> API Studio
-            </p>
-            <h1 id="hero-title">
-              See traffic <em>in flight.</em>
-            </h1>
-            <p className="hero-lead">
-              Capture app traffic, replay requests in API Studio, or pause them
-              and edit what goes over the wire.
-            </p>
-            <div className="hero-actions" role="group" aria-label="Get KNet">
-              {products.map(({ label, href, name }, index) => (
-                <a
-                  key={label}
-                  className={`button ${index === 0 ? "button-primary" : "button-secondary"}`}
-                  href={href}
-                  aria-label={name}
-                >
-                  {label} <span aria-hidden="true">↗</span>
-                </a>
-              ))}
+            <div className="hero-copy">
+              <p className="eyebrow">
+                Network inspector <span aria-hidden="true">/</span> API Studio
+              </p>
+              <h1 id="hero-title">
+                See traffic <em>in flight.</em>
+              </h1>
+              <p className="hero-lead">
+                Capture app traffic, replay requests in API Studio, or pause
+                them and edit what goes over the wire.
+              </p>
+              <div className="hero-actions" role="group" aria-label="Get KNet">
+                {products.map(({ label, href, name }, index) => (
+                  <a
+                    key={label}
+                    className={`button ${index === 0 ? "button-primary" : "button-secondary"}`}
+                    href={href}
+                    aria-label={name}
+                  >
+                    {label} <span aria-hidden="true">↗</span>
+                  </a>
+                ))}
+              </div>
+              <p className="platforms">
+                Open source for Windows, macOS, and Linux
+              </p>
+              <a className="hero-workflows" href="#workflows">
+                Explore workflows <span aria-hidden="true">↓</span>
+              </a>
             </div>
-            <p className="platforms">
-              Open source for Windows, macOS, and Linux
-            </p>
-            <a className="hero-workflows" href="#workflows">
-              Explore workflows <span aria-hidden="true">↓</span>
-            </a>
           </div>
           <div className="product-stage" data-traffic-preview>
             <div className="orbit orbit-near" aria-hidden="true" />

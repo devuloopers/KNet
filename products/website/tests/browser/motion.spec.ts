@@ -2,6 +2,74 @@ import { expect, test } from "@playwright/test";
 
 const noonInIndia = new Date("2026-12-14T06:30:00Z");
 
+test("the opening keeps the hero and navigation steady while the artwork loads", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  let releaseScript!: () => void;
+  let releaseArtwork!: () => void;
+  const script = new Promise<void>((resolve) => {
+    releaseScript = resolve;
+  });
+  const artwork = new Promise<void>((resolve) => {
+    releaseArtwork = resolve;
+  });
+  await page.route(/\/assets\/index-.*\.js$/, async (route) => {
+    await script;
+    await route.continue();
+  });
+  await page.route(/\/assets\/india-(day|night)-.*\.avif$/, async (route) => {
+    await artwork;
+    await route.continue();
+  });
+
+  try {
+    await page.goto("/?light=day", { waitUntil: "commit" });
+    const heading = page.getByRole("heading", { level: 1 });
+    const nav = page.locator(".nav-links");
+    const hero = page.locator("[data-launch]");
+    const scene = hero.locator(".space-scene");
+    const copy = hero.locator(".hero-copy");
+    await expect(heading).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Download KNet Desktop" }),
+    ).toBeVisible();
+    await expect(scene).toHaveCSS("opacity", "0.12");
+    await copy.evaluate(async (element) => {
+      await document.fonts.load('700 32px "Space Grotesk"');
+      await Promise.all(
+        element.getAnimations().map((animation) => animation.finished),
+      );
+    });
+    const before = {
+      heading: await heading.boundingBox(),
+      nav: await nav.boundingBox(),
+    };
+
+    releaseScript();
+    await expect(hero).toHaveAttribute("data-motion", "");
+    await expect(page.getByRole("radio", { name: "Day" })).toBeChecked();
+    await expect(scene).toHaveCSS("opacity", "0.12");
+    expect({
+      heading: await heading.boundingBox(),
+      nav: await nav.boundingBox(),
+    }).toEqual(before);
+
+    releaseArtwork();
+    await expect(hero).toHaveAttribute("data-art-ready", "");
+    await expect(scene).toHaveCSS("transition-duration", "0.62s");
+    await expect(scene).toHaveCSS("opacity", "1");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(copy).toHaveCSS("animation-name", "none");
+    await expect(scene).toHaveCSS("transition-duration", "0s");
+  } finally {
+    releaseScript();
+    releaseArtwork();
+  }
+});
+
 test("the browser clock selects lighting and a choice lasts for the current visit", async ({
   browser,
   baseURL,
@@ -86,7 +154,8 @@ test("sample traffic loops on desktop and simplifies on mobile and reduced motio
   const catalog = orbit.locator('[data-route="catalog"]');
   const flight = await catalog.evaluate(async (element) => {
     const animation = element.getAnimations()[0];
-    if (!animation?.effect) throw new Error("Missing catalog satellite animation");
+    if (!animation?.effect)
+      throw new Error("Missing catalog satellite animation");
     animation.pause();
     await animation.ready;
     const { duration, iterations } = animation.effect.getComputedTiming();
@@ -168,6 +237,45 @@ test("traffic labels leave the hero copy and download buttons clear in a short w
   expect(overlaps).toBeNull();
 });
 
+test("scroll moves the artwork and suspends the traffic loops below the hero", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/?light=day");
+
+  const hero = page.locator("[data-launch]");
+  const earth = hero.locator(".planet");
+  const satellite = hero.locator('[data-route="catalog"]');
+  await expect(hero).toHaveAttribute("data-motion", "");
+  const initialTransform = await earth.evaluate(
+    (element) => getComputedStyle(element).transform,
+  );
+  const lighting = () =>
+    earth.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [
+        style.getPropertyValue("--sun-spot"),
+        style.getPropertyValue("--moon-spot"),
+      ];
+    });
+  const lightAnchors = await lighting();
+  await page.evaluate(() => window.scrollTo({ top: 300, behavior: "instant" }));
+  await expect(earth).not.toHaveCSS("transform", initialTransform);
+  expect(await lighting()).toEqual(lightAnchors);
+  await expect(satellite).toHaveCSS("animation-play-state", "running");
+
+  await hero.evaluate((element) => {
+    window.scrollTo({
+      top: window.scrollY + element.getBoundingClientRect().bottom + 40,
+      behavior: "instant",
+    });
+  });
+  await expect(satellite).toHaveCSS("animation-play-state", "paused");
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(satellite).toHaveCSS("animation-play-state", "running");
+});
+
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
@@ -209,13 +317,20 @@ for (const viewport of [
     ).toBeLessThan(1);
     await scrollToPhase(0.98);
     await expect(preview).toHaveCSS("opacity", "1");
-    await expect
-      .poll(() =>
-        launch.evaluate((element) =>
-          parseFloat(element.style.getPropertyValue("--moon-angle")),
-        ),
-      )
-      .toBe(-2);
+    await expect(page.locator(".moon")).toHaveCSS("rotate", "-2deg");
+    const stageCenter = viewport.width <= 760 ? 0.55 : 0.5;
+    const previewCenterError = await preview.evaluate((element, center) => {
+      const previewBounds = element.getBoundingClientRect();
+      const stageBounds = element
+        .closest(".launch-stage")!
+        .getBoundingClientRect();
+      return Math.abs(
+        previewBounds.top +
+          previewBounds.height / 2 -
+          (stageBounds.top + stageBounds.height * center),
+      );
+    }, stageCenter);
+    expect(previewCenterError).toBeLessThan(2);
     await preview.getByRole("button", { name: "Add to Intercepts" }).click();
     await expect(preview.getByRole("status")).toContainText(
       "Prefilled breakpoint rule",

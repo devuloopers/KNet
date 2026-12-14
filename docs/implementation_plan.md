@@ -1,5 +1,16 @@
 # KNet Implementation Plan
 
+## Galaxy homepage opening [COMPLETED]
+
+Added a short entrance for the hero copy and a fade for decoded artwork. The header and hero keep their positions while lighting initializes, and reduced motion skips the entrance.
+All 60 browser checks, 34 website unit tests and the production Nginx checks passed locally.
+
+## Galaxy hero scroll performance [COMPLETED]
+
+Move the painted hero layers with transforms, keep lighting gradients static during scroll and pause traffic loops when the hero is offscreen.
+A Chromium scroll replay with 4× CPU throttling reduced the 95th-percentile frame interval from 83–117 ms to 33 ms on desktop and from 50 ms to 17 ms at a mobile viewport.
+All 57 browser checks, 34 website unit tests and the production Nginx checks passed locally.
+
 ## Galaxy traffic animation [COMPLETED]
 
 Added staggered endpoint satellites and response trails to the homepage hero, with fewer paths on mobile and a still scene for reduced motion.

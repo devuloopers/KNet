@@ -42,14 +42,21 @@ and night scenes. A manual selection applies to the current page until it reload
 `?light=night`, `?light=dawn` and `?light=dusk` are direct lighting previews. No location lookup is
 needed.
 
+The static layout reserves the header controls and the hero position before the page script runs.
+`src/opening.ts` waits for the responsive hero textures to decode before fading them in. A timeout
+ends the wait on slow connections. The heading and download links are available during the reveal,
+and reduced-motion visitors see the ready layout immediately.
+
 `src/motion.ts` measures the scene on resize and batches scroll updates into one animation frame.
-Earth, the sky and the moon move at different speeds. Zoom accounts for the selected artwork's width
-and the device pixel ratio. The Traffic illustration fades in after the initial scroll. Reduced
-motion and short windows use a static document flow with the illustration below the hero.
+Earth, the sky and the moon move at different speeds using transforms. The artwork's lighting
+gradients stay fixed in scene coordinates during scroll. The large sky layers get their blue tint
+from background blending before compositing. Zoom accounts for the selected artwork's width and
+the device pixel ratio. The Traffic illustration fades in after the initial scroll.
+Reduced motion and short windows use a static document flow with the illustration below the hero.
 `src/components/TrafficOrbit.tsx` renders sample endpoint satellites and HTTP response trails.
 `src/styles/traffic-orbit.css` staggers their looping paths, with fewer paths on narrow screens
-and a still scene for reduced motion. The animation uses local CSS shapes and the page needs no
-extra script or image request for it.
+and a still scene for reduced motion. The loops pause when the hero leaves the viewport. The
+animation uses local CSS shapes and adds no network requests.
 `src/demos.ts` handles the illustrations with local sample data. The site opens no desktop or device
 connection and needs no third-party font, analytics, or image request.
 

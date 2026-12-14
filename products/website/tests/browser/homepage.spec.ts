@@ -73,6 +73,7 @@ test("static content and downloads are available without JavaScript", async ({
     await expect(
       page.getByRole("heading", { name: "See traffic in flight." }),
     ).toBeVisible();
+    await expect(page.locator(".space-scene")).toHaveCSS("opacity", "1");
     await expect(
       page.getByRole("group", { name: "Galaxy lighting" }),
     ).toBeHidden();

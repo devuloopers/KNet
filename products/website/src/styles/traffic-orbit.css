@@ -6,14 +6,6 @@
   block-size: min(100%, 100svh);
   container-type: size;
   overflow: clip;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 24px,
-    #000 calc(100% - 24px),
-    transparent
-  );
-  opacity: calc(0.55 + 0.45 * var(--intro-opacity, 1));
   pointer-events: none;
 }
 
@@ -28,6 +20,10 @@
   color: var(--traffic-color);
   transform: translate(var(--near));
   animation: traffic-pass var(--period) var(--phase) linear infinite;
+}
+
+.traffic-orbit[data-offscreen] .traffic-flight {
+  animation-play-state: paused;
 }
 
 @keyframes traffic-pass {

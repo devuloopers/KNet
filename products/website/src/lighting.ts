@@ -70,6 +70,7 @@ export function enhanceLighting(
   let animationFrame = requestAnimationFrame(() => {
     animationFrame = requestAnimationFrame(() => {
       control.setAttribute("data-animated", "");
+      launch.setAttribute("data-lighting-ready", "");
     });
   });
   const timer = window.setInterval(() => {
@@ -89,6 +90,7 @@ export function enhanceLighting(
       window.clearInterval(timer);
       control.hidden = true;
       control.removeAttribute("data-animated");
+      launch.removeAttribute("data-lighting-ready");
     },
     { once: true },
   );
