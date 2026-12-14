@@ -1,5 +1,10 @@
 # KNet Implementation Plan
 
+## Traffic website artwork [COMPLETED]
+
+The Traffic and multi-device artwork checks require the demo request and its JSON response
+to be visible in the Response tab. Verified all eight Compose artwork renders locally.
+
 ## Desktop and IDE plugin 0.2.7 release [COMPLETED]
 
 [Desktop 0.2.7](https://github.com/devuloopers/KNet/releases/tag/desktop-v0.2.7) was published as Latest

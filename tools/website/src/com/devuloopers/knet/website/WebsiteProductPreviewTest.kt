@@ -89,14 +89,14 @@ class WebsiteProductPreviewTest {
             DeviceWorkspaceEntry(RegisteredDevice(RegisteredDeviceId(id), name,
                 DeviceRegistrationKind.PAIRED_COMPANION, 1, 1), if (artwork == ArtworkScene.MULTI_DEVICE && name == "iPhone 15") DevicePresenceStatus.OFFLINE else DevicePresenceStatus.CONNECTED)
         }
-        renderArtwork(artwork, listOf("Other traffic", "200 OK")) { KNetTheme {
+        renderArtwork(artwork, listOf("Other traffic", "/v1/catalog", "Wireless headphones")) { KNetTheme {
             Column(Modifier.fillMaxSize().background(KNetTheme.colors.background)) {
                 DeviceWorkspaceTabs(DeviceWorkspaceState(devices = devices, source = TrafficSource.Device(devices.first().device.id)), {},
                     modifier = Modifier.fillMaxWidth().height(46.dp))
                 Row(Modifier.weight(1f)) {
                     NavigationRail(DesktopDestination.Traffic, {}, Modifier.width(64.dp))
                     Column(Modifier.weight(1f)) {
-                        TrafficToolbar(TrafficToolbarState(exportAvailable = true, selectedCount = 1),
+                        TrafficToolbar(TrafficToolbarState(hasTraffic = true, exportAvailable = true, selectedCount = 1),
                             TrafficToolbarActions(onImport = {}, onExport = {}))
                         TrafficFilterBar(TrafficFilterBarState(totalCount = rows.size.toLong(), httpsCount = rows.size.toLong()), TrafficFilterBarActions())
                         HorizontalSplitPane(.59f, {}, modifier = Modifier.weight(1f), dividerStyle = SplitPaneDividerStyle.SINGLE_LINE,
